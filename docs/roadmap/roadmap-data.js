@@ -4,13 +4,13 @@
  * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of v1.5 (D-030).
  */
 window.ROADMAP = {
- "updated": "2026-11-25",
+ "updated": "2026-12-02",
  "baselineCommit": "6849eca",
  "current": {
   "phase": 1,
   "next": {
-   "en": "F1.0.5 closed as Completed on phase-1/foundations with 7/7 CI and independent audit GO. The published, verified stable installation remains v1.0.1; main and phase-1/foundations contain unreleased work. TD-25 is closed with limitations, F-9 stays Deferred, and TD-29/TD-30 remain open. The approved roadmap and D-041–D-045 are unchanged; evaluation outcomes remain unproven. Review the accelerated MVP strategy before another feature; E1.7 stays planned in Phase 1.",
-   "ar": "F1.0.5 اتقفلت بحالة Completed على phase-1/foundations بعد نجاح 7/7 وظائف CI وتدقيق مستقل GO. الإصدار المستقر المنشور والمثبت يظل v1.0.1، وفي main وphase-1/foundations تطوير لم يصدر بعد. TD-25 مقفولة مع قيود، وF-9 مؤجلة، وTD-29 وTD-30 مفتوحتان. الخطة المعتمدة وقرارات D-041 إلى D-045 لم تتغير، ونتايج التقييم لسه ما ثبتتش. هنراجع خطة تسريع الـMVP قبل أي ميزة جديدة، وE1.7 ما زالت مخططة في المرحلة 1."
+   "en": "v1.0.2 is published and its user-level installation is verified. F1.0.6 is Completed. Early supervised use targets owner-controlled Flutter and Python projects. TD-19, TD-29 and TD-30 remain open; F-9 remains deferred.",
+   "ar": "صدر v1.0.2 وتم التحقق من تثبيته على مستوى المستخدم. أُغلقت F1.0.6 بحالة مكتملة. الإصدار للاستخدام المبكر تحت الإشراف في مشاريع Flutter وPython التي يملكها المستخدم. تظل TD-19 وTD-29 وTD-30 مفتوحة، وF-9 مؤجلة."
   }
  },
  "phases": [
@@ -246,11 +246,12 @@ window.ROADMAP = {
        "t": "Single version source + consistency test (__version__, SKILL.md metadata, changelog)",
        "pri": "P1",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.0.3"
        ],
-       "mvp": true
+       "mvp": true,
+       "note": "Completed 2026-12-02; v1.0.2 published at 815bc0b with 7/7 exact commit CI and verified installation."
       }
      ]
     },
@@ -3503,6 +3504,12 @@ window.ROADMAP = {
  ],
  "tests": [
   {
+   "date": "2026-12-02",
+   "what": "v1.0.2 at 815bc0b, including F1.0.6",
+   "result": "7/7 exact commit CI, 251 local tests, privacy clean, verified installation",
+   "ok": true
+  },
+  {
    "date": "2026-11-25",
    "what": "F1.0.5 Completed: source dd88e731; branch e08a0fa; 243 tests discovered per OS/Python job, Ruff, Mypy, privacy, independent audit",
    "result": "7/7 CI passed; Windows 2/3 conditional skips; 225 files privacy-clean",
@@ -3583,11 +3590,10 @@ window.ROADMAP = {
    "notesAr": "إصدار مستقر منشور يتضمن إصلاح الأمان TD-25 وتوافق Windows عند 6a7cba0؛ تم التحقق من التثبيت على مستوى المستخدم"
   },
   {
-   "v": "Unreleased",
-   "vAr": "لم يصدر بعد",
-   "date": "—",
-   "notes": "Development on phase-1/foundations includes completed F1.0.5; main and this branch contain unreleased work beyond stable v1.0.1",
-   "notesAr": "تطوير phase-1/foundations يتضمن F1.0.5 المكتملة؛ main والفرع ده فيهما عمل أحدث من v1.0.1 المستقر ولم يصدر بعد"
+   "v": "v1.0.2",
+   "date": "2026-12-02",
+   "notes": "Published and verified at 815bc0b. Modular engine, TD-25, F1.0.5 reliability and F1.0.6 version consistency. Early supervised use.",
+   "notesAr": "إصدار منشور ومتحقق منه عند 815bc0b. يشمل المحرك المعياري وإصلاح TD-25 واعتمادية F1.0.5 واتساق الإصدار F1.0.6. للاستخدام المبكر تحت الإشراف."
   }
  ]
 };

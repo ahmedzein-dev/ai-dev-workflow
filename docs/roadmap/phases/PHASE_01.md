@@ -1,6 +1,6 @@
 # Phase 1 — Universal Development Support (target release v1.1.0)
 
-**Status:** In progress — started 2026-11-22. F1.0.1–F1.0.5 are done; F1.0.5 closed as Completed on 2026-11-25 with 7/7 CI and independent audit GO. Phase progress: 5 / 29 features. Scope remains unchanged; detection results also feed profile activation (Phase 3).
+**Status:** In progress — started 2026-11-22. F1.0.1–F1.0.6 are done. F1.0.6 closed as Completed on 2026-12-02 after v1.0.2 passed 7/7 CI and the installed copy was verified. Phase progress: 6 / 29 features. Scope remains unchanged; detection results also feed profile activation (Phase 3).
 
 ## Goal
 

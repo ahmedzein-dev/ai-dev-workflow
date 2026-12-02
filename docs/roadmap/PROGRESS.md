@@ -8,10 +8,10 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | | |
 |---|---|
 | Phase | 1 — Foundations & universal technology support (in progress) |
-| Done in Phase 1 | F1.0.1 self-hosting setup · F1.0.2 dev tooling · F1.0.3 engine package · F1.0.4 engine API (Completed with Limitations) · F1.0.5 state store reliability (Completed; CI 7/7 at `e08a0fa`) |
+| Done in Phase 1 | F1.0.1 self-hosting setup · F1.0.2 dev tooling · F1.0.3 engine package · F1.0.4 engine API (Completed with Limitations) · F1.0.5 state store reliability (Completed; CI 7/7 at `e08a0fa`) · F1.0.6 version consistency (Completed) |
 | Security status | TD-25 closed — Completed with Limitations; v1.0.1 published and verified, user-level installation verified, fix integrated into `main`. F-9 remains Deferred; TD-29 and TD-30 remain open |
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
-| Next action | Review the accelerated MVP execution strategy before starting another feature. Preserve the approved E1.7 usability priorities in Phase 1; no parallel implementation has been approved |
+| Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Blockers | None |
 
 ## Phase progress
@@ -22,7 +22,7 @@ history in MASTER_ROADMAP §9.
 | Phase | Features done / total | Status |
 |---|---|---|
 | 0 | 15 / 15 | Done |
-| 1 | 5 / 29 | In progress |
+| 1 | 6 / 29 | In progress |
 | 2 | 0 / 20 | Planned |
 | 3 | 0 / 13 | Planned (MVP) |
 | 4 | 0 / 13 | Planned (MVP) |
@@ -43,6 +43,13 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-02 — v1.0.2 published and F1.0.6 closed
+
+- Published [v1.0.2](https://github.com/ahmedzein-dev/ai-dev-workflow/releases/tag/v1.0.2) at `815bc0b9bb8e59db808fe6736068ae668fabe9c1` after fast-forward integration into `phase-1/foundations`. [Exact commit CI](https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/46918215296) passed 7/7.
+- Verified the user-level installation against the tagged files. Doctor passed and configured agent links resolved to the verified copy. The installed v1.0.2 engine closed F1.0.6 as **Completed**.
+- Progress is **22 / 239** completed overall, **6 / 29** in Phase 1 and **6 / 84** for the MVP. The v1.1 milestone and deferred F1.1.1, F1.2.1 and F1.7.3 retain their existing scope.
+- TD-19, TD-29 and TD-30 remain open. F-9 remains Deferred. The persistence and mixed-engine limits are documented in the release notes.
 
 ### 2026-11-25 — F1.0.5 closed as Completed
 
