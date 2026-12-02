@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import stat
@@ -89,6 +90,40 @@ class InstallTest(unittest.TestCase):
         self.assertIn("DRIFT", out)
         self.assertEqual(run("update", "--copy")[0], 0)
         self.assertEqual(run("doctor")[0], 0)
+
+    def test_doctor_rejects_manifest_version_drift(self) -> None:
+        self.assertEqual(run("install", "--agents", "codex")[0], 0)
+        manifest = self.canonical / ".aidw-install.json"
+        original = json.loads(manifest.read_text(encoding="utf-8"))
+        changed = dict(original, version="1.0.9")
+        manifest.write_text(json.dumps(changed), encoding="utf-8")
+        code, output = run("doctor")
+        self.assertEqual(code, 1)
+        self.assertIn("manifest", output)
+        self.assertEqual(json.loads(manifest.read_text(encoding="utf-8")), changed)
+
+    def test_doctor_never_prints_unsafe_metadata_version(self) -> None:
+        self.assertEqual(run("install", "--agents", "codex")[0], 0)
+        skill = self.canonical / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8").replace('version: "1.0.0"',
+                         'version: "sensitive-local-value"', 1), encoding="utf-8")
+        code, output = run("doctor")
+        self.assertEqual(code, 1)
+        self.assertIn("version unknown", output)
+        self.assertNotIn("sensitive-local-value", output)
+
+    def test_project_doctor_rejects_manifest_version_drift(self) -> None:
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=str(repo), check=True)
+        self.assertEqual(run("install", "--project", str(repo))[0], 0)
+        manifest = repo / ".agents" / "skills" / "ai-dev-workflow" / ".aidw-install.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["version"] = "1.0.9"
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        code, output = run("doctor", "--project", str(repo))
+        self.assertEqual(code, 1)
+        self.assertIn("manifest", output)
 
     def test_refuses_to_replace_a_different_skill(self) -> None:
         self.claude.mkdir(parents=True)

@@ -27,6 +27,7 @@ MANIFEST = ".aidw-install.json"
 IGNORED_NAMES = {"__pycache__", ".DS_Store", MANIFEST}
 LINKED_AGENTS = ("claude", "antigravity")
 ALL_AGENTS = ("claude", "codex", "gemini", "antigravity")
+SAFE_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.dev[0-9]+)?\Z", re.ASCII)
 
 
 def home() -> Path:
@@ -224,6 +225,24 @@ def describe(location: Path, reference: Dict[str, str], canonical: Path) -> tupl
     return "drift", "copy differs from the canonical copy: " + ", ".join(changed[:6])
 
 
+def installed_version_problem(folder: Path) -> Optional[str]:
+    """Check a copied install against its own engine and manifest, never SOURCE."""
+    try:
+        name, metadata = skill_name_and_version(folder)
+        engine = (folder / "scripts" / "aidw" / "__init__.py").read_text(encoding="utf-8")
+        match = re.search(r'^__version__\s*=\s*["\']([^"\'\r\n]+)["\']\s*$', engine, re.M)
+        manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+        if (name != SKILL_NAME or not isinstance(metadata, str) or not SAFE_VERSION.fullmatch(metadata)
+                or not match or not SAFE_VERSION.fullmatch(match.group(1)) or not isinstance(manifest, dict)
+                or manifest.get("skill") != SKILL_NAME or manifest.get("mode") != "copy"
+                or not isinstance(manifest.get("files"), dict)
+                or manifest.get("version") != metadata or match.group(1) != metadata):
+            return "installed version or manifest schema disagrees with engine and SKILL.md"
+    except (OSError, ValueError, UnicodeError):
+        return "installed version or manifest could not be read"
+    return None
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     problems = 0
     lines: List[str] = []
@@ -246,9 +265,18 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             problems += 1
         else:
             reference = file_hashes(agents_copy)
+            issue = installed_version_problem(agents_copy)
+            if issue:
+                lines.append(f"ERROR  .agents/skills: {issue}")
+                problems += 1
             status, detail = describe(claude_copy, reference, agents_copy)
             lines.append(f"{'ok' if status == 'ok' else status.upper():<6} .claude/skills: {detail or status}")
             problems += status in ("drift", "broken")
+            if claude_copy.is_dir() and not claude_copy.is_symlink():
+                issue = installed_version_problem(claude_copy)
+                if issue:
+                    lines.append(f"ERROR  .claude/skills: {issue}")
+                    problems += 1
             if file_hashes(SOURCE) != reference and SOURCE.resolve() != agents_copy.resolve():
                 lines.append("info   the project copy differs from this package; run `install.py update --project …` to refresh it")
         if canonical_dir().exists():
@@ -260,13 +288,25 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             problems += 1
         else:
             name, version = skill_name_and_version(canonical)
-            lines.append(f"ok     canonical copy {canonical} (version {version})")
+            displayed = version if isinstance(version, str) and SAFE_VERSION.fullmatch(version) else "unknown"
+            lines.append(f"ok     canonical copy {canonical} (version {displayed})")
+            if canonical.is_dir() and not canonical.is_symlink():
+                issue = installed_version_problem(canonical)
+                if issue:
+                    lines.append(f"ERROR  canonical copy: {issue}")
+                    problems += 1
             reference = file_hashes(canonical)
             for agent in LINKED_AGENTS:
                 status, detail = describe(user_location(agent), reference, canonical)
                 label = "ok" if status == "ok" else ("-" if status == "missing" else status.upper())
                 lines.append(f"{label:<6} {agent}: {detail or 'not installed'}")
                 problems += status in ("drift", "broken")
+                location = user_location(agent)
+                if location.is_dir() and not location.is_symlink():
+                    issue = installed_version_problem(location)
+                    if issue:
+                        lines.append(f"ERROR  {agent}: {issue}")
+                        problems += 1
             if file_hashes(SOURCE) != reference and SOURCE.resolve() != canonical.resolve():
                 lines.append("info   the canonical copy differs from this package; run `install.py update` to refresh it")
             duplicate = home() / ".gemini" / "skills" / SKILL_NAME

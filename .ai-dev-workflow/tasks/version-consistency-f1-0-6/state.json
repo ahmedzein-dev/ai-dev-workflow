@@ -1,0 +1,385 @@
+{
+  "schema": 1,
+  "id": "version-consistency-f1-0-6",
+  "title": "F1.0.6 — Single version source and consistency tests",
+  "type": "feature",
+  "created_at": "2026-12-01T17:26:48Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow — Complete as much permitted work as possible on F1.0.6 and version consistency; prepare formal specifications wherever permitted.",
+  "stage": "IMPLEMENTATION",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "574d3677a6a4f773352e6ffadf959e794bd9c985e25dea0556c53f37b5296ffc",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      ".ai-dev-workflow/PROJECT.md",
+      "docs/roadmap/phases/PHASE_01.md",
+      "docs/roadmap/DECISIONS.md",
+      "skills/ai-dev-workflow/scripts/aidw/__init__.py",
+      "skills/ai-dev-workflow/scripts/workflow.py",
+      "skills/ai-dev-workflow/scripts/install.py",
+      "skills/ai-dev-workflow/SKILL.md",
+      "CHANGELOG.md",
+      "tests/test_docs.py",
+      "tests/test_golden.py",
+      "tests/test_package.py"
+    ],
+    "summary": "F1.0.6 has F1.0.3 completed as its direct predecessor. Development currently declares 1.0.0 in engine and skill metadata while stable v1.0.1 is published. Define one authoritative version source and consistency validation across engine, SKILL.md, installer manifest and changelog, without choosing an unapproved release number or changing installed copies. Preserve CLI/API and Python 3.9 behavior; no implementation before approved plan."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "ed47de3e1133ca2ca1d12a6dc5f0845d40a343949c3188b1f4f0ba3a2965f604",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "owner",
+      "evidence": "I approve F1.0.6 — Version Consistency specification SHA-256 ed47de3e1133ca2ca1d12a6dc5f0845d40a343949c3188b1f4f0ba3a2965f604 for official planning only.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-02T09:41:30Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "ee9786fe3c27e04fdd21b8cfa3631474127774e38e573eda78a634321a738ad8",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "owner",
+      "evidence": "I approve the F1.0.6 implementation plan SHA-256 ee9786fe3c27e04fdd21b8cfa3631474127774e38e573eda78a634321a738ad8 for implementation.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-02T15:04:37Z",
+      "spec_sha256": "ed47de3e1133ca2ca1d12a6dc5f0845d40a343949c3188b1f4f0ba3a2965f604",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "ed47de3e1133ca2ca1d12a6dc5f0845d40a343949c3188b1f4f0ba3a2965f604",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "FR-1 through FR-6 identify observable version and validation behavior with AC-1 through AC-6.",
+        "agent": "codex",
+        "at": "2026-12-01T17:29:07Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "EC-1 through EC-7 each define an explicit validation or compatibility result.",
+        "agent": "codex",
+        "at": "2026-12-01T17:29:07Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Uses inspected aidw/__init__.py, workflow.py, SKILL.md, install.py and existing docs/golden/package tests; no new layer is mandated.",
+        "agent": "codex",
+        "at": "2026-12-01T17:29:07Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "Every FR is mapped to acceptance criteria; edge and done-when evidence is identified.",
+        "agent": "codex",
+        "at": "2026-12-01T17:29:07Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "AC-2"
+      ],
+      "FR-2": [
+        "AC-2",
+        "AC-3"
+      ],
+      "FR-3": [
+        "AC-4",
+        "AC-5"
+      ],
+      "FR-4": [
+        "AC-3"
+      ],
+      "FR-5": [
+        "AC-4"
+      ],
+      "FR-6": [
+        "AC-6"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:No interactive control or user tap",
+      "offline": "n/a:Local static metadata check uses no network",
+      "server-error": "n/a:No server or API call",
+      "empty-result": "EC-5",
+      "app-killed": "n/a:Validation is read-only and process interruption writes no state",
+      "concurrent-change": "EC-1",
+      "stale-data": "EC-3",
+      "lost-response": "n/a:No remote request or response"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [],
+      "note": "Preflight passed; pinned source 060b54b, canonical 1.0.0, static metadata and CLI agree, changelog has Unreleased and historical 1.0.0; tests use disposable installs; stable v1.0.1 is outside checkout.",
+      "agent": "codex",
+      "at": "2026-12-02T15:06:21Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        ".github/workflows/tests.yml",
+        "skills/ai-dev-workflow/scripts/install.py",
+        "tests/test_docs.py",
+        "tests/test_install.py",
+        "tests/test_version_consistency.py",
+        "tools/check_version_consistency.py"
+      ],
+      "note": "Added read-only canonical, metadata and CLI comparison with bounded version syntax and named non-writing failures; focused mismatch tests pass.",
+      "agent": "codex",
+      "at": "2026-12-02T15:08:37Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "Added development Unreleased and explicit release-heading checks; missing and duplicate headings tested without version bump.",
+      "agent": "codex",
+      "at": "2026-12-02T15:08:38Z"
+    },
+    "S4": {
+      "status": "done",
+      "files": [],
+      "note": "Docs assertion derives canonical version; doctor checks disposable copied-install manifest, metadata and engine parity; focused install tests pass.",
+      "agent": "codex",
+      "at": "2026-12-02T15:08:38Z"
+    },
+    "S5": {
+      "status": "in-progress",
+      "files": [
+        "skills/ai-dev-workflow/scripts/install.py",
+        "tests/test_install.py",
+        "tests/test_version_consistency.py",
+        "tools/check_version_consistency.py"
+      ],
+      "note": "Final-source local full suite running; Ruff and Mypy zero diagnostics; privacy zero findings. Exact candidate CI awaits isolated branch publication authorization.",
+      "agent": "codex",
+      "at": "2026-12-02T15:17:18Z"
+    }
+  },
+  "checks": [],
+  "checkpoints": [
+    {
+      "at": "2026-12-02T15:04:37Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-02T15:04:37Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-02T15:06:21Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-02T15:08:38Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "7b8294a71b31ee448cdf11b94e627711103567a2332ba20349caf88c385b516f",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-02T15:08:38Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "7b8294a71b31ee448cdf11b94e627711103567a2332ba20349caf88c385b516f",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-02T15:08:38Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "7b8294a71b31ee448cdf11b94e627711103567a2332ba20349caf88c385b516f",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-02T15:17:18Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "5769361bb77e4ee008323eab23d79a339b87979eac101aa1797774a7437b273e",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S5"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-01T17:26:48Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow — Complete as much permitted work as possible on F1.0.6 and version consistency; prepare formal specifications wherever permitted."
+    },
+    {
+      "at": "2026-12-01T17:27:12Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 11
+    },
+    {
+      "at": "2026-12-01T17:27:17Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-01T17:28:00Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-01T17:29:01Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "ed47de3e"
+    },
+    {
+      "at": "2026-12-01T17:29:07Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "ed47de3e"
+    },
+    {
+      "at": "2026-12-01T17:29:11Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-02T09:41:30Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "ed47de3e"
+    },
+    {
+      "at": "2026-12-02T09:41:30Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-02T14:56:10Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-02T15:04:37Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "ee9786fe"
+    },
+    {
+      "at": "2026-12-02T15:04:37Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-02T15:04:37Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-02T15:06:21Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T15:08:38Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T15:08:38Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T15:08:38Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T15:17:18Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "in-progress"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-01T17:26:48Z"
+    },
+    "implementation": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-02T15:04:37Z"
+    }
+  },
+  "updated_at": "2026-12-02T15:17:18Z",
+  "last_checkpoint": {
+    "at": "2026-12-02T15:17:18Z",
+    "fingerprint": "5769361bb77e4ee008323eab23d79a339b87979eac101aa1797774a7437b273e",
+    "changes": {
+      ".github/workflows/tests.yml": "b2449a90aa56de3524c3c94c5fe8fedcca8d636f",
+      "skills/ai-dev-workflow/scripts/install.py": "69f9793ae3fb60f6f8facf51e1f4e4235db4af97",
+      "tests/test_docs.py": "4c6a326826949410c76c13d5e63275f45d65b0ae",
+      "tests/test_install.py": "a57845ccccd0118d6342b682576af78ec739c6bb",
+      "tests/test_version_consistency.py": "7667edf997fc4464f129b75fe68347e1a305a710",
+      "tools/check_version_consistency.py": "b76db190e0463c002d25ca35ecbb0f1077f225e5"
+    }
+  }
+}
