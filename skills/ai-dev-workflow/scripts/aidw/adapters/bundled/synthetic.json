@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "synthetic-example",
+  "name": "Synthetic adapter for registry validation",
+  "technology": "Synthetic",
+  "confidence": "low",
+  "detect": [{"file": "synthetic.adapter.marker"}],
+  "checks": [{"id": "synthetic-check", "name": "Inert example", "command": "never-execute-this"}]
+}
