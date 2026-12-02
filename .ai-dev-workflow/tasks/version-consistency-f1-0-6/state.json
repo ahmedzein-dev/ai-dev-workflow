@@ -6,7 +6,7 @@
   "created_at": "2026-12-01T17:26:48Z",
   "created_by": "codex",
   "invocation": "AIDevWorkflow — Complete as much permitted work as possible on F1.0.6 and version consistency; prepare formal specifications wherever permitted.",
-  "stage": "IMPLEMENTATION",
+  "stage": "FINAL_REPORT",
   "status": "active",
   "outcome": null,
   "template": {
@@ -152,19 +152,58 @@
       "at": "2026-12-02T15:08:38Z"
     },
     "S5": {
-      "status": "in-progress",
+      "status": "done",
       "files": [
-        "skills/ai-dev-workflow/scripts/install.py",
+        "CHANGELOG.md",
+        "skills/ai-dev-workflow/SKILL.md",
+        "skills/ai-dev-workflow/scripts/aidw/__init__.py",
         "tests/test_install.py",
-        "tests/test_version_consistency.py",
-        "tools/check_version_consistency.py"
+        "tests/test_version_consistency.py"
       ],
-      "note": "Final-source local full suite running; Ruff and Mypy zero diagnostics; privacy zero findings. Exact candidate CI awaits isolated branch publication authorization.",
+      "note": "Final source c92c9828: official unit 251/251, privacy 236/0, Ruff/Mypy zero; GitHub CI 7/7 at commit 4007ef7, run 46915752562 across Ubuntu/macOS/Windows Python 3.9/3.13.",
       "agent": "codex",
-      "at": "2026-12-02T15:17:18Z"
+      "at": "2026-12-02T15:41:46Z"
+    },
+    "S6": {
+      "status": "done",
+      "files": [],
+      "note": "Independent read-only reviewer reverified all three original findings as fixed; focused v1.0.2 release candidate audit GO for CI. Disposable user/project upgrade and rollback from v1.0.1 passed; no stable installation changed.",
+      "agent": "codex",
+      "at": "2026-12-02T15:41:46Z"
     }
   },
-  "checks": [],
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-02T15:36:59Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 207.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK",
+      "fingerprint": "c92c9828fbbc001e41fca179474b42df582b8622a4e8d4ec82b25984a80a4637"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-02T15:40:32Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 236 files: no findings.",
+      "fingerprint": "c92c9828fbbc001e41fca179474b42df582b8622a4e8d4ec82b25984a80a4637"
+    }
+  ],
   "checkpoints": [
     {
       "at": "2026-12-02T15:04:37Z",
@@ -226,6 +265,24 @@
       "valid": true,
       "changed_files": 6,
       "step": "S5"
+    },
+    {
+      "at": "2026-12-02T15:41:46Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "c92c9828fbbc001e41fca179474b42df582b8622a4e8d4ec82b25984a80a4637",
+      "valid": true,
+      "changed_files": 9,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-02T15:41:46Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "c92c9828fbbc001e41fca179474b42df582b8622a4e8d4ec82b25984a80a4637",
+      "valid": true,
+      "changed_files": 9,
+      "step": "S6"
     }
   ],
   "decisions": [],
@@ -355,6 +412,58 @@
       "agent": "codex",
       "step": "S5",
       "status": "in-progress"
+    },
+    {
+      "at": "2026-12-02T15:40:27Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-02T15:40:32Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-02T15:41:46Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T15:41:46Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T15:41:46Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING",
+      "reason": "Approved implementation steps complete; exact source passed required local checks and 7/7 GitHub CI."
+    },
+    {
+      "at": "2026-12-02T15:42:45Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT",
+      "reason": "Acceptance matrix complete; required unit/privacy checks passed at final source fingerprint; seven-job exact-code CI succeeded."
+    },
+    {
+      "at": "2026-12-02T15:43:09Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT",
+      "reason": "Independent reviewer findings F-1–F-3 Fixed and reverified; release candidate review GO; exact-source CI 7/7."
     }
   ],
   "baseline": {
@@ -369,16 +478,19 @@
       "captured_at": "2026-12-02T15:04:37Z"
     }
   },
-  "updated_at": "2026-12-02T15:17:18Z",
+  "updated_at": "2026-12-02T15:43:09Z",
   "last_checkpoint": {
-    "at": "2026-12-02T15:17:18Z",
-    "fingerprint": "5769361bb77e4ee008323eab23d79a339b87979eac101aa1797774a7437b273e",
+    "at": "2026-12-02T15:41:46Z",
+    "fingerprint": "c92c9828fbbc001e41fca179474b42df582b8622a4e8d4ec82b25984a80a4637",
     "changes": {
       ".github/workflows/tests.yml": "b2449a90aa56de3524c3c94c5fe8fedcca8d636f",
+      "CHANGELOG.md": "0a50e8c6001acb5e1f04a33c4fb6178b5db16ef4",
+      "skills/ai-dev-workflow/SKILL.md": "281a702c560c0ac70cbf0559e5c3b3d7afc045d9",
+      "skills/ai-dev-workflow/scripts/aidw/__init__.py": "f278784c2e72c56927a5cc3ee587d553346bfc2d",
       "skills/ai-dev-workflow/scripts/install.py": "69f9793ae3fb60f6f8facf51e1f4e4235db4af97",
       "tests/test_docs.py": "4c6a326826949410c76c13d5e63275f45d65b0ae",
-      "tests/test_install.py": "a57845ccccd0118d6342b682576af78ec739c6bb",
-      "tests/test_version_consistency.py": "7667edf997fc4464f129b75fe68347e1a305a710",
+      "tests/test_install.py": "d15c79239a69863926d51ad80f0762e08f4f46dd",
+      "tests/test_version_consistency.py": "65e75fcff3a1516265988b20ef8400efbafa6b2f",
       "tools/check_version_consistency.py": "b76db190e0463c002d25ca35ecbb0f1077f225e5"
     }
   }
