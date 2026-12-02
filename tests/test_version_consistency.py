@@ -10,6 +10,7 @@ from pathlib import Path
 
 from helpers import ROOT, SKILL
 import install
+from aidw import __version__
 
 CHECKER = ROOT / "tools" / "check_version_consistency.py"
 
@@ -31,16 +32,19 @@ class VersionConsistencyTest(unittest.TestCase):
 
     def test_development_unreleased_and_historical_heading_not_release_ready(self) -> None:
         self.assertEqual(self.check().returncode, 0)
-        self.assertIn("Unreleased changes remain", self.check("--release", "--release-version", "1.0.0").stderr)
-        self.assertIn("--release-version", self.check("--release").stderr)
         changelog = self.root / "CHANGELOG.md"
-        changelog.write_text("# Changelog\n\n## Unreleased\n\n## 1.0.0\n\n- Released.\n", encoding="utf-8")
-        self.assertEqual(self.check("--release", "--release-version", "1.0.0").returncode, 0)
+        original = changelog.read_text(encoding="utf-8")
+        changelog.write_text(original.replace("## Unreleased\n", "## Unreleased\n\n- Pending change.\n", 1),
+                             encoding="utf-8")
+        self.assertIn("Unreleased changes remain", self.check("--release", "--release-version", __version__).stderr)
+        self.assertIn("--release-version", self.check("--release").stderr)
+        changelog.write_text(original, encoding="utf-8")
+        self.assertEqual(self.check("--release", "--release-version", __version__).returncode, 0)
         self.assertIn("disagrees", self.check("--release", "--release-version", "1.0.1").stderr)
 
     def test_metadata_mismatch_is_named_and_non_writing(self) -> None:
         path = self.skill / "SKILL.md"
-        changed = path.read_text(encoding="utf-8").replace('version: "1.0.0"', 'version: "1.0.9"', 1)
+        changed = path.read_text(encoding="utf-8").replace(f'version: "{__version__}"', 'version: "1.0.9"', 1)
         path.write_text(changed, encoding="utf-8")
         result = self.check()
         self.assertEqual(result.returncode, 1)
@@ -60,11 +64,9 @@ class VersionConsistencyTest(unittest.TestCase):
         original = path.read_text(encoding="utf-8")
         path.write_text("# Changelog\n\n## Unreleased\n", encoding="utf-8")
         self.assertEqual(self.check().returncode, 0)
-        self.assertIn("release heading", self.check("--release", "--release-version", "1.0.0").stderr)
-        path.write_text(original + "\n## 1.0.0\n", encoding="utf-8")
-        self.assertIn("Unreleased changes remain", self.check("--release", "--release-version", "1.0.0").stderr)
-        path.write_text("# Changelog\n\n## Unreleased\n\n## 1.0.0\n\n## 1.0.0\n", encoding="utf-8")
-        self.assertIn("release heading", self.check("--release", "--release-version", "1.0.0").stderr)
+        self.assertIn("release heading", self.check("--release", "--release-version", __version__).stderr)
+        path.write_text(original + f"\n## {__version__}\n", encoding="utf-8")
+        self.assertIn("release heading", self.check("--release", "--release-version", __version__).stderr)
 
     def test_installed_manifest_drift(self) -> None:
         installed = self.root / "installed"

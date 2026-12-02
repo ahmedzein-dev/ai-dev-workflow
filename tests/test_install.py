@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import EXAMPLE_TEMPLATE
+from aidw import __version__
 
 import install  # noqa: E402
 
@@ -105,7 +106,7 @@ class InstallTest(unittest.TestCase):
     def test_doctor_never_prints_unsafe_metadata_version(self) -> None:
         self.assertEqual(run("install", "--agents", "codex")[0], 0)
         skill = self.canonical / "SKILL.md"
-        skill.write_text(skill.read_text(encoding="utf-8").replace('version: "1.0.0"',
+        skill.write_text(skill.read_text(encoding="utf-8").replace(f'version: "{__version__}"',
                          'version: "sensitive-local-value"', 1), encoding="utf-8")
         code, output = run("doctor")
         self.assertEqual(code, 1)

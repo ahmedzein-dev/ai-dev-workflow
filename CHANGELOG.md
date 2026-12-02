@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 1.0.2 — 2026-12-02
+
+- First release of the modular engine and its public API (F1.0.3–F1.0.4). Existing workflows and approval gates
+  remain available; this is an early supervised-use release, not completion of the Phase 1 `v1.1` milestone.
+- State store reliability (F1.0.5): schema-1 validation, explicit migration tooling with preview/backup/rollback,
+  task and ACTIVE locks, and safer durable per-file writes. No production schema-2 converter is included.
+- Version consistency (F1.0.6): canonical engine version checked against skill metadata, CLI output and disposable
+  installation manifests. Release checking requires an explicitly selected version and matching changelog heading.
+- The TD-25 security fix from v1.0.1 is retained in the modular engine. Supervised operators must verify approval
+  source authenticity at existing gates; TD-19 remains open. Secret detection is pattern-based, including the
+  documented U+0085/U+2028 cases (F-9). Multi-file transactions (TD-29), the direct persistence boundary (TD-30),
+  mixed-engine concurrency and Windows directory fsync remain limitations.
+- Guided first-time setup: `init --discover` proposes a setup with plain-language explanations — the default
+  template, checks found from project files, CI commands and records options, with a recommendation and trade-off.
+- An existing setup is reused without asking again; `init --discover` lists only its problems.
+- `config.json` → `setup` records what was recommended and what the user chose.
+- `init` and `init --update` accept `--without-check` and `--add-check`; `init --update --template` changes the
+  template when no task is open.
+- The `config-only` and `none` exclusions are re-applied in a new clone when a task starts.
+
+## 1.0.1 — 2026-11-22
+
+- Security update TD-25 and two Windows compatibility fixes. See the published
+  [v1.0.1 release](https://github.com/ahmedzein-dev/ai-dev-workflow/releases/tag/v1.0.1).
 - **Security (TD-25):** a secret-like agent name (`--agent` or `AI_DEV_WORKFLOW_AGENT`), session id (`--session`)
   or check name (`run <task> <name>`) is now refused before anything runs or is written. Before, such a value could
   reach `verification.md` or the local `ACTIVE` pointer before the secret check refused `state.json`, and a
@@ -17,16 +41,6 @@
 - On failure, `new` removes the files it wrote (best effort: a crash or a locked file can still leave them) and never
   removes anything else. `run` now saves `state.json` before rewriting the check block in `verification.md`. Updates
   that touch several files are still not transactional (TD-29).
-- Guided first-time setup: `init --discover` now proposes a complete setup with plain-language explanations — your
-  default template (`install.py add-template … --default`, `install.py default-template`), checks found from the
-  project's own files (with what each does, why it was suggested, and whether its tool is installed), the commands
-  the CI already runs, and what each records option really does, with a recommendation and its trade-off.
-- An existing setup is reused without asking again; `init --discover` lists only its problems.
-- `config.json` → `setup` records what was recommended and what the user chose.
-- `init` and `init --update` accept `--without-check` and `--add-check`; `init --update --template` changes the
-  template when no task is open.
-- The `config-only` and `none` exclusions are re-applied in a new clone when a task starts.
-
 ## 1.0.0 — 2026-11-12
 
 First release.
