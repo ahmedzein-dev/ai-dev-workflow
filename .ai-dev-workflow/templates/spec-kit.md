@@ -4,6 +4,13 @@
 
 ## 1. Requirements
 
+For feature specs started after rollout, the feature owner states whether user-visible interaction or effort
+changes. If interaction and effort are unchanged and the change warrants no deeper evaluation, one concise
+statement suffices. For a small change, briefly justify it and describe relevant simpler alternatives. For a
+significant interaction or architectural change, evaluate the consequences in more depth where warranted,
+considering affected users and scenarios, defaults, alternatives, overlap and costs. The reviewer checks that
+the assessment fits the change.
+
 **Goal (one sentence):**
 [What the user can do after this ships.]
 
