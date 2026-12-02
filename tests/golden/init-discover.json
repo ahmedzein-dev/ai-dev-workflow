@@ -20,6 +20,8 @@
       "tool_found": "<TOOL_FOUND>"
     }
   ],
+  "components": [],
+  "component_coverage_notes": [],
   "ci_commands": [],
   "records": {
     "options": [

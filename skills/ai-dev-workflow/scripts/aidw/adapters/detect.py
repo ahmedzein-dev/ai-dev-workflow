@@ -5,10 +5,11 @@ import json
 import os
 import re
 import shutil
+import stat
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from aidw.infra.gitutil import run_git
-from aidw.infra.text import read_text
+from aidw.adapters.safe_manifest import read_manifest
 
 
 PY_CMD = "python" if os.name == "nt" else "python3"
@@ -19,11 +20,25 @@ TRANSLATION_DIRS = ("assets/translations", "assets/lang", "assets/langs", "asset
 
 
 def _read(repo: Path, rel: str) -> str:
-    path = repo / rel
     try:
-        return read_text(path) if path.is_file() else ""
+        safe = read_manifest(repo, rel, max_bytes=None)
+        if safe is not None:
+            return safe
+        return ""
     except (OSError, UnicodeDecodeError):
         return ""
+
+
+def _safe_root_manifest(repo: Path, name: str) -> bool:
+    """Check a root manifest without following a symlink to another file."""
+    if "/" in name or "\\" in name:
+        return False
+    try:
+        metadata = (repo / name).lstat()
+        return stat.S_ISREG(metadata.st_mode) and not bool(
+            getattr(metadata, "st_file_attributes", 0) & 0x400)
+    except OSError:
+        return False
 
 
 def _tool_found(repo: Path, command: str) -> bool:
@@ -114,7 +129,8 @@ def _node_checks(repo: Path, text: str) -> List[Dict[str, Any]]:
 
 def _python_checks(repo: Path, files: List[str]) -> List[Dict[str, Any]]:
     py_files = [f for f in files if f.endswith(".py")]
-    markers = [f for f in ("pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "tox.ini") if (repo / f).exists()]
+    markers = [f for f in ("pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "tox.ini")
+               if _safe_root_manifest(repo, f)]
     if not py_files and not markers:
         return []
     pyproject, setup_cfg, tox = _read(repo, "pyproject.toml"), _read(repo, "setup.cfg"), _read(repo, "tox.ini")
@@ -153,10 +169,10 @@ def _python_checks(repo: Path, files: List[str]) -> List[Dict[str, Any]]:
 
 def _other_checks(repo: Path, files: List[str]) -> List[Dict[str, Any]]:
     checks: List[Dict[str, Any]] = []
-    if (repo / "go.mod").exists():
+    if _safe_root_manifest(repo, "go.mod"):
         checks.append(_check("vet", "go vet", "go vet ./...", "Reports suspicious Go code.", "go.mod"))
         checks.append(_check("test", "go test", "go test ./...", "Runs the Go tests.", "go.mod"))
-    if (repo / "Cargo.toml").exists():
+    if _safe_root_manifest(repo, "Cargo.toml"):
         if shutil.which("cargo-clippy"):
             checks.append(_check("clippy", "cargo clippy", "cargo clippy", "Reports common Rust mistakes.",
                                  "Cargo.toml, clippy installed"))
@@ -169,18 +185,18 @@ def _other_checks(repo: Path, files: List[str]) -> List[Dict[str, Any]]:
                if re.search(r"(?:^|/)build\.gradle(?:\.kts)?$", f)):
             checks.append(_check("lint", "Android lint", f"{gradlew} lint", "Checks the Android code and resources.",
                                  "Android Gradle plugin"))
-    elif (repo / "pom.xml").exists():
+    elif _safe_root_manifest(repo, "pom.xml"):
         checks.append(_check("test", "Maven tests", "mvn -q test", "Builds the project and runs its tests.", "pom.xml"))
-    if any(re.match(r"[^/]+\.(?:sln|csproj)$", f) for f in files):
+    if any(re.match(r"[^/]+\.(?:sln|csproj)$", f) and _safe_root_manifest(repo, f) for f in files):
         checks.append(_check("build", "dotnet build", "dotnet build", "Builds the project to make sure it compiles.",
                              ".sln/.csproj"))
         checks.append(_check("test", "dotnet test", "dotnet test", "Runs the .NET tests.", ".sln/.csproj"))
-    if (repo / "Gemfile").exists():
+    if _safe_root_manifest(repo, "Gemfile"):
         if (repo / "spec").is_dir():
             checks.append(_check("test", "RSpec", "bundle exec rspec", "Runs the Ruby specs.", "Gemfile, spec/"))
         if (repo / ".rubocop.yml").exists():
             checks.append(_check("lint", "RuboCop", "bundle exec rubocop", "Checks Ruby code style.", ".rubocop.yml"))
-    if (repo / "Package.swift").exists():
+    if _safe_root_manifest(repo, "Package.swift"):
         checks.append(_check("build", "swift build", "swift build", "Builds the Swift package.", "Package.swift"))
         if (repo / "Tests").is_dir():
             checks.append(_check("test", "swift test", "swift test", "Runs the Swift tests.", "Package.swift, Tests/"))

@@ -53,6 +53,16 @@ def print_discovery(report: Dict[str, Any]) -> None:
         print(f"   - {check['id']}: {what}{flags}\n     {check['explain']} Found from: {check['evidence']}.")
     if report["ci_commands"]:
         print("   Commands the project's CI already runs (for reference): " + "; ".join(report["ci_commands"]))
+    print("   Components found (visibility only; nested checks are not configured automatically):")
+    for component in report["components"]:
+        print(f"   - {component['path']}: {', '.join(component['technologies'])} "
+              f"({component['confidence']} confidence; evidence: {', '.join(component['evidence'])})")
+        if component["uncertain_files"]:
+            print("     Some manifest content could not be inspected safely; details remain unknown.")
+    if not report["components"]:
+        print("   None found from recognized manifests; inspect the project before choosing checks.")
+    for note in report["component_coverage_notes"]:
+        print(f"   Coverage: {note}")
     records = report["records"]
     print("\n4. Saving task records in git")
     for option in records["options"]:

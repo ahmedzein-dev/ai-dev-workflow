@@ -144,6 +144,8 @@ def existing_setup(repo: Path) -> Optional[Dict[str, Any]]:
 
 def discover_project(repo: Path) -> Dict[str, Any]:
     files = project_files(repo)
+    from aidw.adapters.components import discover_components
+    component_view = discover_components(repo, files)
     pattern = re.compile(r"(?i)(spec[^/]*template|template[^/]*spec)[^/]*\.md$")
     candidates = sorted(f for f in files if not is_records_path(f) and pattern.search(f))
     default = default_template_info()
@@ -163,6 +165,8 @@ def discover_project(repo: Path) -> Dict[str, Any]:
         "default_template": default,
         "template": template_proposal(default, candidates, library),
         "suggested_checks": detect_checks(repo, files),
+        "components": component_view["components"],
+        "component_coverage_notes": component_view["coverage_notes"],
         "ci_commands": ci_commands(repo, files),
         "records": {"options": list(RECORD_OPTIONS), "notes": list(RECORD_NOTES), "recommended": recommend_commit(repo)},
     }
