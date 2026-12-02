@@ -52,6 +52,28 @@ settings without asking again. To change one later, ask the agent (`init --updat
 9. **Audit** — a review of the real changes against the spec, plan and your standards, independent where possible.
 10. **Final report** — a one-minute summary, with a status no higher than the evidence allows.
 
+## Reviewing user experience at phase gates
+
+At the scheduled phase gate, the phase reviewer reruns the applicable UX scenarios at the timing in
+[Product Experience §7](roadmap/PRODUCT_EXPERIENCE.md#7-usability-scenarios-ux-a-to-ux-e-d-044).
+Record each scenario's applicability, outcome quality, user effort, evidence references and limitations.
+Label the evidence as measured, estimated, assumed or unavailable, as appropriate. Compare outcome
+and effort with an available, applicable baseline. Cite the baseline and explain differences in task,
+environment or measurement that limit the comparison. Identify unavailable scenarios and why they
+could not run. Mark essential evidence gaps as insufficient or blocked.
+
+Include the open usability register entries and their follow-ups, or record explicitly that there are
+no open entries. The product owner uses the evidence to make the phase decision through the existing
+[PROGRESS.md](roadmap/PROGRESS.md) review process.
+
+Record evidenced usability problems and complexity regressions in the existing
+[usability register](roadmap/PRODUCT_EXPERIENCE.md#10-usability-register). Use its UXR identifier,
+problem, evidence, severity, status and follow-up fields. Cite a measurement, an observation from
+a named real task, or a user's report. Explain materiality in terms of the affected tasks, user effort,
+outcome quality and risk. Hold release while a blocker is open until it is corrected or the product
+owner explicitly accepts it and records the rationale, risks and follow-up. Mandatory security,
+approvals and verification still apply.
+
 ## Approving
 
 Approve in plain words that refer to the document: "approve the spec", "plan approved, go ahead". These are recorded
