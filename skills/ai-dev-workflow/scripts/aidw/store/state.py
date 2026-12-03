@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-from aidw.constants import SLUG_RE, STAGES
+from aidw.constants import FEATURE_MODE, SLUG_RE, STAGES
 from aidw.errors import WorkflowError
 from aidw.infra.secrets import assert_no_secrets
 from aidw.infra.text import clean_session, cleanup_orphan_temps, load_json, now_iso, save_json
@@ -59,6 +59,8 @@ def validate_state_data(state: Any, slug: str, path: Path, *, expected_schema: i
     for key in ("history", "checks", "checkpoints", "decisions"):
         if isinstance(state.get(key), list) and not all(isinstance(v, dict) for v in state[key]):
             problems.append(f"'{key}' contains a non-object entry")
+    if state.get("mode", FEATURE_MODE) != FEATURE_MODE:
+        problems.append("unknown workflow mode")
     if state.get("stage") not in STAGES:
         problems.append("unknown stage")
     if state.get("status") not in ("active", "paused", "closed"):

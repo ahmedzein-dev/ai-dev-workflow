@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Optional
 
 
 SKILL_NAME = "ai-dev-workflow"
@@ -17,10 +18,23 @@ SKILL_DIR = Path(__file__).resolve().parents[2]  # aidw/constants.py -> skill fo
 TEMPLATES_DIR = SKILL_DIR / "assets" / "templates"
 
 
-STAGES = [
-    "DISCOVERY", "DEPENDENCIES", "SPECIFICATION", "SPEC_APPROVAL", "PLANNING",
-    "PLAN_APPROVAL", "IMPLEMENTATION", "TESTING", "FIXING", "AUDIT", "FINAL_REPORT",
-]
+# For each stage: ordered forward destinations and the named entry check, if any.
+FEATURE_MODE = "feature"
+FEATURE_GATES: dict[str, tuple[tuple[str, ...], Optional[str]]] = {
+    "DISCOVERY": (("DEPENDENCIES",), None),
+    "DEPENDENCIES": (("SPECIFICATION",), "discovery"),
+    "SPECIFICATION": (("SPEC_APPROVAL",), "dependencies"),
+    "SPEC_APPROVAL": (("PLANNING",), "spec_review"),
+    "PLANNING": (("PLAN_APPROVAL",), "approve_spec_only"),
+    "PLAN_APPROVAL": (("IMPLEMENTATION",), "plan_review"),
+    "IMPLEMENTATION": (("TESTING",), "approve_plan_only"),
+    "TESTING": (("FIXING", "AUDIT"), "implemented"),
+    "FIXING": (("AUDIT",), None),
+    "AUDIT": (("FINAL_REPORT",), "verified"),
+    "FINAL_REPORT": ((), "audited"),
+}
+
+STAGES = list(FEATURE_GATES)
 
 
 CODE_STAGES = ("IMPLEMENTATION", "FIXING")
