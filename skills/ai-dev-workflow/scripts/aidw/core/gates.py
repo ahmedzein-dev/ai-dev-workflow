@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from aidw.constants import STAGES
+from aidw.constants import FEATURE_GATES, FEATURE_MODE, STAGES
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import code_fingerprint
@@ -86,74 +86,129 @@ def expected_items(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Li
     return [ident for ident, _ in verification_items(doc, rules, tpl)]
 
 
-def forward_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: str) -> List[str]:
+def _discovery(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    problems: List[str] = []
+    discovery = state.get("discovery") or {}
+    if not discovery.get("inspected"):
+        problems.append("Record the files you inspected: `discover <task> --inspected <paths>`.")
+    if not (discovery.get("summary") or "").strip():
+        problems.append("Record the discovery summary (goal, scope, exclusions, affected areas): "
+                        "`discover <task> --summary \"…\"`.")
+    return problems
+
+
+def _dependencies(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
     slug = state["id"]
     problems: List[str] = []
-    if target == "DEPENDENCIES":
-        discovery = state.get("discovery") or {}
-        if not discovery.get("inspected"):
-            problems.append("Record the files you inspected: `discover <task> --inspected <paths>`.")
-        if not (discovery.get("summary") or "").strip():
-            problems.append("Record the discovery summary (goal, scope, exclusions, affected areas): "
-                            "`discover <task> --summary \"…\"`.")
-    elif target == "SPECIFICATION":
-        deps = parse_dependencies(repo, slug)
-        if not deps["classified"]:
-            problems.append("Classify dependencies in dependencies.md, or write "
-                            "'No dependencies identified — <reason>'.")
-        problems += deps["problems"]
-    elif target == "SPEC_APPROVAL":
-        spec_result = spec_check(repo, state, cfg)
-        problems += [f"[{p['rule']}] {p['message']}" for p in spec_result["mandatory"]]
-        problems += [f"[flag] {f['message']}" for f in spec_result["flags"]]
-        pending = [k for k, v in spec_result["judgment"].items() if v["status"] != "pass"]
-        if pending:
-            problems.append(f"Review not recorded for this spec version: {', '.join(pending)} (`review <task> --pass …`).")
-    elif target == "PLANNING":
-        problems.append("PLANNING starts only through `approve <task> spec`, after the user's explicit approval.")
-    elif target == "PLAN_APPROVAL":
-        ok, message = approval_status(repo, state, "spec")
+    deps = parse_dependencies(repo, slug)
+    if not deps["classified"]:
+        problems.append("Classify dependencies in dependencies.md, or write "
+                        "'No dependencies identified — <reason>'.")
+    problems += deps["problems"]
+    return problems
+
+
+def _spec_review(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    problems: List[str] = []
+    spec_result = spec_check(repo, state, cfg)
+    problems += [f"[{p['rule']}] {p['message']}" for p in spec_result["mandatory"]]
+    problems += [f"[flag] {f['message']}" for f in spec_result["flags"]]
+    pending = [k for k, v in spec_result["judgment"].items() if v["status"] != "pass"]
+    if pending:
+        problems.append(f"Review not recorded for this spec version: {', '.join(pending)} (`review <task> --pass …`).")
+    return problems
+
+
+def _approve_spec_only(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    problems: List[str] = []
+    problems.append("PLANNING starts only through `approve <task> spec`, after the user's explicit approval.")
+    return problems
+
+
+def _plan_review(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    problems: List[str] = []
+    ok, message = approval_status(repo, state, "spec")
+    if not ok:
+        problems.append(message)
+    problems += [f"[{p['rule']}] {p['message']}" for p in plan_check(repo, state)["mandatory"]]
+    return problems
+
+
+def _approve_plan_only(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    problems: List[str] = []
+    problems.append("IMPLEMENTATION starts only through `approve <task> plan`, after the user's explicit approval.")
+    return problems
+
+
+def _implemented(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    problems: List[str] = []
+    for doc_name in ("spec", "plan"):
+        ok, message = approval_status(repo, state, doc_name)
         if not ok:
             problems.append(message)
-        problems += [f"[{p['rule']}] {p['message']}" for p in plan_check(repo, state)["mandatory"]]
-    elif target == "IMPLEMENTATION":
-        problems.append("IMPLEMENTATION starts only through `approve <task> plan`, after the user's explicit approval.")
-    elif target == "TESTING":
-        for doc_name in ("spec", "plan"):
-            ok, message = approval_status(repo, state, doc_name)
-            if not ok:
-                problems.append(message)
-        undone = [s for s in plan_steps(repo, state) if state["progress"].get(s, {}).get("status") != "done"]
-        if undone:
-            problems.append(f"Plan steps not marked done: {', '.join(undone)} (`step <task> <S#> done`).")
-    elif target == "AUDIT":
-        fingerprint = code_fingerprint(repo)
-        for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
-            if freshness != "fresh":
-                problems.append(f"Required check '{check['id']}' is {freshness}; run it on the current code.")
-            elif result and result["status"] == "failed":
-                problems.append(f"Required check '{check['id']}' failed; move to FIXING.")
-        rows, matrix_problems = parse_matrix(repo, slug)
-        problems += matrix_problems
-        missing = [i for i in expected_items(repo, state, cfg) if i not in rows]
-        if missing:
-            problems.append(f"No verification result for: {', '.join(missing)}.")
-        failed = [i for i, row in rows.items() if row["status"] == "Failed"]
-        if failed:
-            problems.append(f"Failed items: {', '.join(failed)}; move to FIXING, or report the task as Partially Completed.")
-    elif target == "FINAL_REPORT":
-        audit = parse_audit(repo, slug)
-        problems += audit["problems"]
-        if audit["open"]:
-            problems.append(f"Findings still Open: {', '.join(audit['open'])}. Fix them (FIXING), or record the "
-                            "user's acceptance, or defer Minor ones.")
+    undone = [s for s in plan_steps(repo, state) if state["progress"].get(s, {}).get("status") != "done"]
+    if undone:
+        problems.append(f"Plan steps not marked done: {', '.join(undone)} (`step <task> <S#> done`).")
     return problems
+
+
+def _verified(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    slug = state["id"]
+    problems: List[str] = []
+    fingerprint = code_fingerprint(repo)
+    for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
+        if freshness != "fresh":
+            problems.append(f"Required check '{check['id']}' is {freshness}; run it on the current code.")
+        elif result and result["status"] == "failed":
+            problems.append(f"Required check '{check['id']}' failed; move to FIXING.")
+    rows, matrix_problems = parse_matrix(repo, slug)
+    problems += matrix_problems
+    missing = [i for i in expected_items(repo, state, cfg) if i not in rows]
+    if missing:
+        problems.append(f"No verification result for: {', '.join(missing)}.")
+    failed = [i for i, row in rows.items() if row["status"] == "Failed"]
+    if failed:
+        problems.append(f"Failed items: {', '.join(failed)}; move to FIXING, or report the task as Partially Completed.")
+    return problems
+
+
+def _audited(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    slug = state["id"]
+    problems: List[str] = []
+    audit = parse_audit(repo, slug)
+    problems += audit["problems"]
+    if audit["open"]:
+        problems.append(f"Findings still Open: {', '.join(audit['open'])}. Fix them (FIXING), or record the "
+                        "user's acceptance, or defer Minor ones.")
+    return problems
+
+
+_ENTRY_CHECKS = {
+    "discovery": _discovery,
+    "dependencies": _dependencies,
+    "spec_review": _spec_review,
+    "approve_spec_only": _approve_spec_only,
+    "plan_review": _plan_review,
+    "approve_plan_only": _approve_plan_only,
+    "implemented": _implemented,
+    "verified": _verified,
+    "audited": _audited,
+}
+
+
+def forward_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: str) -> List[str]:
+    if state.get("mode", FEATURE_MODE) != FEATURE_MODE:
+        return ["Unknown workflow mode."]
+    rule = FEATURE_GATES[target][1] if target in FEATURE_GATES else None
+    return _ENTRY_CHECKS[rule](repo, state, cfg) if rule else []
 
 
 def transition(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: str, reason: Optional[str], agent: str) -> None:
     current = state["stage"]
     if state["status"] == "closed":
         raise WorkflowError("The task is closed.")
+    if state.get("mode", FEATURE_MODE) != FEATURE_MODE:
+        raise WorkflowError("Unknown workflow mode.")
     if target not in STAGES:
         raise WorkflowError(f"Unknown stage {target}. Stages: {', '.join(STAGES)}.")
     ci, ti = STAGES.index(current), STAGES.index(target)
@@ -168,11 +223,9 @@ def transition(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: s
             raise WorkflowError("Going to FINAL_REPORT before the audit is finished needs --reason "
                                 "(the report will be Partially Completed or Blocked).")
     else:
-        allowed = {ci + 1}
-        if current == "TESTING":
-            allowed.add(STAGES.index("AUDIT"))
-        if ti not in allowed:
-            raise WorkflowError(f"From {current} the next stage is {' or '.join(STAGES[i] for i in sorted(allowed))}.")
+        allowed = FEATURE_GATES[current][0]
+        if target not in allowed:
+            raise WorkflowError(f"From {current} the next stage is {' or '.join(allowed)}.")
         if target == "FIXING" and not reason:
             raise WorkflowError("Say what needs fixing with --reason.")
         problems = forward_problems(repo, state, cfg, target)
