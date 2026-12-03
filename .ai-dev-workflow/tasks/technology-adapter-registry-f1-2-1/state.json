@@ -1,0 +1,601 @@
+{
+  "schema": 1,
+  "id": "technology-adapter-registry-f1-2-1",
+  "title": "F1.2.1 — Declarative technology adapter registry",
+  "type": "feature",
+  "created_at": "2026-12-01T07:00:15Z",
+  "created_by": "codex",
+  "invocation": "# AIDevWorkflow — UX-B Plan Approval, MUR Review & Accelerated Execution",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "574d3677a6a4f773352e6ffadf959e794bd9c985e25dea0556c53f37b5296ffc",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      ".ai-dev-workflow/PROJECT.md",
+      ".ai-dev-workflow/config.json",
+      ".ai-dev-workflow/templates/spec-kit.md",
+      ".ai-dev-workflow/templates/spec-kit.rules.json",
+      "docs/roadmap/phases/PHASE_01.md",
+      "docs/roadmap/phases/PHASE_03.md",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/TECHNICAL_DEBT.md",
+      "docs/roadmap/TARGET_ARCHITECTURE.md",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/detect.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/setup.py",
+      "tests/test_setup.py",
+      "pyproject.toml"
+    ],
+    "summary": "F1.2.1 defines a standard-library-only declarative JSON adapter format, JSON Schema, five bounded file-inspection conditions, registry and loader. Preserve existing root discovery and approval behavior; no adapter-provided code or unapproved command execution. Conversion of the eleven built-in ecosystems, project-local loading, nested component discovery, output parsers and schema-2 config remain separate features. The likely future code surface is aidw/adapters plus setup-facing tests, coordinated with F1.1.1 component and eligible-file contracts."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "a3919a6a43926a1d72dd3fa8bac4eebff43c97e9048e6c3d87c94ee8cd6d1763",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I explicitly approve the following exact specifications.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-01T17:25:46Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "d2c451822e6bddaa038e1854f8d588c3b5d95f92e4e9ea0c98fba308c9c340d0",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "owner",
+      "evidence": "I approve the F1.2.1 — Declarative Technology Adapter Registry implementation plan with SHA-256 d2c451822e6bddaa038e1854f8d588c3b5d95f92e4e9ea0c98fba308c9c340d0 for implementation within approved scope.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-02T09:20:28Z",
+      "spec_sha256": "a3919a6a43926a1d72dd3fa8bac4eebff43c97e9048e6c3d87c94ee8cd6d1763",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "a3919a6a43926a1d72dd3fa8bac4eebff43c97e9048e6c3d87c94ee8cd6d1763",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-01T07:05:12Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-01T07:05:12Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "The data-only adapter boundary follows aidw/adapters/detect.py and aidw/core/setup.py; the JSON shape is proposed from TARGET_ARCHITECTURE section 4.2 and D-003, while existing root setup contracts are pinned in tests/test_setup.py.",
+        "agent": "codex",
+        "at": "2026-12-01T07:05:12Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-01T07:05:12Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-1",
+        "EC-2"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-5",
+        "EC-6"
+      ],
+      "FR-3": [
+        "AC-3",
+        "EC-3",
+        "EC-4",
+        "EC-7"
+      ],
+      "FR-4": [
+        "AC-4",
+        "EC-1"
+      ],
+      "FR-5": [
+        "AC-3",
+        "AC-5",
+        "EC-5",
+        "EC-6"
+      ],
+      "FR-6": [
+        "AC-6",
+        "EC-9"
+      ],
+      "FR-7": [
+        "AC-7",
+        "EC-6"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:no interactive UI or mutating action in this loader",
+      "offline": "n/a:all evaluation is local and network-free",
+      "server-error": "n/a:no server or remote request",
+      "empty-result": "EC-3",
+      "app-killed": "n/a:read-only registry evaluation has no persistent operation",
+      "concurrent-change": "n/a:there is no shared remote state; repeated evaluation observes its supplied local inventory",
+      "stale-data": "n/a:no cache or prior server view; each evaluation reads eligible local files",
+      "lost-response": "n/a:no remote call or response"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [],
+      "note": "Pinned baseline: setup/golden 26/26 on source 060b54b; shared contract uses absolute repo root, sorted eligible relative POSIX inventory, dot component root and relative evidence. Reuse F1.1.1 safe_manifest helper verbatim in isolated candidate.",
+      "agent": "codex",
+      "at": "2026-12-02T09:20:56Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/adapters/README.md",
+        "skills/ai-dev-workflow/scripts/aidw/adapters/bundled/synthetic.json",
+        "skills/ai-dev-workflow/scripts/aidw/adapters/registry.py",
+        "skills/ai-dev-workflow/scripts/aidw/adapters/safe_manifest.py",
+        "skills/ai-dev-workflow/scripts/aidw/adapters/schema/adapter-v1.schema.json",
+        "tests/test_adapter_registry.py"
+      ],
+      "note": "Defined closed version-1 JSON Schema and matching runtime validator for five operators; focused format tests pass.",
+      "agent": "codex",
+      "at": "2026-12-02T09:26:59Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "Added sorted all-or-nothing bundled loader with frozen adapter records and synthetic inert bundle; duplicate and malformed tests pass.",
+      "agent": "codex",
+      "at": "2026-12-02T09:26:59Z"
+    },
+    "S4": {
+      "status": "done",
+      "files": [],
+      "note": "Implemented bounded five-operator tri-state evaluator over supplied inventory and shared safe_manifest reader; focused safety/TOML tests pass.",
+      "agent": "codex",
+      "at": "2026-12-02T09:26:59Z"
+    },
+    "S5": {
+      "status": "done",
+      "files": [],
+      "note": "Registry remains disconnected from setup; root setup/golden 26 baseline tests plus 12 registry tests pass; inert command test confirms no subprocess execution.",
+      "agent": "codex",
+      "at": "2026-12-02T09:27:00Z"
+    },
+    "S6": {
+      "status": "done",
+      "files": [],
+      "note": "Exact isolated candidate CI 7/7; local workflow unit and privacy evidence retained.",
+      "agent": "codex",
+      "at": "2026-12-03T08:22:27Z"
+    },
+    "S7": {
+      "status": "done",
+      "files": [],
+      "note": "Independent candidate audit GO and focused combined source review recorded.",
+      "agent": "codex",
+      "at": "2026-12-03T08:22:28Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-02T09:27:07Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 164.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK",
+      "fingerprint": "3491f28fc151f09e03db82bbdb0617da84dda9876c831106c5305222bbc43c2b"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-02T09:30:01Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 240 files: no findings.",
+      "fingerprint": "3491f28fc151f09e03db82bbdb0617da84dda9876c831106c5305222bbc43c2b"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-02T09:37:29Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 165.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK",
+      "fingerprint": "cdee412fe16f306823a1dce32e4d953c3823f264c1fb987c8ee2ffdcaf457d2e"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-02T09:40:24Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 240 files: no findings.",
+      "fingerprint": "cdee412fe16f306823a1dce32e4d953c3823f264c1fb987c8ee2ffdcaf457d2e"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-02T09:20:28Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-02T09:20:32Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-02T09:20:56Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-02T09:26:59Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "3491f28fc151f09e03db82bbdb0617da84dda9876c831106c5305222bbc43c2b",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-02T09:26:59Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "3491f28fc151f09e03db82bbdb0617da84dda9876c831106c5305222bbc43c2b",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-02T09:26:59Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "3491f28fc151f09e03db82bbdb0617da84dda9876c831106c5305222bbc43c2b",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-02T09:27:00Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "3491f28fc151f09e03db82bbdb0617da84dda9876c831106c5305222bbc43c2b",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-02T09:40:32Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "cdee412fe16f306823a1dce32e4d953c3823f264c1fb987c8ee2ffdcaf457d2e",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-02T09:40:32Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "cdee412fe16f306823a1dce32e4d953c3823f264c1fb987c8ee2ffdcaf457d2e",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S7"
+    },
+    {
+      "at": "2026-12-03T08:22:27Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "cdee412fe16f306823a1dce32e4d953c3823f264c1fb987c8ee2ffdcaf457d2e",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-03T08:22:28Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "cdee412fe16f306823a1dce32e4d953c3823f264c1fb987c8ee2ffdcaf457d2e",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S7"
+    }
+  ],
+  "decisions": [],
+  "excluded": [
+    "docs/roadmap/"
+  ],
+  "history": [
+    {
+      "at": "2026-12-01T07:00:15Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "# AIDevWorkflow — UX-B Plan Approval, MUR Review & Accelerated Execution"
+    },
+    {
+      "at": "2026-12-01T07:00:42Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 13
+    },
+    {
+      "at": "2026-12-01T07:00:54Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-01T07:02:07Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-01T07:04:24Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "238fbd90"
+    },
+    {
+      "at": "2026-12-01T07:04:50Z",
+      "event": "scope-exclude",
+      "agent": "codex",
+      "files": [
+        "docs/roadmap/"
+      ],
+      "reason": "standing rule in PROJECT.md"
+    },
+    {
+      "at": "2026-12-01T07:05:12Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "a3919a6a"
+    },
+    {
+      "at": "2026-12-01T07:05:18Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-01T17:25:46Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "a3919a6a"
+    },
+    {
+      "at": "2026-12-01T17:25:46Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-01T17:30:45Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-02T09:20:28Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "d2c45182"
+    },
+    {
+      "at": "2026-12-02T09:20:28Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-02T09:20:32Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-02T09:20:56Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T09:26:59Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T09:26:59Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T09:26:59Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T09:27:00Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-02T09:29:51Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-02T09:30:01Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-02T09:40:14Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-02T09:40:24Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-02T09:40:32Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S6",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-02T09:40:32Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S7",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-03T08:22:27Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T08:22:28Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S7",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T08:22:28Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-03T08:22:28Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-03T08:22:37Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-03T08:30:34Z",
+      "event": "closed",
+      "agent": "codex",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-01T07:00:15Z"
+    },
+    "implementation": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-02T09:20:28Z"
+    }
+  },
+  "updated_at": "2026-12-03T08:30:34Z",
+  "last_checkpoint": {
+    "at": "2026-12-03T08:22:28Z",
+    "fingerprint": "cdee412fe16f306823a1dce32e4d953c3823f264c1fb987c8ee2ffdcaf457d2e",
+    "changes": {
+      "skills/ai-dev-workflow/scripts/aidw/adapters/README.md": "649dfe9e4420380305161c119da4894211155c99",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/bundled/synthetic.json": "4113bc8bdba4e01e72588549dd784389540a89e4",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/registry.py": "ecc80a8a86afe489f6c1dfa7413e52ae2a87848f",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/safe_manifest.py": "ee5087eb4db2d404df244774688398137b8cc5db",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/schema/adapter-v1.schema.json": "92e3f540d4b6f26c7cc2d1aa9d0b4ac4226e25e9",
+      "tests/test_adapter_registry.py": "3570e958a281f8f208989377a8adb27ba0032259"
+    }
+  },
+  "closed_at": "2026-12-03T08:30:34Z"
+}

@@ -4,13 +4,13 @@
  * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of v1.5 (D-030).
  */
 window.ROADMAP = {
- "updated": "2026-12-02",
+ "updated": "2026-12-03",
  "baselineCommit": "6849eca",
  "current": {
   "phase": 1,
   "next": {
-   "en": "v1.0.2 is published and its user-level installation is verified. F1.0.6 is Completed. Early supervised use targets owner-controlled Flutter and Python projects. TD-19, TD-29 and TD-30 remain open; F-9 remains deferred.",
-   "ar": "صدر v1.0.2 وتم التحقق من تثبيته على مستوى المستخدم. أُغلقت F1.0.6 بحالة مكتملة. الإصدار للاستخدام المبكر تحت الإشراف في مشاريع Flutter وPython التي يملكها المستخدم. تظل TD-19 وTD-29 وTD-30 مفتوحة، وF-9 مؤجلة."
+   "en": "Component Discovery, Adapter Registry and Proportional Complexity Review are Completed. Review the Engineering Intelligence plans under the approved D-046 sequencing exception. TD-19 remains open.",
+   "ar": "اكتمل اكتشاف المكوّنات وسجلّ المحوّلات ومراجعة التعقيد المتناسب. الخطوة التالية مراجعة خطط الذكاء الهندسي وفق ترتيب التنفيذ المعتمد في D-046. تظل TD-19 مفتوحة."
   }
  },
  "phases": [
@@ -264,11 +264,12 @@ window.ROADMAP = {
        "t": "Component discovery over git ls-files (manifests at any depth, bounded, ignored paths respected) with evidence and confidence",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.0.4"
        ],
-       "mvp": true
+       "mvp": true,
+       "note": "Completed 2026-12-03. Integrated at 5b32250, combined CI 7/7 and independent integration review GO."
       },
       {
        "id": "F1.1.2",
@@ -303,11 +304,12 @@ window.ROADMAP = {
        "t": "Adapter format, JSON Schema, small condition language (file, glob, contains, json_has, toml_has), registry and loader",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.0.4"
        ],
-       "mvp": true
+       "mvp": true,
+       "note": "Completed 2026-12-03. Integrated at 5b32250, combined CI 7/7 and independent integration review GO."
       },
       {
        "id": "F1.2.2",
@@ -531,11 +533,12 @@ window.ROADMAP = {
        "t": "Proportional complexity review and usability register: one statement when interaction is unchanged, brief justification for a small change, and deeper evaluation when significant; phase reviews check applicable UX evidence and register entries",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.0.5"
        ],
-       "mvp": true
+       "mvp": true,
+       "note": "Completed 2026-12-03. Integrated at 5b32250, combined CI 7/7 and independent integration review GO."
       },
       {
        "id": "F1.7.4",
@@ -3396,6 +3399,11 @@ window.ROADMAP = {
    "id": "D-019",
    "t": "Release discipline",
    "st": "proposed"
+  },
+  {
+   "id": "D-046",
+   "t": "Engineering Intelligence sequencing exception",
+   "st": "accepted"
   }
  ],
  "rtm": {
@@ -3503,6 +3511,12 @@ window.ROADMAP = {
   }
  ],
  "tests": [
+  {
+   "date": "2026-12-03",
+   "what": "Combined F1.1.1, F1.2.1 and F1.7.3 integration at 5b32250",
+   "result": "7/7 exact commit CI; independent integration review GO",
+   "ok": true
+  },
   {
    "date": "2026-12-02",
    "what": "v1.0.2 at 815bc0b, including F1.0.6",

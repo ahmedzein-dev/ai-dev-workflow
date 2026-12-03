@@ -8,7 +8,7 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | | |
 |---|---|
 | Phase | 1 — Foundations & universal technology support (in progress) |
-| Done in Phase 1 | F1.0.1 self-hosting setup · F1.0.2 dev tooling · F1.0.3 engine package · F1.0.4 engine API (Completed with Limitations) · F1.0.5 state store reliability (Completed; CI 7/7 at `e08a0fa`) · F1.0.6 version consistency (Completed) |
+| Done in Phase 1 | F1.0.1 self-hosting setup · F1.0.2 dev tooling · F1.0.3 engine package · F1.0.4 engine API (Completed with Limitations) · F1.0.5 state store reliability (Completed; CI 7/7 at `e08a0fa`) · F1.0.6 version consistency (Completed) · F1.1.1 component discovery · F1.2.1 adapter registry · F1.7.3 complexity review (all Completed) |
 | Security status | TD-25 closed — Completed with Limitations; v1.0.1 published and verified, user-level installation verified, fix integrated into `main`. F-9 remains Deferred; TD-29 and TD-30 remain open |
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
@@ -22,7 +22,7 @@ history in MASTER_ROADMAP §9.
 | Phase | Features done / total | Status |
 |---|---|---|
 | 0 | 15 / 15 | Done |
-| 1 | 6 / 29 | In progress |
+| 1 | 9 / 29 | In progress |
 | 2 | 0 / 20 | Planned |
 | 3 | 0 / 13 | Planned (MVP) |
 | 4 | 0 / 13 | Planned (MVP) |
@@ -43,6 +43,12 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-03 — Combined integration and Engineering Intelligence sequencing
+
+- Fast-forwarded `phase-1/foundations` to `5b32250f1174d801582d06b5e067ab6b4d365286`. [Combined CI](https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/47065472855) passed 7/7. An independent reviewer verified all 14 changed paths against the isolated candidates, including the shared manifest reader and F1.7.3 baseline gate.
+- F1.1.1, F1.2.1 and F1.7.3 closed as **Completed**. Progress is **25 / 239** overall, **9 / 29** in Phase 1 and **9 / 84** for the MVP.
+- The owner approved [D-046](DECISIONS.md#d-046--engineering-intelligence-sequencing-exception) for bounded early Phase 2–5 work. Existing feature scopes, dependencies, phase acceptance criteria and milestone meanings still apply. TD-19 remains open.
 
 ### 2026-12-02 — v1.0.2 published and F1.0.6 closed
 

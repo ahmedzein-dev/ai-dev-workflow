@@ -18,11 +18,11 @@ Research & Optimization Engine (B3), and product simplicity with competitive val
 
 | | |
 |---|---|
-| Current phase | **Phase 1 — Foundations & universal technology support: in progress** (F1.0.1–F1.0.6 done; 6 / 29 Phase 1 features) |
+| Current phase | **Phase 1 — Foundations & universal technology support: in progress** (F1.0.1–F1.0.6, F1.1.1, F1.2.1 and F1.7.3 done; 9 / 29 Phase 1 features) |
 | Approved | The complete revised Master Roadmap and D-041–D-045 (owner, 2026-11-23), including the proportional validation framework. Approval of an evaluation plan is not a claim of demonstrated benefit; ORE integration (D-031–D-040) remains approved |
 | Managing engine | Verified user-level AIDevWorkflow v1.0.2 from the published tag on `phase-1/foundations`; `main` contains the TD-25 security fix |
 | Remaining TD-25 limits | F-9 detection limitation remains Deferred; TD-29 (multi-file persistence) and TD-30 (internal writer boundary) remain open separately. See TECHNICAL_DEBT and the closed task report |
-| Next action | Use v1.0.2 under supervision in owner-controlled Flutter and Python projects. F1.0.6 is closed as Completed. The v1.1 Phase 1 milestone and E1.7 priorities retain their approved scope |
+| Next action | Review the Engineering Intelligence implementation plans in the order approved by [D-046](DECISIONS.md#d-046--engineering-intelligence-sequencing-exception). Continue supervised use of v1.0.2 in owner-controlled Flutter and Python projects |
 
 ## 2. Invariants (hold in every phase)
 
