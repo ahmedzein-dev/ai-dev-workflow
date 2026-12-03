@@ -108,6 +108,11 @@ def _dead_same_host(owner: Optional[Dict[str, object]]) -> bool:
     return False  # live or PID reused: never steal
 
 
+def _can_probe_stale() -> bool:
+    """Windows liveness is unknown and probing can block the owner's unlink."""
+    return os.name != "nt"
+
+
 def _create(path: Path, data: Dict[str, object]) -> bool:
     try:
         fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -165,12 +170,12 @@ def _acquire(path: Path, timeout: float, label: str) -> Iterator[None]:
             if not guard.exists():
                 break
             _release(path, token)
-        elif os.name != "nt" and path.exists():
+        elif _can_probe_stale() and path.exists():
             # Recovery already refuses to infer liveness on Windows. Opening a live
             # lock for that unused probe can prevent its owner from unlinking it.
             _recover_stale(path)
         if time.monotonic() >= deadline:
-            owner = _owner(path) if os.name != "nt" else None
+            owner = _owner(path) if _can_probe_stale() else None
             who = "same-host process" if owner and owner.get("host") == _HOST else "unknown owner"
             raise WorkflowError(
                 f"Timed out waiting for the AIDevWorkflow {label} lock ({who}). "

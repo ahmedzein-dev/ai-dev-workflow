@@ -415,7 +415,9 @@ class LockTest(WorkflowTestCase):
         path.write_text(json.dumps(stale), encoding="utf-8")
         # A platform may not expose reliable process liveness. Test the recovery state machine
         # with proof restricted to the observed old owner, never to the newly acquired owner.
-        with mock.patch.object(lock, "_dead_same_host", side_effect=lambda owner: bool(owner and owner.get("token") == "old")):
+        with mock.patch.object(lock, "_can_probe_stale", return_value=True), mock.patch.object(
+            lock, "_dead_same_host", side_effect=lambda owner: bool(owner and owner.get("token") == "old")
+        ):
             with lock.locked_records(self.repo, ("favorites",), timeout=0.2):
                 self.assertNotEqual(json.loads(path.read_text())["token"], "old")
         self.assertFalse(path.exists())
