@@ -15,6 +15,7 @@ from aidw.records.engineering import parse_json, json_bytes
 from aidw.store.engineering import META, ROOT, EngineeringStore
 from aidw.store.engineering_io import replace
 from aidw.store.engineering_migrate import CONVERTERS, migrate_engineering
+from aidw.store.lock import _acquire
 
 
 def allocate(repo: str, count: int) -> None:
@@ -98,6 +99,17 @@ class EngineeringStoreTest(unittest.TestCase):
         self.store.update(old["id"], old["revision"], {"statement": "Updated"})
         with self.assertRaisesRegex(WorkflowError, "revision changed"):
             self.store.update(old["id"], old["revision"], {"statement": "Stale"})
+
+    def test_windows_lock_waiter_never_opens_the_held_lock(self) -> None:
+        lock = self.repo / "held.lock"
+        lock.touch()
+        with patch("aidw.store.lock.os.name", "nt"), patch("aidw.store.lock._create", side_effect=[False, True]), \
+                patch("aidw.store.lock._recover_stale") as recover, patch("aidw.store.lock._release"), \
+                patch("aidw.store.lock._owner") as owner, patch("aidw.store.lock.time.sleep"):
+            with _acquire(lock, 3, "engineering"):
+                pass
+        recover.assert_not_called()
+        owner.assert_not_called()
 
     def test_manual_edit_and_nonreuse_after_removal(self) -> None:
         item = self.store.create("OBJ", {"statement": "Original"}, body="Initial")
