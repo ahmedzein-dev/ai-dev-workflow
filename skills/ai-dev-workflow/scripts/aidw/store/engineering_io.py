@@ -48,6 +48,8 @@ def parent(repo: Path, rel: str, *, create: bool = False) -> Iterator[tuple[Path
                     os.mkdir(part, mode=0o700, dir_fd=fd)
                 except FileExistsError:
                     pass
+                # Also sync on retry: a previous creator could have stopped just after mkdir.
+                os.fsync(fd)
             fd = os.open(part, flags, dir_fd=fd)
             stack.callback(os.close, fd)
         yield path, fd

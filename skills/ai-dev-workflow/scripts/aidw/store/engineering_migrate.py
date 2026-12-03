@@ -139,11 +139,13 @@ def migrate_engineering(repo: Path, *, apply: bool = False,
             return result
         backup_id = uuid.uuid4().hex
         folder = BACKUPS + backup_id + "/"
-        if not git_ok(store.repo, ["check-ignore", "--quiet", "--", folder + "manifest.json"]):
+        backup_paths = {key: folder + _sha(key.encode("utf-8")) + ".bak" for key in affected}
+        if not all(git_ok(store.repo, ["check-ignore", "--quiet", "--", path])
+                   for path in [folder + "manifest.json", *backup_paths.values()]):
             raise WorkflowError("Engineering migration backups cannot be excluded from Git.")
         manifest = {}
         for key in affected:
-            copy = folder + _sha(key.encode("utf-8")) + ".bak"
+            copy = backup_paths[key]
             replace(store.repo, copy, files[key], None)
             if read(store.repo, copy) != files[key]:
                 raise WorkflowError("Engineering migration backup verification failed.")
