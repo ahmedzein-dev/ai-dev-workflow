@@ -22,7 +22,9 @@ def print_summary(info: Dict[str, Any]) -> None:
           + ("  ·  active in this checkout" if info.get("active_here") else ""))
     for doc_name, data in info.get("approvals", {}).items():
         marker = "valid" if data["valid"] else "not valid"
-        print(f"{doc_name.capitalize()}: {marker} — {data['message']} (current file {data['current_sha256'] or 'missing'})")
+        channel = data.get("channel")
+        label = {"A0": " [A0 agent-recorded]", "A1": " [A1 interactive CLI, unverified operator]"}.get(channel, "")
+        print(f"{doc_name.capitalize()}: {marker} — {data['message']} (current file {data['current_sha256'] or 'missing'}){label}")
     if info.get("progress"):
         print("Progress: " + ", ".join(f"{s} {st}" for s, st in info["progress"].items()))
     for warning in info.get("warnings", []):

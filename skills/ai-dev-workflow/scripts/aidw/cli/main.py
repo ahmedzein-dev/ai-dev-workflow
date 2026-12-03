@@ -84,7 +84,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("approve", parents=[common], help="Record the user's explicit approval of the spec or plan.")
     p.add_argument("task")
     p.add_argument("document", choices=("spec", "plan"))
-    p.add_argument("--evidence", required=True, help="The user's own words approving this version.")
+    confirmation = p.add_mutually_exclusive_group(required=True)
+    confirmation.add_argument("--interactive", action="store_true", help="Review and confirm locally (A1, unverified operator).")
+    confirmation.add_argument("--evidence", help="The user's own words approving this version.")
     p.add_argument("--by", help="Who approved, only if the user said so (default: user).")
     p.set_defaults(func=cmd_approve)
 

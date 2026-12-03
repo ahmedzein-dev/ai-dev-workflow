@@ -25,6 +25,7 @@ import shlex
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
+from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import analyzer_key, builtin_check, execute, last_line, parse_analyzer, regenerate_check_block
 from aidw.core.gates import approval_status, check_freshness, plan_steps, transition
 from aidw.core.outcome import compute_outcome
@@ -32,10 +33,10 @@ from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mo
 from aidw.core.spec import judgment_flags, spec_rules_and_template, verification_items
 from aidw.core.spec import plan_check as _plan_check
 from aidw.core.spec import spec_check as _spec_check
-from aidw.errors import WorkflowError
+from aidw.errors import ReviewChanged, WorkflowError
 from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
-from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, now_iso, read_text, save_json, sha256_file, short, write_text
+from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
 from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
@@ -82,6 +83,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
         ok, message = approval_status(repo, state, doc_name)
         current = task_dir(repo, slug) / f"{doc_name}.md"
         approvals[doc_name] = {"valid": ok, "message": message,
+                               "channel": record.get("channel", "A0") if record else None,
                                "approved_version": record["version"] if record else None,
                                "current_sha256": short(sha256_file(current)) if current.exists() else None}
     summary["approvals"] = approvals
@@ -745,6 +747,58 @@ def approve(*, repo: PathLike, task: str, document: str, evidence: Optional[str]
     if len(evidence) < 2:
         raise WorkflowError("--evidence must quote the user's explicit approval (their own words).")
     assert_no_secrets(evidence, "the approval evidence")
+    _approval_ready(root, cfg, state, doc_name)
+    content = read_text(task_dir(root, task) / f"{doc_name}.md")
+    return _record_approval(root, state, doc_name, content, evidence, agent, (by or "user").strip(), "A0")
+
+
+def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
+    if document not in ("spec", "plan") or not SLUG_RE.fullmatch(task):
+        raise WorkflowError("Invalid approval target.")
+    assert_no_secrets(task, "the task ID")
+    root, cfg, state = _task(repo, task)
+    tdir = task_dir(root, task)
+    if state.get("id") != task or state.get("status") != "active":
+        raise WorkflowError("Interactive approval requires the selected active task.")
+    snapshots = tdir / "approved"
+    if snapshots.is_symlink() or snapshots.resolve() != snapshots:
+        raise WorkflowError("Unsafe approval snapshot directory.")
+    raw = read_review_text(root, tdir / (document + ".md"))
+    prior = None
+    context = [state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
+               sha256_file(tdir / "dependencies.md")]
+    for name in (("spec", "plan") if document == "plan" else ("spec",)):
+        previous = state["approvals"].get(name)
+        if previous:
+            version = previous["version"]
+            if type(version) is not int or version < 1 or previous["snapshot"] != f"approved/{name}.v{version}.md":
+                raise WorkflowError("Invalid prior approval reference.")
+            old = read_review_text(root, tdir / previous["snapshot"])
+            if sha256_text(old) != previous["sha256"]:
+                raise WorkflowError("Prior approval snapshot failed integrity verification.")
+            if name == document:
+                prior = old
+            else:
+                context.extend([old, read_review_text(root, tdir / "spec.md")])
+    _approval_ready(root, cfg, state, document)
+    return ApprovalReview(task, document, _snapshot_version(tdir, state, document), raw, prior,
+                          hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest())
+
+
+@_locked_task_change()
+def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalReview) -> Dict[str, Any]:
+    try:
+        fresh = _review_context(repo, task, review.document)
+    except (WorkflowError, OSError, ValueError, KeyError, TypeError):
+        raise ReviewChanged("Approval context cannot be revalidated. Review the current artifact again.") from None
+    if fresh != review:
+        raise ReviewChanged("Approval context changed. Review the current artifact again.")
+    root, _, state = _task(repo, task)
+    return _record_approval(root, state, review.document, norm(review.raw),
+                            review.confirmation, agent, "unverified operator", "A1")
+
+
+def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> None:
     if doc_name == "spec":
         if state["stage"] != "SPEC_APPROVAL":
             raise WorkflowError(f"The spec can be approved only in SPEC_APPROVAL (current stage {state['stage']}).")
@@ -762,24 +816,33 @@ def approve(*, repo: PathLike, task: str, document: str, evidence: Optional[str]
         result = _plan_check(root, state)
         if not result["ready"]:
             raise WorkflowError("The plan is not ready for approval:\n" + bullet_list([p["message"] for p in result["mandatory"]]))
-    tdir = task_dir(root, state["id"])
-    source = tdir / f"{doc_name}.md"
-    digest = sha256_file(source)
+
+
+def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
     previous = state["approvals"].get(doc_name)
     version = (previous["version"] + 1) if previous else 1
     snapshot_rel = f"approved/{doc_name}.v{version}.md"
     while (tdir / snapshot_rel).exists():
         version += 1
         snapshot_rel = f"approved/{doc_name}.v{version}.md"
-    write_text(tdir / snapshot_rel, read_text(source))
+    return version
+
+
+def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
+                     agent: str, operator: str, channel: str) -> Dict[str, Any]:
+    tdir = task_dir(root, state["id"])
+    digest = sha256_text(content)
+    version = _snapshot_version(tdir, state, doc_name)
+    snapshot_rel = f"approved/{doc_name}.v{version}.md"
+    write_text(tdir / snapshot_rel, content)
     make_readonly(tdir / snapshot_rel)
-    record = {"version": version, "sha256": digest, "snapshot": snapshot_rel, "approved_by": (by or "user").strip(),
-              "evidence": evidence, "recorded_by": agent, "recorded_at": now_iso()}
+    record = {"version": version, "sha256": digest, "snapshot": snapshot_rel, "approved_by": operator,
+              "evidence": evidence, "channel": channel, "recorded_by": agent, "recorded_at": now_iso()}
     if doc_name == "plan":
         record["spec_sha256"] = state["approvals"]["spec"]["sha256"]
         record["spec_version"] = state["approvals"]["spec"]["version"]
     state["approvals"][doc_name] = record
-    add_history(state, "approved", agent, document=doc_name, version=version, sha256=short(digest))
+    add_history(state, "approved", agent, document=doc_name, version=version, sha256=short(digest), channel=channel)
     if doc_name == "spec":
         add_history(state, "stage", agent, **{"from": "SPEC_APPROVAL", "to": "PLANNING", "reason": "spec approved"})
         state["stage"] = "PLANNING"
@@ -1106,12 +1169,21 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
     template_path(root, cfg)
     load_rules(root, cfg)
     slugs = [task] if task else list_tasks(root)
+    channels: List[str] = []
     for slug in slugs:
         state = load_state(root, slug)
+        for doc, record in state["approvals"].items():
+            if record:
+                channel = record.get("channel", "A0")
+                if channel not in ("A0", "A1") or (channel == "A1" and record.get("approved_by") != "unverified operator"):
+                    errors.append(f"{slug}: invalid approval channel metadata.")
+                elif task:
+                    label = "A1 interactive CLI, unverified operator" if channel == "A1" else "A0 agent-recorded"
+                    channels.append(f"{doc}: {label}")
         task_errors, task_warnings = validate_task(root, cfg, state)
         errors += [f"{slug}: {e}" for e in task_errors]
         warnings += [f"{slug}: {w}" for w in task_warnings]
-    return {"ok": not errors, "errors": errors, "warnings": warnings}
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "approval_channels": channels}
 
 
 def outcome(*, repo: PathLike, task: str) -> Dict[str, Any]:

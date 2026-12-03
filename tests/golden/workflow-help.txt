@@ -161,7 +161,7 @@ options:
   --json         Machine-readable output where supported.
 
 === workflow.py approve --help ===
-usage: workflow.py approve [-h] [--repo REPO] [--agent AGENT] [--json] --evidence EVIDENCE [--by BY] task {spec,plan}
+usage: workflow.py approve [-h] [--repo REPO] [--agent AGENT] [--json] (--interactive | --evidence EVIDENCE) [--by BY] task {spec,plan}
 
 positional arguments:
   task
@@ -172,6 +172,7 @@ options:
   --repo REPO          Path inside the project's git repository (default: current directory).
   --agent AGENT        Your agent name: claude-code, codex, gemini-cli, antigravity or other.
   --json               Machine-readable output where supported.
+  --interactive        Review and confirm locally (A1, unverified operator).
   --evidence EVIDENCE  The user's own words approving this version.
   --by BY              Who approved, only if the user said so (default: user).
 

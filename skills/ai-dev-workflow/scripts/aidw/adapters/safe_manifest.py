@@ -15,7 +15,7 @@ from typing import Optional
 MAX_MANIFEST_BYTES = 256 * 1024
 
 
-def _read_bytes(fd: int, max_bytes: Optional[int], errors: str) -> Optional[str]:
+def _read_bytes(fd: int, max_bytes: Optional[int], errors: str, normalize: bool = True) -> Optional[str]:
     metadata = os.fstat(fd)
     if not stat.S_ISREG(metadata.st_mode) or (max_bytes is not None and metadata.st_size > max_bytes):
         return None
@@ -31,11 +31,12 @@ def _read_bytes(fd: int, max_bytes: Optional[int], errors: str) -> Optional[str]
         data = os.read(fd, max_bytes + 1)
         if len(data) > max_bytes:
             return None
-    return data.decode("utf-8", errors=errors).replace("\r\n", "\n").replace("\r", "\n")
+    text = data.decode("utf-8", errors=errors)
+    return text.replace("\r\n", "\n").replace("\r", "\n") if normalize else text
 
 
 def _read_windows(repo: Path, rel: str, max_bytes: Optional[int], errors: str,
-                  probe_only: bool) -> Optional[str]:
+                  probe_only: bool, normalize: bool = True) -> Optional[str]:
     """Verify the opened handle's final path before reading any bytes."""
     import ctypes
     import msvcrt
@@ -61,7 +62,7 @@ def _read_windows(repo: Path, rel: str, max_bytes: Optional[int], errors: str,
             return None
         if probe_only:
             return "" if stat.S_ISREG(os.fstat(fd).st_mode) else None
-        return _read_bytes(fd, max_bytes, errors)
+        return _read_bytes(fd, max_bytes, errors, normalize)
     finally:
         os.close(fd)
 
@@ -74,13 +75,13 @@ def valid_relative_path(rel: str) -> bool:
 
 
 def read_manifest(repo: Path, rel: str, max_bytes: Optional[int] = MAX_MANIFEST_BYTES,
-                  errors: str = "replace", probe_only: bool = False) -> Optional[str]:
+                  errors: str = "replace", probe_only: bool = False, normalize: bool = True) -> Optional[str]:
     """Return bounded UTF-8 regular-file content, or None if inspection is unsafe."""
     if not valid_relative_path(rel):
         return None
     if os.name == "nt":
         try:
-            return _read_windows(repo, rel, max_bytes, errors, probe_only)
+            return _read_windows(repo, rel, max_bytes, errors, probe_only, normalize)
         except (OSError, UnicodeDecodeError, ValueError):
             return None
     if not hasattr(os, "O_NOFOLLOW"):
@@ -102,7 +103,7 @@ def read_manifest(repo: Path, rel: str, max_bytes: Optional[int] = MAX_MANIFEST_
         handles.append(fd)
         if probe_only:
             return "" if stat.S_ISREG(os.fstat(fd).st_mode) else None
-        return _read_bytes(fd, max_bytes, errors)
+        return _read_bytes(fd, max_bytes, errors, normalize)
     except (OSError, UnicodeDecodeError, ValueError):
         return None
     finally:

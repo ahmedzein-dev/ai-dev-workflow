@@ -8,10 +8,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
 from aidw.cli.helpers import print_summary, require_task
+from aidw.errors import ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
 from aidw.infra.text import agent_name, bullet_list, short
@@ -281,8 +283,38 @@ def cmd_review(args: argparse.Namespace) -> int:
 
 
 def cmd_approve(args: argparse.Namespace) -> int:
-    result = api.approve(repo=repo_arg(args), task=args.task, document=args.document, evidence=args.evidence,
-                         agent=agent_name(args), by=args.by)
+    if args.interactive:
+        if args.by or not (sys.stdin.isatty() and sys.stdout.isatty()):
+            raise WorkflowError("Interactive approval requires local terminal input and output and no --by.")
+        repo = repo_arg(args)
+        agent = agent_name(args)
+        try:
+            review = api._review_context(repo, args.task, args.document)
+            print(review.render())
+            if review.prior is not None:
+                choice = input("Press Enter to continue, type full for the current document, or cancel: ")
+                if choice == "full":
+                    print("\n".join("| " + line for line in review.raw.splitlines()))
+                elif choice:
+                    raise WorkflowError("Review cancelled.")
+            answer = input(f"Type '{review.confirmation}' to confirm: ")
+            if answer != review.confirmation:
+                raise WorkflowError("Confirmation did not match.")
+        except (EOFError, KeyboardInterrupt):
+            raise WorkflowError("Approval cancelled.") from None
+        except (WorkflowError, OSError, ValueError, KeyError, TypeError):
+            raise WorkflowError("Interactive approval refused. Check the gate, safe review content, "
+                                "snapshot integrity and exact confirmation, then review again.") from None
+        try:
+            result = api._confirm_review(repo=repo, task=args.task, agent=agent, review=review)
+        except ReviewChanged:
+            raise
+        except (WorkflowError, OSError, KeyboardInterrupt):
+            raise WorkflowError("Approval persistence was interrupted or could not be confirmed. "
+                                "Inspect task status and approved snapshots before retrying.") from None
+    else:
+        result = api.approve(repo=repo_arg(args), task=args.task, document=args.document, evidence=args.evidence,
+                             agent=agent_name(args), by=args.by)
     print(result["message"])
     return 0
 
@@ -396,6 +428,8 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"ERROR   {error}")
         for warning in result["warnings"]:
             print(f"WARNING {warning}")
+        for channel in result["approval_channels"]:
+            print(channel)
         print("OK — records are consistent." if result["ok"] else f"{len(result['errors'])} error(s).")
     return 0 if result["ok"] else 1
 

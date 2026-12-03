@@ -8,3 +8,7 @@ class WorkflowError(Exception):
     def __init__(self, message: str, code: int = 1) -> None:
         super().__init__(message)
         self.code = code
+
+
+class ReviewChanged(WorkflowError):
+    """The reviewed context could not be revalidated before any approval write."""

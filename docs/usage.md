@@ -164,3 +164,9 @@ Windows does not provide that directory-sync guarantee here. A directory-sync fa
 durability uncertain, so inspect the file before retrying. These guarantees apply per file: updates involving
 `state.json`, ACTIVE, snapshots and verification are not one transaction (TD-29). Direct internal persistence calls
 remain outside the API identity-validation boundary (TD-30).
+
+### Review an approval in the local terminal
+
+At the specification or plan approval gate, run `workflow.py approve TASK spec --interactive` (or use `plan`). Review the version, SHA-256 fingerprint, and either the full first document or changes from the prior snapshot. Enter the displayed confirmation to approve those bytes. A cancelled or stale review requires a fresh decision. Reviews accept regular UTF-8 documents up to 64 KiB and 1,000 lines.
+
+An A1 record reports an interactive CLI and an unverified operator. Local agents can operate a terminal. Verify the source of the owner's decision at the normal review gate (TD-19). Approvals submitted through the existing evidence option and historical approvals without channel metadata are A0.
