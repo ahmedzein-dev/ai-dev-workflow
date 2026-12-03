@@ -1,0 +1,411 @@
+{
+  "schema": 1,
+  "id": "approval-threat-model-f2-6-1",
+  "title": "F2.6.1 — Approval and workflow threat model",
+  "type": "feature",
+  "created_at": "2026-12-01T17:30:48Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow — TD-19 authorization integrity: continue F2.6.1 threat model and prepare formal specifications wherever approved dependencies permit.",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "574d3677a6a4f773352e6ffadf959e794bd9c985e25dea0556c53f37b5296ffc",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      ".ai-dev-workflow/PROJECT.md",
+      "docs/roadmap/phases/PHASE_02.md",
+      "docs/roadmap/RISK_REGISTER.md",
+      "docs/roadmap/TECHNICAL_DEBT.md",
+      "docs/roadmap/DECISIONS.md",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+      "tests/test_secret_identity.py"
+    ],
+    "summary": "Phase 2 F2.6.1 has no direct feature predecessor and requires a threat-model document covering assets, actors, entry points, prevention versus detection. TD-19 is a demonstrated approval-source authenticity failure: an unsent draft reached a matching approval snapshot, so hash integrity and chronology did not prove human authorization. Scope is a reviewable local-first security document and verification method, not an engine fix, new gate, signed receipt implementation, or claim of universal prevention."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "30e9e8e180d53c2c2553e40486e78294fbb57ab081e14991ed0cd26023af9a91",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "owner",
+      "evidence": "Owner message: ‘I approve the following exact specifications for official planning.’ Approved SHA-256 for this specification: 30e9e8e180d53c2c2553e40486e78294fbb57ab081e14991ed0cd26023af9a91. ‘These four specification approvals authorize planning only. They do not authorize implementation before exact plan approval or override existing phase-order restrictions.’",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-02T16:30:39Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "c30d0f76caf8dfab15d71f81750b123ba89fa4f5806582e5b73c136cf7bdf607",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "owner",
+      "evidence": "Owner: F2.6.1 — Approval and Workflow Threat Model APPROVED — Implementation Plan SHA-256 c30d0f76caf8dfab15d71f81750b123ba89fa4f5806582e5b73c136cf7bdf607. Produce the approved evidence-linked threat-model document.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-03T09:26:36Z",
+      "spec_sha256": "30e9e8e180d53c2c2553e40486e78294fbb57ab081e14991ed0cd26023af9a91",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "30e9e8e180d53c2c2553e40486e78294fbb57ab081e14991ed0cd26023af9a91",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Each FR has inspectable fields, risk coverage, source classification or bounded scenario evidence.",
+        "agent": "codex",
+        "at": "2026-12-01T17:33:09Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "EC-1 through EC-8 specify an explicit classification or refusal to overclaim.",
+        "agent": "codex",
+        "at": "2026-12-01T17:33:09Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Document follows existing Phase 2 security plan, RISK_REGISTER S-01 through S-12, TD-19 and inspected aidw approval/state code; no new layer is proposed.",
+        "agent": "codex",
+        "at": "2026-12-01T17:33:09Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "FR-1 through FR-7 each map to AC-1 through AC-7.",
+        "agent": "codex",
+        "at": "2026-12-01T17:33:09Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1"
+      ],
+      "FR-2": [
+        "AC-2"
+      ],
+      "FR-3": [
+        "AC-3"
+      ],
+      "FR-4": [
+        "AC-4"
+      ],
+      "FR-5": [
+        "AC-5"
+      ],
+      "FR-6": [
+        "AC-6"
+      ],
+      "FR-7": [
+        "AC-7"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:No graphical action in document scope",
+      "offline": "AC-6",
+      "server-error": "n/a:No remote server contract",
+      "empty-result": "EC-8",
+      "app-killed": "EC-7",
+      "concurrent-change": "EC-3",
+      "stale-data": "EC-6",
+      "lost-response": "EC-8"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "docs/security.md"
+      ],
+      "note": "Pinned historical v1.0.1, installed v1.0.2 and development baseline 44a980f; cited existing evidence.",
+      "agent": "codex",
+      "at": "2026-12-03T09:30:09Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [],
+      "note": "Published document candidate covers S-01 to S-12 and TD-19, supported overrides, synthetic validation design and options.",
+      "agent": "codex",
+      "at": "2026-12-03T09:30:09Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "Exact commit CI 7/7, official local unit and privacy passed, independent GO.",
+      "agent": "codex",
+      "at": "2026-12-03T09:40:28Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:30:10Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 284 files: no findings.",
+      "fingerprint": "fa1ba8c96599826252d2e1b81ebe86f8c828e56d561d43298533774958054865"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:30:14Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 230.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "fa1ba8c96599826252d2e1b81ebe86f8c828e56d561d43298533774958054865"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-03T09:26:36Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "6e04ec7129b928384e3fd479670258ca560efc208926c2ea7c2194a1c9828fb2",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-03T09:26:37Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "6e04ec7129b928384e3fd479670258ca560efc208926c2ea7c2194a1c9828fb2",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-03T09:30:09Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "fa1ba8c96599826252d2e1b81ebe86f8c828e56d561d43298533774958054865",
+      "valid": true,
+      "changed_files": 1,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-03T09:30:09Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "fa1ba8c96599826252d2e1b81ebe86f8c828e56d561d43298533774958054865",
+      "valid": true,
+      "changed_files": 1,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-03T09:30:10Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "fa1ba8c96599826252d2e1b81ebe86f8c828e56d561d43298533774958054865",
+      "valid": true,
+      "changed_files": 1,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-03T09:40:28Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "fa1ba8c96599826252d2e1b81ebe86f8c828e56d561d43298533774958054865",
+      "valid": true,
+      "changed_files": 1,
+      "step": "S3"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-01T17:30:48Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow — TD-19 authorization integrity: continue F2.6.1 threat model and prepare formal specifications wherever approved dependencies permit."
+    },
+    {
+      "at": "2026-12-01T17:31:35Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 9
+    },
+    {
+      "at": "2026-12-01T17:31:39Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-01T17:32:04Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-01T17:33:01Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "30e9e8e1"
+    },
+    {
+      "at": "2026-12-01T17:33:09Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "30e9e8e1"
+    },
+    {
+      "at": "2026-12-01T17:33:12Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-02T16:30:39Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "30e9e8e1"
+    },
+    {
+      "at": "2026-12-02T16:30:39Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-02T16:32:02Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-03T09:26:36Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "c30d0f76"
+    },
+    {
+      "at": "2026-12-03T09:26:36Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-03T09:26:37Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-03T09:30:09Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:30:09Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:30:10Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-03T09:30:10Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:34:05Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:40:28Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:40:28Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-03T09:40:28Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-03T09:40:28Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-03T15:36:58Z",
+      "event": "closed",
+      "agent": "codex",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-01T17:30:48Z"
+    },
+    "implementation": {
+      "head": "44a980faa94ca894922c9977e6c9953a154b144e",
+      "dirty": {},
+      "captured_at": "2026-12-03T09:26:36Z"
+    }
+  },
+  "updated_at": "2026-12-03T15:36:58Z",
+  "last_checkpoint": {
+    "at": "2026-12-03T09:40:28Z",
+    "fingerprint": "fa1ba8c96599826252d2e1b81ebe86f8c828e56d561d43298533774958054865",
+    "changes": {
+      "docs/security.md": "5e6d90515aa1bd950de256d5f46755699263375d"
+    }
+  },
+  "closed_at": "2026-12-03T15:36:58Z"
+}

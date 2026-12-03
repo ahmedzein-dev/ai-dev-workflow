@@ -1,6 +1,6 @@
 # Phase 2 — Core Engine: Records, Modes, Approvals, Security & Recovery (target release v1.2.0)
 
-**Status:** Planned. Part of the original Phase 2 (module split, migration, locking) moved to Phase 1 · E1.0 (D-001).
+**Status:** In progress under D-046. F2.7.1, F2.1.1 and F2.6.1 are Completed (3 / 20). Part of the original Phase 2 (module split, migration, locking) moved to Phase 1 · E1.0 (D-001).
 Strategic integration (2026-11-22, D-020): this phase also builds the core the engineering-intelligence phases need —
 the project-level engineering record store, approvals for any document type including decision sets, and a gate
 table with per-mode stage sets. It stays before Phases 3–9 because decisions and designs need the same integrity as

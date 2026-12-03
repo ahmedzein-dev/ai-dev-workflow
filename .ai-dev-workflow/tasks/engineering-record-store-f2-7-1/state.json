@@ -1,0 +1,697 @@
+{
+  "schema": 1,
+  "id": "engineering-record-store-f2-7-1",
+  "title": "F2.7.1 — Project-level engineering record store",
+  "type": "feature",
+  "created_at": "2026-12-01T17:32:53Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow — Consolidated Approvals, MUR Acceleration & Continuous Execution: Prepare actual specifications, technical designs and verification approaches wherever permitted.",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "574d3677a6a4f773352e6ffadf959e794bd9c985e25dea0556c53f37b5296ffc",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/phases/PHASE_02.md",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/ENGINEERING_INTELLIGENCE.md",
+      "docs/roadmap/TECHNICAL_DEBT.md",
+      ".ai-dev-workflow/tasks/state-store-f1-0-5/report.md",
+      "skills/ai-dev-workflow/scripts/aidw/records/markdown.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/lock.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/migrate.py",
+      "skills/ai-dev-workflow/scripts/aidw/api.py"
+    ],
+    "summary": "F2.7.1 establishes a project-level typed engineering record store with D-021 Markdown, engine-written JSON Lines for questions, generated views, stable IDs, refs, schema and explicit migration/rollback capability. E1.0 is complete in unreleased development; TD-29 multi-file transactions, TD-30 direct writers, F2.7.2 approvals and F2.7.3 trace index stay separate. The new store/API, parser and tests are affected, but no real project records or installed stable engine are migrated or changed during specification."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "00a6387c4bdad38dd978931d6f08818096846e980ff22adf5034296467a916c5",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "owner",
+      "evidence": "Owner message: ‘I approve the following exact specifications for official planning.’ Approved SHA-256 for this specification: 00a6387c4bdad38dd978931d6f08818096846e980ff22adf5034296467a916c5. ‘These four specification approvals authorize planning only. They do not authorize implementation before exact plan approval or override existing phase-order restrictions.’",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-02T16:30:39Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "88239a981ac0f9169e9aa5ef1213bec1f10f7db0d62e4bb0560f88efe4c29eaf",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "owner",
+      "evidence": "Owner: F2.7.1 — Project-Level Engineering Record Store APPROVED — Implementation Plan SHA-256 88239a981ac0f9169e9aa5ef1213bec1f10f7db0d62e4bb0560f88efe4c29eaf. Implement the approved scope directly.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-03T09:09:27Z",
+      "spec_sha256": "00a6387c4bdad38dd978931d6f08818096846e980ff22adf5034296467a916c5",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "00a6387c4bdad38dd978931d6f08818096846e980ff22adf5034296467a916c5",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "FR-1..8 map to deterministic storage and testable API results including D021 format states",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:54:45Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "EC-1..12 specify explicit refusal preservation or unverified status; EC12 differentiates API writes and hand edits",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:54:45Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "D021 ENGINEERING_INTELLIGENCE and existing store modules inspected at 060b54b",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:54:45Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "Every FR maps to acceptance criteria and edge cases",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:54:45Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1"
+      ],
+      "FR-2": [
+        "AC-1",
+        "AC-5"
+      ],
+      "FR-3": [
+        "AC-3"
+      ],
+      "FR-4": [
+        "AC-4"
+      ],
+      "FR-5": [
+        "AC-5"
+      ],
+      "FR-6": [
+        "AC-6"
+      ],
+      "FR-7": [
+        "AC-2",
+        "AC-7"
+      ],
+      "FR-8": [
+        "AC-8"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:No UI action; concurrent duplicate writes covered by EC-2",
+      "offline": "n/a:Local-first store does not require network",
+      "server-error": "n/a:No server dependency",
+      "empty-result": "EC-1",
+      "app-killed": "EC-3",
+      "concurrent-change": "EC-2",
+      "stale-data": "EC-9",
+      "lost-response": "EC-3"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "docs/engineering-records.md",
+        "skills/ai-dev-workflow/scripts/aidw/infra/text.py",
+        "skills/ai-dev-workflow/scripts/aidw/records/engineering.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/engineering.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/engineering_io.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/engineering_migrate.py",
+        "tests/test_engineering_store.py"
+      ],
+      "note": "Typed codecs and D-021 layout pinned; all eleven families round-trip.",
+      "agent": "codex",
+      "at": "2026-12-03T09:24:07Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [],
+      "note": "Project lock, revision checks, durable rooted writes, and authoritative question-log tests passed.",
+      "agent": "codex",
+      "at": "2026-12-03T09:24:07Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "Explicit preview, Git-excluded backup, bounded converter and guarded rollback verified.",
+      "agent": "codex",
+      "at": "2026-12-03T09:24:07Z"
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/store/lock.py",
+        "tests/test_state_store.py"
+      ],
+      "note": "Required CI started after Windows contention fix; earlier outcomes and focused regression retained. Final CI tracked in verification.",
+      "agent": "codex",
+      "at": "2026-12-03T13:09:18Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:15:55Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 289 files: no findings.",
+      "fingerprint": "053e83c0b7bca391787a4f221c56f079761e8fd5c67e5e257b244d9e524ba30f"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:19:59Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 289 files: no findings.",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:20:00Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 220.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:33:50Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 289 files: no findings.",
+      "fingerprint": "378b0cf4c88a63980c6d5edb1f81c435742bd4ba524854bf9cf863e9869bb1e0"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:34:02Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 222.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "378b0cf4c88a63980c6d5edb1f81c435742bd4ba524854bf9cf863e9869bb1e0"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T13:09:18Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 289 files: no findings.",
+      "fingerprint": "7bb2e51363245d0f2eb6d5c159db00b89b9b6e515f78c38853b6aecee61ec0eb"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T13:09:22Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 265.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "7bb2e51363245d0f2eb6d5c159db00b89b9b6e515f78c38853b6aecee61ec0eb"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-03T09:09:28Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "6e04ec7129b928384e3fd479670258ca560efc208926c2ea7c2194a1c9828fb2",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-03T09:09:28Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "6e04ec7129b928384e3fd479670258ca560efc208926c2ea7c2194a1c9828fb2",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-03T09:24:07Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-03T09:24:07Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-03T09:24:07Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-03T09:24:08Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-03T09:30:50Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-03T09:33:18Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "350568fe5ed659266bf3e066d7d80bde7d02c301e3ec9a57447d3a364e65e776",
+      "valid": true,
+      "changed_files": 7
+    },
+    {
+      "at": "2026-12-03T13:08:56Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "378b0cf4c88a63980c6d5edb1f81c435742bd4ba524854bf9cf863e9869bb1e0",
+      "valid": true,
+      "changed_files": 8,
+      "unattributed": [
+        "skills/ai-dev-workflow/scripts/aidw/store/lock.py",
+        "tests/test_engineering_store.py"
+      ]
+    },
+    {
+      "at": "2026-12-03T13:09:18Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "7bb2e51363245d0f2eb6d5c159db00b89b9b6e515f78c38853b6aecee61ec0eb",
+      "valid": true,
+      "changed_files": 9,
+      "step": "S4"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-01T17:32:53Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow — Consolidated Approvals, MUR Acceleration & Continuous Execution: Prepare actual specifications, technical designs and verification approaches wherever permitted."
+    },
+    {
+      "at": "2026-12-01T17:33:29Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 10
+    },
+    {
+      "at": "2026-12-01T17:33:35Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-01T17:35:45Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-01T23:31:28Z",
+      "event": "spec-review",
+      "agent": "unknown-agent",
+      "spec_sha256": "8fbdb037"
+    },
+    {
+      "at": "2026-12-01T23:31:43Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-01T23:52:33Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "SPEC_APPROVAL",
+      "to": "SPECIFICATION",
+      "reason": "Independent review identified D-021 ADR, EST and DGM storage-status ambiguity in unapproved spec."
+    },
+    {
+      "at": "2026-12-01T23:53:41Z",
+      "event": "spec-review",
+      "agent": "unknown-agent",
+      "spec_sha256": "410d6888"
+    },
+    {
+      "at": "2026-12-01T23:53:47Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-01T23:54:33Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "SPEC_APPROVAL",
+      "to": "SPECIFICATION",
+      "reason": "Independent recheck identified ambiguous EST output and DGM path outcomes in unapproved EC-12."
+    },
+    {
+      "at": "2026-12-01T23:54:45Z",
+      "event": "spec-review",
+      "agent": "unknown-agent",
+      "spec_sha256": "00a6387c"
+    },
+    {
+      "at": "2026-12-01T23:54:51Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-02T16:30:39Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "00a6387c"
+    },
+    {
+      "at": "2026-12-02T16:30:39Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-02T16:32:01Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-03T09:09:27Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "88239a98"
+    },
+    {
+      "at": "2026-12-03T09:09:27Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-03T09:09:28Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-03T09:15:56Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:20:00Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:23:40Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:24:07Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:24:07Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:24:07Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:24:08Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-03T09:30:50Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:30:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-03T09:30:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-03T09:30:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-03T09:33:18Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "FINAL_REPORT",
+      "to": "FIXING",
+      "reason": "Earlier CI log confirmed intermittent WinError 32 in shared lock release under engineering store contention; fix and reverify exact source."
+    },
+    {
+      "at": "2026-12-03T09:33:18Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-03T09:33:51Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:34:01Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Corrected Windows lock sharing contention; retest exact source."
+    },
+    {
+      "at": "2026-12-03T09:37:44Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T13:08:55Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Windows CI found legacy synthetic recovery test must explicitly enable a liveness probe; preserve the test and verify production no-probe mode."
+    },
+    {
+      "at": "2026-12-03T13:08:56Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-03T13:09:18Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T13:09:18Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Windows preserves synthetic recovery coverage and refuses to probe locks in normal waiter code."
+    },
+    {
+      "at": "2026-12-03T13:09:19Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T13:13:48Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T13:34:05Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-03T13:34:05Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-03T15:36:56Z",
+      "event": "closed",
+      "agent": "codex",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-01T17:32:53Z"
+    },
+    "implementation": {
+      "head": "44a980faa94ca894922c9977e6c9953a154b144e",
+      "dirty": {},
+      "captured_at": "2026-12-03T09:09:28Z"
+    }
+  },
+  "updated_at": "2026-12-03T15:36:56Z",
+  "last_checkpoint": {
+    "at": "2026-12-03T13:09:18Z",
+    "fingerprint": "7bb2e51363245d0f2eb6d5c159db00b89b9b6e515f78c38853b6aecee61ec0eb",
+    "changes": {
+      "docs/engineering-records.md": "6120f034b808f46a18e0623c76acd9d9d05fd295",
+      "skills/ai-dev-workflow/scripts/aidw/infra/text.py": "229a90d001f79a35ff1b31106f3591ef74135cc7",
+      "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "693a211af8931e5b6fcc4eeb3f215766236299f5",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering.py": "45acfccdd862a4dbb4c444ef082218c08ef24538",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering_io.py": "0a6e6e828fed7552421d31b3f2a27ecb80ea5138",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering_migrate.py": "ebb0730fa9291351d30579f23b6c7baf5a3f3de6",
+      "skills/ai-dev-workflow/scripts/aidw/store/lock.py": "d7f5ef62c39c5366f029738930faa7e665d3f081",
+      "tests/test_engineering_store.py": "ce236d92964d8fd5d9cabb203eadaf286bc50abf",
+      "tests/test_state_store.py": "b1063492a91d31d350d9caf68f1cee7860c153c9"
+    }
+  },
+  "closed_at": "2026-12-03T15:36:56Z"
+}

@@ -9,8 +9,8 @@ window.ROADMAP = {
  "current": {
   "phase": 1,
   "next": {
-   "en": "Component Discovery, Adapter Registry and Proportional Complexity Review are Completed. Review the Engineering Intelligence plans under the approved D-046 sequencing exception. TD-19 remains open.",
-   "ar": "اكتمل اكتشاف المكوّنات وسجلّ المحوّلات ومراجعة التعقيد المتناسب. الخطوة التالية مراجعة خطط الذكاء الهندسي وفق ترتيب التنفيذ المعتمد في D-046. تظل TD-19 مفتوحة."
+   "en": "The engineering record store, declarative gate table and threat model are Completed. Next under D-046: review the approval channel plan and advance eligible profile work. TD-19 remains open.",
+   "ar": "اكتمل مخزن السجلات الهندسية وجدول البوابات ونموذج التهديدات. التالي وفق D-046 هو مراجعة خطة قناة الموافقة ومتابعة ملفات التعريف الهندسية عند استيفاء تبعياتها. تظل TD-19 مفتوحة."
   }
  },
  "phases": [
@@ -558,7 +558,7 @@ window.ROADMAP = {
   {
    "id": 2,
    "target": "v1.2",
-   "status": "planned",
+   "status": "in-progress",
    "effort": "7–9 wk",
    "deps": [
     1
@@ -582,7 +582,7 @@ window.ROADMAP = {
        "t": "Declarative gate table with per-mode stage sets (only feature defined here), replacing the forward_problems chain; identical behaviour proven by the scenario and golden tests",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "E1.0"
        ],
@@ -763,7 +763,7 @@ window.ROADMAP = {
        "t": "Threat model document (assets, actors, entry points, prevented vs detected)",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "mvp": true
       },
       {
@@ -800,7 +800,7 @@ window.ROADMAP = {
        "t": "Project-level record store in .ai-dev-workflow/engineering/: typed records with IDs (OBJ, REQ, CON, ASM, Q, ADR, CMP, DGM, EST, RES, MET), refs links, schema, migration",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "E1.0"
        ],

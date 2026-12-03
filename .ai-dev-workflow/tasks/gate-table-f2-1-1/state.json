@@ -1,0 +1,397 @@
+{
+  "schema": 1,
+  "id": "gate-table-f2-1-1",
+  "title": "F2.1.1 — Declarative gate table",
+  "type": "feature",
+  "created_at": "2026-12-01T17:32:53Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow — Consolidated Approvals, MUR Acceleration & Continuous Execution: Prepare actual specifications, technical designs and verification approaches wherever permitted.",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "574d3677a6a4f773352e6ffadf959e794bd9c985e25dea0556c53f37b5296ffc",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/phases/PHASE_02.md",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/ENGINEERING_INTELLIGENCE.md",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+      "skills/ai-dev-workflow/scripts/aidw/constants.py",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "tests/test_scenarios.py",
+      "tests/golden/refusals.json",
+      ".ai-dev-workflow/tasks/state-store-f1-0-5/report.md"
+    ],
+    "summary": "F2.1.1 replaces the feature-mode forward_problems branch chain with a declarative stage/gate table while preserving exact current approval, dependency, check, outcome, pause and hook behavior. E1.0 is complete in unreleased development. Only the feature mode is defined now; other modes, trust channels, event log and task-record migration stay separate. The gate and API modules, their scenario/golden tests and existing stable-managed task records are affected; no real records are migrated during specification."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "fdb9cfe64d93a36a72dc7fabf198445580655c42da4b99c44582322396173db6",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "owner",
+      "evidence": "Owner message: ‘I approve the following exact specifications for official planning.’ Approved SHA-256 for this specification: fdb9cfe64d93a36a72dc7fabf198445580655c42da4b99c44582322396173db6. ‘These four specification approvals authorize planning only. They do not authorize implementation before exact plan approval or override existing phase-order restrictions.’",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-02T16:30:39Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "5ef9a29edd4d0c9ddb5c93aaf0943ab802ecd7efa215732dbebb036410ce1b42",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "owner",
+      "evidence": "Owner: F2.1.1 — Declarative Gate Table APPROVED — Implementation Plan SHA-256 5ef9a29edd4d0c9ddb5c93aaf0943ab802ecd7efa215732dbebb036410ce1b42. Implement the smallest behavior-preserving declarative gate table.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-03T09:22:40Z",
+      "spec_sha256": "fdb9cfe64d93a36a72dc7fabf198445580655c42da4b99c44582322396173db6",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "fdb9cfe64d93a36a72dc7fabf198445580655c42da4b99c44582322396173db6",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "FR-1..6 are observable through table and public API differential tests",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:31:28Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "EC-1..8 specify refusal or preserved behavior",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:31:28Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Core gates and constants plus CLI API and goldens inspected at source commit 060b54b",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:31:28Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "Every FR maps to ACs and ECs",
+        "agent": "unknown-agent",
+        "at": "2026-12-01T23:31:28Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "AC-8"
+      ],
+      "FR-2": [
+        "AC-2"
+      ],
+      "FR-3": [
+        "AC-4"
+      ],
+      "FR-4": [
+        "AC-3",
+        "AC-5"
+      ],
+      "FR-5": [
+        "AC-1",
+        "AC-5",
+        "AC-6"
+      ],
+      "FR-6": [
+        "AC-7",
+        "AC-8"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:No UI action; repeated stage commands covered by transition tests",
+      "offline": "n/a:Local-only engine",
+      "server-error": "n/a:No server dependency",
+      "empty-result": "n/a:Gate evaluation returns explicit empty problem list",
+      "app-killed": "EC-1",
+      "concurrent-change": "EC-4",
+      "stale-data": "EC-4",
+      "lost-response": "n/a:Local CLI response does not represent remote acceptance"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/constants.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+        "tests/test_gate_policy.py"
+      ],
+      "note": "Pinned 1056 transition cases and ordered gate diagnostics from foundation base 44a980f.",
+      "agent": "codex",
+      "at": "2026-12-03T09:25:16Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [],
+      "note": "One static table with named checks and unchanged legacy outputs; focused baseline comparison passed.",
+      "agent": "codex",
+      "at": "2026-12-03T09:25:17Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "Exact commit CI 7/7, official local unit and privacy passed, independent GO.",
+      "agent": "codex",
+      "at": "2026-12-03T09:40:24Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:25:17Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 284 files: no findings.",
+      "fingerprint": "5f2460a66837f78ecae8269be4134e036bf50669809e325cf8edcd3263b8794d"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-03T09:25:21Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 219.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "5f2460a66837f78ecae8269be4134e036bf50669809e325cf8edcd3263b8794d"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-03T09:22:40Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "6e04ec7129b928384e3fd479670258ca560efc208926c2ea7c2194a1c9828fb2",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-03T09:22:40Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "6e04ec7129b928384e3fd479670258ca560efc208926c2ea7c2194a1c9828fb2",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-03T09:25:16Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "5f2460a66837f78ecae8269be4134e036bf50669809e325cf8edcd3263b8794d",
+      "valid": true,
+      "changed_files": 4,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-03T09:25:17Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "5f2460a66837f78ecae8269be4134e036bf50669809e325cf8edcd3263b8794d",
+      "valid": true,
+      "changed_files": 4,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-03T09:40:24Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "5f2460a66837f78ecae8269be4134e036bf50669809e325cf8edcd3263b8794d",
+      "valid": true,
+      "changed_files": 4,
+      "step": "S3"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-01T17:32:53Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow — Consolidated Approvals, MUR Acceleration & Continuous Execution: Prepare actual specifications, technical designs and verification approaches wherever permitted."
+    },
+    {
+      "at": "2026-12-01T17:33:29Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 9
+    },
+    {
+      "at": "2026-12-01T17:33:34Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-01T17:35:45Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-01T23:31:28Z",
+      "event": "spec-review",
+      "agent": "unknown-agent",
+      "spec_sha256": "fdb9cfe6"
+    },
+    {
+      "at": "2026-12-01T23:31:43Z",
+      "event": "stage",
+      "agent": "unknown-agent",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-02T16:30:39Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "fdb9cfe6"
+    },
+    {
+      "at": "2026-12-02T16:30:39Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-02T16:32:01Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-03T09:22:40Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "5ef9a29e"
+    },
+    {
+      "at": "2026-12-03T09:22:40Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-03T09:22:40Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-03T09:25:16Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:25:17Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:25:17Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:29:00Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-03T09:40:24Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-03T09:40:25Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-03T09:40:25Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-03T09:40:25Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-03T15:36:57Z",
+      "event": "closed",
+      "agent": "codex",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-01T17:32:53Z"
+    },
+    "implementation": {
+      "head": "44a980faa94ca894922c9977e6c9953a154b144e",
+      "dirty": {},
+      "captured_at": "2026-12-03T09:22:40Z"
+    }
+  },
+  "updated_at": "2026-12-03T15:36:57Z",
+  "last_checkpoint": {
+    "at": "2026-12-03T09:40:24Z",
+    "fingerprint": "5f2460a66837f78ecae8269be4134e036bf50669809e325cf8edcd3263b8794d",
+    "changes": {
+      "skills/ai-dev-workflow/scripts/aidw/constants.py": "9eac33eeed3081d56733441e5286ff747e8994b9",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "8187879790f40dc2897ce1227aaaff13f3050fb7",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py": "15a012af0c0594ad24bf6ab1d26e0eac36e83369",
+      "tests/test_gate_policy.py": "f1a80905bcec5a92052de2bebd95f2173bfd6c10"
+    }
+  },
+  "closed_at": "2026-12-03T15:36:57Z"
+}
