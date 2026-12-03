@@ -143,22 +143,36 @@ class EngineeringStoreTest(unittest.TestCase):
         self.assertEqual(self.store.read(item["id"]), item)
         if os.name != "nt":
             real_sync = os.fsync
-            seen = 0
+            real_replace = os.replace
+            replaced = False
 
             def sync(fd: int) -> None:
-                nonlocal seen
-                seen += 1
-                if seen == 2:
+                if replaced:
                     raise OSError("directory sync")
                 real_sync(fd)
+
+            def swap(*args, **kwargs) -> None:
+                nonlocal replaced
+                real_replace(*args, **kwargs)
+                replaced = True
 
             rel = ROOT + "objectives.md"
             raw = (self.repo / rel).read_bytes()
             new = raw.replace(b"Original", b"Survived")
-            with patch("aidw.infra.text.os.fsync", side_effect=sync):
+            with patch("aidw.infra.text.os.fsync", side_effect=sync), patch("aidw.infra.text.os.replace", side_effect=swap):
                 with self.assertRaisesRegex(WorkflowError, "indeterminate"):
                     replace(self.repo, rel, new, raw)
             self.assertEqual((self.repo / rel).read_bytes(), new)
+
+    @unittest.skipIf(os.name == "nt", "POSIX directory fsync")
+    def test_failed_ancestor_sync_prevents_replacement(self) -> None:
+        rel = ROOT + "decisions/probe.md"
+        with patch("aidw.store.engineering_io.os.fsync", side_effect=OSError("ancestor sync")):
+            with self.assertRaisesRegex(WorkflowError, "failed before"):
+                replace(self.repo, rel, b"test", None)
+        self.assertFalse((self.repo / rel).exists())
+        replace(self.repo, rel, b"test", None)
+        self.assertEqual((self.repo / rel).read_bytes(), b"test")
 
     def test_question_log_is_authoritative_on_view_failure_and_torn_tail(self) -> None:
         self.store.initialize()
@@ -205,6 +219,11 @@ class EngineeringStoreTest(unittest.TestCase):
         with patch.dict(CONVERTERS, {1: (2, convert, validate)}, clear=True):
             self.assertEqual(migrate_engineering(self.repo)["affected_files"], [META])
             self.assertEqual(path.read_bytes(), original)
+            with patch("aidw.store.engineering_migrate.git_ok", side_effect=lambda _repo, args: not args[-1].endswith(".bak")):
+                with self.assertRaisesRegex(WorkflowError, "excluded from Git"):
+                    migrate_engineering(self.repo, apply=True)
+            self.assertEqual(path.read_bytes(), original)
+            self.assertFalse((self.repo / ".ai-dev-workflow/.locks/engineering-backups").exists())
             result = migrate_engineering(self.repo, apply=True)
             changed = path.read_bytes()
             with self.assertRaisesRegex(WorkflowError, "schema"):
