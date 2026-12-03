@@ -39,10 +39,13 @@ def write_text(path: Path, text: str) -> None:
     write_bytes(path, text.encode("utf-8"))
 
 
-def write_bytes(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+def write_bytes(path: Path, data: bytes, *, parent_fd: Optional[int] = None) -> None:
+    if parent_fd is None:
+        path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
-    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    temporary = str(tmp) if parent_fd is None else tmp.name
+    destination = str(path) if parent_fd is None else path.name
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=parent_fd)
     original = os.fstat(fd)
     replaced = False
     try:
@@ -50,9 +53,14 @@ def write_bytes(path: Path, data: bytes) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(str(tmp), str(path))
+        if parent_fd is None:
+            os.replace(temporary, destination)
+        else:
+            os.replace(temporary, destination, src_dir_fd=parent_fd, dst_dir_fd=parent_fd)
         replaced = True
-        if os.name != "nt":
+        if parent_fd is not None:
+            os.fsync(parent_fd)
+        elif os.name != "nt":
             directory = os.open(str(path.parent), os.O_RDONLY)
             try:
                 os.fsync(directory)
@@ -61,8 +69,8 @@ def write_bytes(path: Path, data: bytes) -> None:
     except BaseException as exc:
         if not replaced:
             try:
-                if os.path.samestat(tmp.lstat(), original):
-                    tmp.unlink()
+                if os.path.samestat(os.stat(temporary, dir_fd=parent_fd, follow_symlinks=False), original):
+                    os.unlink(temporary, dir_fd=parent_fd)
             except OSError:
                 pass
             raise
