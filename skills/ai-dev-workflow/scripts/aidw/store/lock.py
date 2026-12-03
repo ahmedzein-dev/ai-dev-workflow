@@ -165,10 +165,12 @@ def _acquire(path: Path, timeout: float, label: str) -> Iterator[None]:
             if not guard.exists():
                 break
             _release(path, token)
-        elif path.exists():
+        elif os.name != "nt" and path.exists():
+            # Recovery already refuses to infer liveness on Windows. Opening a live
+            # lock for that unused probe can prevent its owner from unlinking it.
             _recover_stale(path)
         if time.monotonic() >= deadline:
-            owner = _owner(path)
+            owner = _owner(path) if os.name != "nt" else None
             who = "same-host process" if owner and owner.get("host") == _HOST else "unknown owner"
             raise WorkflowError(
                 f"Timed out waiting for the AIDevWorkflow {label} lock ({who}). "
