@@ -25,9 +25,26 @@ def print_summary(info: Dict[str, Any]) -> None:
         channel = data.get("channel")
         label = {"A0": " [A0 agent-recorded]", "A1": " [A1 interactive CLI, unverified operator]"}.get(channel, "")
         print(f"{doc_name.capitalize()}: {marker} — {data['message']} (current file {data['current_sha256'] or 'missing'}){label}")
+    if "depth" in info:
+        print_depth(info["depth"])
     if info.get("progress"):
         print("Progress: " + ", ".join(f"{s} {st}" for s, st in info["progress"].items()))
     for warning in info.get("warnings", []):
         print(f"Warning: {warning}")
     print(f"Next: {info['next']}")
     print(f"Read: {info['read']}")
+
+
+
+def print_depth(data: Dict[str, Any], *, details: bool = False) -> None:
+    print(f"Recommended depth {data['recommended']}. {data['rationale']}")
+    if data["leading_evidence"]:
+        print(f"Evidence: {data['leading_evidence']}")
+    if data["resolved"]:
+        print(f"Resolved depth {data['resolved']}. {data['resolution_reason']}")
+    for unknown in data["uncertainty"]:
+        print(f"Uncertainty: {unknown}")
+    if details:
+        for row in data["observations"]:
+            print(f"  {row['signal']}: {row['evidence']}")
+        print(f"Depth revision {data['revision']}")

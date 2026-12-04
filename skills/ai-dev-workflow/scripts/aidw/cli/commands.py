@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
-from aidw.cli.helpers import print_summary, require_task
+from aidw.cli.helpers import print_depth, print_summary, require_task
 from aidw.errors import ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
@@ -319,9 +319,35 @@ def cmd_approve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_depth(args: argparse.Namespace) -> int:
+    repo = repo_arg(args)
+    if args.observe is not None or args.resolve is not None:
+        if not args.expect_revision:
+            raise WorkflowError("Use the revision shown by depth before recording a change.")
+        observations = None
+        if args.observe is not None:
+            observations = []
+            for observation in args.observe:
+                signal, _, evidence = observation.partition("=")
+                observations.append((signal, evidence))
+        result = api.update_depth(repo=repo, task=args.task, agent=agent_name(args), expected=args.expect_revision,
+                                  observations=observations, level=args.resolve, reason=args.reason)
+    else:
+        if args.expect_revision or args.reason:
+            raise WorkflowError("A revision and reason apply only to a depth update.")
+        result = api.depth_status(repo=repo, task=args.task)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        print_depth(result, details=True)
+    return 0
+
+
 def cmd_stage(args: argparse.Namespace) -> int:
     result = api.stage(repo=repo_arg(args), task=args.task, stage=args.stage, agent=agent_name(args), reason=args.reason)
     print(f"Task '{result['task']}' is now in {result['stage']}.")
+    if "depth" in result:
+        print_depth(result["depth"])
     print(f"Next: {result['next']}")
     print(f"Read: {result['read']}")
     return 0

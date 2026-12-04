@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from aidw.constants import FEATURE_MODE, SLUG_RE, STAGES
+from aidw.core.depth import valid_metadata
 from aidw.errors import WorkflowError
 from aidw.infra.secrets import assert_no_secrets
 from aidw.infra.text import clean_session, cleanup_orphan_temps, load_json, now_iso, save_json
@@ -59,6 +60,8 @@ def validate_state_data(state: Any, slug: str, path: Path, *, expected_schema: i
     for key in ("history", "checks", "checkpoints", "decisions"):
         if isinstance(state.get(key), list) and not all(isinstance(v, dict) for v in state[key]):
             problems.append(f"'{key}' contains a non-object entry")
+    if "depth" in state and not valid_metadata(state["depth"]):
+        problems.append("invalid depth metadata")
     if state.get("mode", FEATURE_MODE) != FEATURE_MODE:
         problems.append("unknown workflow mode")
     if state.get("stage") not in STAGES:
