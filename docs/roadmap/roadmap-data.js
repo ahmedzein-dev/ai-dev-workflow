@@ -982,7 +982,7 @@ window.ROADMAP = {
        "t": "Quick / Standard / Deep over one L0–L3 policy (D-043): Standard resolves to a recorded L1 or L2 with an accessible reason. One-command changes stay within policy; impermissible requests are refused with an explanation. Labels never bypass profile minimums, security, approvals or checks",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.3.2",
         "F3.3.3"
