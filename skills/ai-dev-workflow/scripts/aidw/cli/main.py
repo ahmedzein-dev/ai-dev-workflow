@@ -7,6 +7,7 @@ from typing import Optional, Sequence
 from aidw import __version__
 from aidw.agents.claude_hooks import cmd_hook
 from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
+from aidw.cli.requirements import register as register_requirements
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
 from aidw.errors import WorkflowError
 
@@ -167,6 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("hook", help="Agent hook entry points (used by the skill's Claude Code hooks).")
     p.add_argument("name", choices=("claude-pre-edit", "claude-prompt"))
     p.set_defaults(func=cmd_hook)
+    register_requirements(sub, common)
     return parser
 
 
