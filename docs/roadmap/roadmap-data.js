@@ -836,7 +836,7 @@ window.ROADMAP = {
   {
    "id": 3,
    "target": "v1.3",
-   "status": "planned",
+   "status": "in-progress",
    "effort": "5–7 wk",
    "deps": [
     1,
@@ -861,7 +861,7 @@ window.ROADMAP = {
        "t": "Profile format (profile.json + Markdown guides), JSON Schema, registry, project-local overrides",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.2.1"
        ],
@@ -949,7 +949,7 @@ window.ROADMAP = {
        "t": "Depth levels L0–L3: proposal with signals and reasons, permitted user change, shown at the first gate, resolved level recorded",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.1.1"
        ],

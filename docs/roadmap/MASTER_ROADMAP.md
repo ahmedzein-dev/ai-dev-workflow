@@ -23,6 +23,7 @@ Research & Optimization Engine (B3), and product simplicity with competitive val
 | Managing engine | Verified user-level AIDevWorkflow v1.0.2 from the published tag on `phase-1/foundations`; `main` contains the TD-25 security fix |
 | Remaining TD-25 limits | F-9 detection limitation remains Deferred; TD-29 (multi-file persistence) and TD-30 (internal writer boundary) remain open separately. See TECHNICAL_DEBT and the closed task report |
 | Early Phase 2 work under D-046 | F2.7.1, F2.1.1, F2.6.1 and F2.3.1 Completed (4 / 20 Phase 2 features) |
+| Early Phase 3 under D-046 | F3.1.1 and F3.3.1 Completed (2 / 13 Phase 3 features) |
 | Next action | Advance Engineering Profiles and Adaptive Depth under [D-046](DECISIONS.md#d-046--engineering-intelligence-sequencing-exception). Continue supervised use of v1.0.2 in owner-controlled Flutter and Python projects |
 
 ## 2. Invariants (hold in every phase)

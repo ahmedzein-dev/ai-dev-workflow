@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "id": "engineering-profile-registry-f3-1-1",
+  "title": "F3.1.1 Engineering Profile Registry",
+  "type": "feature",
+  "created_at": "2026-12-03T15:27:26Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow — Engineering Intelligence Acceleration & Quality-First Execution",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/ENGINEERING_INTELLIGENCE.md",
+      "docs/roadmap/phases/PHASE_03.md",
+      "docs/roadmap/DECISIONS.md",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/registry.py",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/safe_manifest.py"
+    ],
+    "summary": "Define a data-only registry and safe project-local overrides using existing adapter and path foundations. Activation, generic content and depth enforcement are later separate features."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "a49d55ae7340352287819e460ee1ca01d2bbfc47a5688d0b1edd2278d6a320b3",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner message “AIDevWorkflow — Approval Identity, Engineering Profiles & Adaptive Depth”: APPROVED — Specification; SHA-256 a49d55ae7340352287819e460ee1ca01d2bbfc47a5688d0b1edd2278d6a320b3",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-03T16:13:45Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "e424d2b13422ceb0b168dc77236317392d3c9d5620899d14491c60f097742008",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner approved exact implementation plan, SHA-256 e424d2b13422ceb0b168dc77236317392d3c9d5620899d14491c60f097742008, in Engineering Intelligence Execution & Model Efficiency.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-04T06:41:24Z",
+      "spec_sha256": "a49d55ae7340352287819e460ee1ca01d2bbfc47a5688d0b1edd2278d6a320b3",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "a49d55ae7340352287819e460ee1ca01d2bbfc47a5688d0b1edd2278d6a320b3",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Deterministic loading, refusal, read-only behavior and compatibility have observable outcomes.",
+        "agent": "codex",
+        "at": "2026-12-03T15:38:12Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "Override, missing profile and unsafe-file behavior are specified.",
+        "agent": "codex",
+        "at": "2026-12-03T15:38:12Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Reuses existing adapter schema patterns and the safe manifest reader.",
+        "agent": "codex",
+        "at": "2026-12-03T15:38:12Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "All four requirements map to acceptance criteria.",
+        "agent": "codex",
+        "at": "2026-12-03T15:38:12Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1"
+      ],
+      "FR-2": [
+        "AC-2"
+      ],
+      "FR-3": [
+        "AC-3"
+      ],
+      "FR-4": [
+        "AC-3",
+        "AC-4"
+      ]
+    },
+    "questions": {},
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/profiles/profile.schema.json"
+      ],
+      "note": "Closed schema and duplicate-key rejection.",
+      "agent": "codex",
+      "at": "2026-12-04T07:01:56Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/profiles/__init__.py",
+        "skills/ai-dev-workflow/scripts/aidw/profiles/windows_inventory.py",
+        "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/.gitkeep",
+        "skills/ai-dev-workflow/scripts/aidw/adapters/safe_manifest.py"
+      ],
+      "note": "Deterministic override and bounded rooted reads.",
+      "agent": "codex",
+      "at": "2026-12-04T07:01:56Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "docs/engineering-profiles.md",
+        "tests/test_profiles.py",
+        "tests/test_package.py"
+      ],
+      "note": "Read-only surface, regressions and required final verification.",
+      "agent": "codex",
+      "at": "2026-12-04T07:01:56Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-04T06:50:48Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 225.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "13549e3cab2338270471732fe778d477b711d67b1fc8b1e39a3904f1e7337d8d"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-04T06:54:34Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 335 files: no findings.",
+      "fingerprint": "13549e3cab2338270471732fe778d477b711d67b1fc8b1e39a3904f1e7337d8d"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-04T06:41:24Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "a2bd83514a0c09ac7c9d5affa4d6e30e52a907f3ac78844b8faa8d6d6820a2ae",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-04T06:41:25Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "a2bd83514a0c09ac7c9d5affa4d6e30e52a907f3ac78844b8faa8d6d6820a2ae",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-04T07:01:56Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "13549e3cab2338270471732fe778d477b711d67b1fc8b1e39a3904f1e7337d8d",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-04T07:01:56Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "13549e3cab2338270471732fe778d477b711d67b1fc8b1e39a3904f1e7337d8d",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-04T07:01:56Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "13549e3cab2338270471732fe778d477b711d67b1fc8b1e39a3904f1e7337d8d",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S3"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-03T15:27:26Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow — Engineering Intelligence Acceleration & Quality-First Execution"
+    },
+    {
+      "at": "2026-12-03T15:27:27Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 5
+    },
+    {
+      "at": "2026-12-03T15:27:27Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-03T15:27:27Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-03T15:29:06Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "ba9c7bda"
+    },
+    {
+      "at": "2026-12-03T15:29:12Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-03T15:38:12Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "SPECIFICATION",
+      "reason": "Clarify JSON Schema and runtime validation responsibilities before presenting the specification for owner approval."
+    },
+    {
+      "at": "2026-12-03T15:38:12Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "a49d55ae"
+    },
+    {
+      "at": "2026-12-03T15:38:13Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-03T16:13:45Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "a49d55ae"
+    },
+    {
+      "at": "2026-12-03T16:13:45Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-03T18:12:38Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-04T06:41:24Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "e424d2b1"
+    },
+    {
+      "at": "2026-12-04T06:41:24Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-04T06:41:25Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-04T06:54:34Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-04T06:54:35Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-04T07:01:56Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-04T07:01:56Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-04T07:01:56Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-04T07:01:57Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-04T07:01:57Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-04T07:01:57Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-04T07:12:56Z",
+      "event": "closed",
+      "agent": "codex",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "44a980faa94ca894922c9977e6c9953a154b144e",
+      "dirty": {},
+      "captured_at": "2026-12-03T15:27:26Z"
+    },
+    "implementation": {
+      "head": "eef363923a94d20c3d3613ae11c9336efba4ba51",
+      "dirty": {},
+      "captured_at": "2026-12-04T06:41:24Z"
+    }
+  },
+  "updated_at": "2026-12-04T07:12:56Z",
+  "last_checkpoint": {
+    "at": "2026-12-04T07:01:56Z",
+    "fingerprint": "13549e3cab2338270471732fe778d477b711d67b1fc8b1e39a3904f1e7337d8d",
+    "changes": {
+      "docs/engineering-profiles.md": "1e04fbba214428c1a7c9216d6a599e00c9802cbd",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/safe_manifest.py": "33d41f4e43fc9ae218ab090aa9bfc76990feca6d",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/__init__.py": "d25d37d596aec24dd5f78bbac4ee43acf10f8654",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/.gitkeep": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/profile.schema.json": "4e2b8c627234647b3700768a51910e4ee6c63878",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/windows_inventory.py": "63f95fb0f9966016361ada4c4a8e01d2523dbc77",
+      "tests/test_package.py": "10923d5e4751346049c40a73a6099b1ea8f99535",
+      "tests/test_profiles.py": "2887ccd9acafdc1126dd32036fbdc566e1f0a179"
+    }
+  },
+  "closed_at": "2026-12-04T07:12:56Z"
+}
