@@ -971,7 +971,7 @@ window.ROADMAP = {
        "t": "Profile minimum-depth rules (paths, topics): refuse a level below a mandatory minimum with an explanation; warn for non-mandatory under-depth signals",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.3.2"
        ],

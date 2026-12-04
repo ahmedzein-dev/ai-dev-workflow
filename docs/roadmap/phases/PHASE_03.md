@@ -1,6 +1,6 @@
 # Phase 3 — Engineering Domain Profiles & Adaptive Depth (target v1.3.0) · MVP
 
-**Status:** In progress under D-046. F3.1.1, F3.1.2, F3.2.1, F3.3.1 and F3.3.2 are Completed (5 / 13).
+**Status:** In progress under D-046. F3.1.1, F3.1.2, F3.2.1, F3.3.1, F3.3.2 and F3.3.3 are Completed (6 / 13).
 
 ## Goal
 
@@ -59,7 +59,7 @@ D-021 record model, D-025 depth levels, D-026 profile format. Details: [ENGINEER
 | E3.3 | **Adaptive depth** | | | | |
 | F3.3.1 | Depth levels L0–L3: proposal with signals and reasons, permitted user change, shown at the first gate, resolved level recorded | P0 | M | F2.1.1 | ✔ |
 | F3.3.2 | Depth policy: required artifacts per depth and mode, enforced by the gate table | P0 | M | F3.3.1 | ✔ |
-| F3.3.3 | Profile minimum-depth rules (paths, topics): refuse a level below a mandatory minimum with an explanation; warn for non-mandatory under-depth signals | P0 | S | F3.3.2 | ✔ |
+| F3.3.3 | Profile minimum-depth rules (paths, topics): refuse a level below a mandatory minimum with an explanation; warn for non-mandatory under-depth signals | P0 | S | F3.3.2 | ✔
 | F3.3.4 | Quick / Standard / Deep over L0 / L1–L2 / L3 (D-043): recommend with reasons, resolve Standard to one recorded L1 or L2 level, expose that reason on demand, and allow one-command changes only within policy. Refuse an impermissible change; labels never bypass mandatory gates or checks | P0 | S | F3.3.2, F3.3.3 | ✔ |
 | E3.4 | **Validation and docs** | | | | |
 | F3.4.1 | Eval fixtures: Scenario F (small bug fix stays L0/L1, no HLD or ADR) and Scenario I (unknown domain via generic profile). Scenario F also measures UX-A outcome and user effort against the F1.7.1 baseline, recording any confirmed complexity regression | P0 | M | F3.3.4, F1.7.1 | ✔ |
