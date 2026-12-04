@@ -185,14 +185,16 @@ class EngineeringStore:
         if record["family"] == "Q":
             try:
                 self._write_question_view(records)
-            except WorkflowError as exc:
-                raise WorkflowError("Question change was saved to the log; the view is stale. Rebuild the question view.") from exc
+            except (OSError, WorkflowError) as exc:
+                raise WorkflowError(f"Question {record['id']} was saved to the log; the view is stale. Rebuild the question view.") from exc
         return data
 
     def _write_question_view(self, records: list[dict[str, Any]]) -> None:
         path = ROOT + "questions.md"
         view = "# Questions (generated from questions.jsonl)\n\n"
-        view += "\n".join(f"- **{r['id']}** {r['fields']['text']}" for r in records)
+        view += "\n".join(f"- **{r['id']}** {r['fields']['text']}"
+                          + (f" ({r['fields']['status']})" if r["fields"].get("status") else "")
+                          for r in records)
         replace(self.repo, path, (view + "\n").encode("utf-8"), read(self.repo, path))
 
     def rebuild_question_view(self) -> None:

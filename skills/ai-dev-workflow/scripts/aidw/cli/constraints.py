@@ -1,0 +1,44 @@
+"""CLI for constraints records."""
+import argparse
+import json
+from pathlib import Path
+
+from aidw.cli.commands import repo_arg
+from aidw.core import constraints as model
+from aidw.records.engineering import identity
+from aidw.store.engineering import EngineeringStore
+
+
+def run(args: argparse.Namespace) -> int:
+    store = EngineeringStore(Path(repo_arg(args)))
+    family = 'CON' if not hasattr(args, "family") else args.family
+    result: object
+    if args.action == "list":
+        result = [model.view(record) for record in store.list_records(family)]
+    elif args.action == "show":
+        result = model.view(store.read(args.id))
+    else:
+        family = identity(args.id)[0] if args.action == "edit" else family
+        changes = {key: getattr(args, key) for key in {k for fields in model.FIELDS.values() for k in fields}
+                   if getattr(args, key) is not None}
+        result = model.write(store, family, changes, record_id=getattr(args, "id", None),
+                             revision=getattr(args, "revision", None))
+    print(json.dumps(result, indent=2, ensure_ascii=True))
+    return 0
+
+
+def register(sub, common):
+    commands = sub.add_parser('constraints', parents=[common], help="Manage existing engineering records.")
+    actions = commands.add_subparsers(dest="action", required=True)
+    for name in ("list", "show", "create", "edit"):
+        p = actions.add_parser(name)
+        p.set_defaults(func=run)
+        if name in ("list", "create") and len(model.FIELDS) > 1:
+            p.add_argument("family", choices=tuple(model.FIELDS))
+        if name in ("show", "edit"):
+            p.add_argument("id")
+        if name == "edit":
+            p.add_argument("--revision", required=True)
+        if name in ("create", "edit"):
+            for key in sorted({field for fields in model.FIELDS.values() for field in fields}):
+                p.add_argument("--" + key.replace("_", "-"), action="append" if key == "verification_refs" else "store")
