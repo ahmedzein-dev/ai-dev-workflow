@@ -93,3 +93,50 @@ class MinimumDepthTest(WorkflowTestCase):
         self.write(".ai-dev-workflow/profiles/service/profile.json", "{}")
         historical = dict(before, status="closed")
         self.assertIsNone(minimum_depth.inspect(self.repo.resolve(), historical)["problem"])
+
+    def test_standard_resolves_one_level_and_keeps_evidence(self):
+        view = self.update(observations=[("localized", "Spelling correction")])
+        self.assertEqual("L1", self.update(expected=view["revision"], experience="standard",
+                                           reason="Reviewed scope")["resolved"])
+        view = self.update(observations=[("contract", "Shared caller contract"), ("unknown", "Rollout impact")])
+        result = self.update(expected=view["revision"], experience="standard", reason="Shared contract")
+        self.assertEqual("L2", result["resolved"])
+        self.assertEqual("Shared caller contract", result["leading_evidence"])
+        output = self.wf("depth", "favorites")
+        self.assertIn("Resolved depth L2 (Standard)", output)
+        self.assertIn("Uncertainty: Rollout impact", output)
+        self.assertIn("Shared caller contract", output)
+        self.assertEqual(result, json.loads(self.wf("depth", "favorites", "--json")))
+
+    def test_experience_requests_enforce_minimum_and_revision(self):
+        self.confirm([dict(kind="topic", value="risk", level="L2", mandatory=True),
+                      dict(kind="topic", value="critical", level="L3", mandatory=True)])
+        view = self.update(topics=["risk"])
+        original = self.state()
+        with self.assertRaisesRegex(WorkflowError, "mandatory minimum L2"):
+            self.update(experience="quick", reason="Requested Quick")
+        self.assertEqual(original, self.state())
+        self.assertIn("Depth blocker:", self.wf("status", "favorites"))
+        self.assertEqual("L2", self.update(experience="standard", reason="Profile minimum")["resolved"])
+        with self.assertRaisesRegex(WorkflowError, "stale"):
+            self.update(expected=view["revision"], experience="deep", reason="Stale review")
+        self.update(topics=["critical"])
+        original = self.state()
+        with self.assertRaisesRegex(WorkflowError, "Choose Deep"):
+            self.update(experience="standard", reason="Requested Standard")
+        self.assertEqual(original, self.state())
+        revision = self.status_report()["revision"]
+        output = self.wf("depth", "favorites", "--experience", "deep", "--expect-revision", revision,
+                         "--reason", "Confirmed minimum")
+        self.assertIn("Resolved depth L3 (Deep)", output)
+        self.assertIn("Confirmed minimum", output)
+
+    def test_quick_does_not_clear_approval_or_change_the_state_schema(self):
+        original = self.state()
+        self.update(observations=[("localized", "Spelling correction")])
+        result = self.update(experience="quick", reason="Local wording correction")
+        self.assertEqual("L0", result["resolved"])
+        updated = self.state()
+        self.assertEqual(original["stage"], updated["stage"])
+        self.assertEqual(original["approvals"], updated["approvals"])
+        self.assertEqual({"observations", "resolved", "reason"}, set(updated["depth"]))

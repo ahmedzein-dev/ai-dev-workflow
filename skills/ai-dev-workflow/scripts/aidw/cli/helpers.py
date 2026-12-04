@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 from typing import Any, Dict, Tuple
+from aidw.core.depth import EXPERIENCES
 from aidw.infra.gitutil import find_repo
 from aidw.store.config import load_config
 from aidw.store.state import load_state
@@ -37,11 +38,13 @@ def print_summary(info: Dict[str, Any]) -> None:
 
 
 def print_depth(data: Dict[str, Any], *, details: bool = False) -> None:
-    print(f"Recommended depth {data['recommended']}. {data['rationale']}")
+    recommended = data["recommended"]
+    print(f"Recommended depth {recommended} ({EXPERIENCES[recommended]}). {data['rationale']}")
     if data["leading_evidence"]:
         print(f"Evidence: {data['leading_evidence']}")
     if data["resolved"]:
-        print(f"Resolved depth {data['resolved']}. {data['resolution_reason']}")
+        resolved = data["resolved"]
+        print(f"Resolved depth {resolved} ({EXPERIENCES[resolved]}). {data['resolution_reason']}")
     for unknown in data["uncertainty"]:
         print(f"Uncertainty: {unknown}")
     for problem in data.get("depth_blockers", []):

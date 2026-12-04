@@ -11,6 +11,7 @@ from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
 from aidw.cli.constraints import register as register_constraints
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
+from aidw.core.depth import EXPERIENCE_OPTIONS
 from aidw.errors import WorkflowError
 
 
@@ -60,6 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     action.add_argument("--observe", action="append", metavar="SIGNAL=EVIDENCE",
                         help="Record observed impact and risk (repeatable; replaces the previous observations).")
     action.add_argument("--resolve", choices=("L0", "L1", "L2", "L3"), help="Record an explicit depth decision.")
+    action.add_argument("--experience", choices=EXPERIENCE_OPTIONS,
+                        help="Request Quick, Standard or Deep using the same depth policy.")
     p.add_argument("--affected-path", action="append", default=[], help="Add an observed affected repository path.")
     p.add_argument("--topic", action="append", default=[], help="Add an applicable profile topic ID.")
     p.add_argument("--expect-revision", help="Depth revision shown by the previous review.")

@@ -911,7 +911,8 @@ def depth_status(*, repo: PathLike, task: str) -> Dict[str, Any]:
 def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                  observations: Optional[Sequence[Tuple[str, str]]] = None,
                  level: Optional[str] = None, reason: Optional[str] = None,
-                 affected_paths: Sequence[str] = (), topics: Sequence[str] = ()) -> Dict[str, Any]:
+                 affected_paths: Sequence[str] = (), topics: Sequence[str] = (),
+                 experience: Optional[str] = None) -> Dict[str, Any]:
     """Validate current profile policy under the task and config locks before saving."""
     root, _, state = _task(repo, task)
     with project_config_lock(root):
@@ -924,9 +925,11 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
         if current["revision"] != expected:
             raise WorkflowError(f"Depth review is stale. Current resolution: {current['resolved'] or 'unresolved'}. "
                                 "Review the current recommendation and revision.")
+        if experience is not None and (level is not None or observations is not None):
+            raise WorkflowError("Supply one experience, observations or an explicit depth resolution.")
         if level is not None and observations is not None:
             raise WorkflowError("Supply observations or one explicit depth resolution.")
-        if observations is None and level is None and not (affected_paths or topics):
+        if observations is None and level is None and experience is None and not (affected_paths or topics):
             raise WorkflowError("Supply observations, affected paths, topics or one explicit depth resolution.")
         metadata = state.setdefault("depth", {"observations": []})
         for field, inputs in (("affected_paths", affected_paths), ("topics", topics)):
@@ -948,10 +951,14 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                 rows.append({"signal": signal, "evidence": checked_text(evidence, "Observation evidence")})
             metadata["observations"] = rows
             add_history(state, "depth-observations", agent, count=len(rows))
-        if level is not None:
+        if level is not None or experience is not None:
+            policy = minimum_depth.inspect(root, state) if affected_paths or topics else policy
+            if experience is not None:
+                updated = minimum_depth.apply_status(policy, task_depth.status(state))
+                level = task_depth.resolve_experience(experience, updated["recommended"], policy["minimum"])
             if level not in LEVELS:
                 raise WorkflowError("Resolve depth to L0, L1, L2 or L3.")
-            failures = minimum_depth.guard(minimum_depth.inspect(root, state), level)
+            failures = minimum_depth.guard(policy, level)
             if failures:
                 raise WorkflowError(bullet_list(failures))
             rationale = checked_text(reason, "Resolution reason")

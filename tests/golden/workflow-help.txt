@@ -95,7 +95,7 @@ options:
   --json         Machine-readable output where supported.
 
 === workflow.py depth --help ===
-usage: workflow.py depth [-h] [--repo REPO] [--agent AGENT] [--json] [--observe SIGNAL=EVIDENCE | --resolve {L0,L1,L2,L3}] [--affected-path AFFECTED_PATH] [--topic TOPIC] [--expect-revision EXPECT_REVISION] [--reason REASON] task
+usage: workflow.py depth [-h] [--repo REPO] [--agent AGENT] [--json] [--observe SIGNAL=EVIDENCE | --resolve {L0,L1,L2,L3} | --experience {quick,standard,deep}] [--affected-path AFFECTED_PATH] [--topic TOPIC] [--expect-revision EXPECT_REVISION] [--reason REASON] task
 
 positional arguments:
   task
@@ -110,6 +110,8 @@ options:
                         observations).
   --resolve {L0,L1,L2,L3}
                         Record an explicit depth decision.
+  --experience {quick,standard,deep}
+                        Request Quick, Standard or Deep using the same depth policy.
   --affected-path AFFECTED_PATH
                         Add an observed affected repository path.
   --topic TOPIC         Add an applicable profile topic ID.

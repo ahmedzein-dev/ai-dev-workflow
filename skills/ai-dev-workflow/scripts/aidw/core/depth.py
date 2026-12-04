@@ -5,7 +5,25 @@ import hashlib
 import json
 from typing import Any
 
+from aidw.errors import WorkflowError
 from aidw.records.depth import SIGNALS
+
+EXPERIENCES = {"L0": "Quick", "L1": "Standard", "L2": "Standard", "L3": "Deep"}
+EXPERIENCE_OPTIONS = ("quick", "standard", "deep")
+
+
+def resolve_experience(experience: str, recommended: str, minimum: str | None) -> str:
+    """Resolve a requested label on the existing depth scale."""
+    if experience == "quick":
+        return "L0"
+    if experience == "deep":
+        return "L3"
+    if experience != "standard":
+        raise WorkflowError("Choose Quick, Standard or Deep.")
+    if minimum == "L3":
+        raise WorkflowError("Standard is unavailable because the mandatory minimum is L3. Choose Deep (L3).")
+    return min("L2", max("L1", recommended, minimum or "L0"))
+
 
 
 def status(state: dict[str, Any]) -> dict[str, Any]:
