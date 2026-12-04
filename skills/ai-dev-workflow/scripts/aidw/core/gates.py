@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from aidw.constants import FEATURE_GATES, FEATURE_MODE, STAGES
+from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import code_fingerprint
@@ -35,6 +36,9 @@ def approval_status(repo: Path, state: Dict[str, Any], doc_name: str) -> Tuple[b
         ok, message = approval_status(repo, state, "spec")
         if not ok:
             return False, message
+    missing_depth = depth_problems(repo, state, doc_name)
+    if missing_depth:
+        return False, " ".join(missing_depth) + " Revise the artifact and renew approval."
     return True, f"v{record['version']} approved ({short(record['sha256'])})"
 
 
@@ -200,7 +204,10 @@ def forward_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], tar
     if state.get("mode", FEATURE_MODE) != FEATURE_MODE:
         return ["Unknown workflow mode."]
     rule = FEATURE_GATES[target][1] if target in FEATURE_GATES else None
-    return _ENTRY_CHECKS[rule](repo, state, cfg) if rule else []
+    problems = _ENTRY_CHECKS[rule](repo, state, cfg) if rule else []
+    if target in ("SPEC_APPROVAL", "PLAN_APPROVAL"):
+        problems += depth_problems(repo, state, "spec" if target == "SPEC_APPROVAL" else "plan")
+    return problems
 
 
 def transition(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: str, reason: Optional[str], agent: str) -> None:

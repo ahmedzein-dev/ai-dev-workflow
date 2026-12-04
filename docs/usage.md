@@ -187,3 +187,18 @@ After reviewing the proposed level, record an explicit decision with
 If the task changed, review the latest state and revision. These operations
 record engineering depth. Document approvals and required checks still run
 through the existing gates.
+
+### Evidence for a resolved depth
+
+Add the applicable evidence as labeled fields in the existing spec and plan.
+L1 adds **Affected requirements**, **Impact notes** and **Relevant questions** in
+the spec. L2 adds **Applicable NFRs** and **Failure cases** in the spec and
+**Consequential decisions** and **Diagrams** in the plan. L3 additionally requires
+**Design analysis**, **Capacity analysis**, **Failure analysis**, **Security
+review** and **Validation strategy** in the plan.
+
+For conditional fields, record actual applicability. For example, `**Diagrams:**
+Not applicable — the correction changes no interface or component boundary.`
+Unavailable tooling does not satisfy an applicable requirement. When a depth
+change requires new content in an approved document, revise it and obtain fresh
+approval. A short spec and plan still require approval at L0.

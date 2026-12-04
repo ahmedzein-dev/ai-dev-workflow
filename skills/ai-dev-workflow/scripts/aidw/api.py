@@ -28,6 +28,7 @@ from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS,
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import analyzer_key, builtin_check, execute, last_line, parse_analyzer, regenerate_check_block
 from aidw.core import depth as task_depth
+from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.gates import approval_status, check_freshness, plan_steps, transition
 from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
@@ -820,6 +821,9 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
         result = _plan_check(root, state)
         if not result["ready"]:
             raise WorkflowError("The plan is not ready for approval:\n" + bullet_list([p["message"] for p in result["mandatory"]]))
+    problems = depth_problems(root, state, doc_name)
+    if problems:
+        raise WorkflowError(bullet_list(problems))
 
 
 def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
