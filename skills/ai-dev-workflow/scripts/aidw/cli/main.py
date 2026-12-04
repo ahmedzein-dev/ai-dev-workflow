@@ -60,6 +60,8 @@ def build_parser() -> argparse.ArgumentParser:
     action.add_argument("--observe", action="append", metavar="SIGNAL=EVIDENCE",
                         help="Record observed impact and risk (repeatable; replaces the previous observations).")
     action.add_argument("--resolve", choices=("L0", "L1", "L2", "L3"), help="Record an explicit depth decision.")
+    p.add_argument("--affected-path", action="append", default=[], help="Add an observed affected repository path.")
+    p.add_argument("--topic", action="append", default=[], help="Add an applicable profile topic ID.")
     p.add_argument("--expect-revision", help="Depth revision shown by the previous review.")
     p.add_argument("--reason", help="Reason for the explicit resolution.")
     p.set_defaults(func=cmd_depth)

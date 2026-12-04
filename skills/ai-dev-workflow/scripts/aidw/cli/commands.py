@@ -331,7 +331,7 @@ def cmd_profiles(args: argparse.Namespace) -> int:
 
 def cmd_depth(args: argparse.Namespace) -> int:
     repo = repo_arg(args)
-    if args.observe is not None or args.resolve is not None:
+    if args.observe is not None or args.resolve is not None or args.affected_path or args.topic:
         if not args.expect_revision:
             raise WorkflowError("Use the revision shown by depth before recording a change.")
         observations = None
@@ -341,7 +341,8 @@ def cmd_depth(args: argparse.Namespace) -> int:
                 signal, _, evidence = observation.partition("=")
                 observations.append((signal, evidence))
         result = api.update_depth(repo=repo, task=args.task, agent=agent_name(args), expected=args.expect_revision,
-                                  observations=observations, level=args.resolve, reason=args.reason)
+                                  observations=observations, level=args.resolve, reason=args.reason,
+                                  affected_paths=args.affected_path, topics=args.topic)
     else:
         if args.expect_revision or args.reason:
             raise WorkflowError("A revision and reason apply only to a depth update.")

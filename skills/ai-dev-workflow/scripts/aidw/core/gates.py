@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from aidw.constants import FEATURE_GATES, FEATURE_MODE, STAGES
+from aidw.core import minimum_depth
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
 from aidw.errors import WorkflowError
@@ -36,6 +37,9 @@ def approval_status(repo: Path, state: Dict[str, Any], doc_name: str) -> Tuple[b
         ok, message = approval_status(repo, state, "spec")
         if not ok:
             return False, message
+    minimum_issues = minimum_depth.guard(minimum_depth.inspect(repo, state), state.get("depth", {}).get("resolved"))
+    if minimum_issues:
+        return False, " ".join(minimum_issues)
     missing_depth = depth_problems(repo, state, doc_name)
     if missing_depth:
         return False, " ".join(missing_depth) + " Revise the artifact and renew approval."
@@ -206,6 +210,7 @@ def forward_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], tar
     rule = FEATURE_GATES[target][1] if target in FEATURE_GATES else None
     problems = _ENTRY_CHECKS[rule](repo, state, cfg) if rule else []
     if target in ("SPEC_APPROVAL", "PLAN_APPROVAL"):
+        problems += minimum_depth.guard(minimum_depth.inspect(repo, state), state.get("depth", {}).get("resolved"))
         problems += depth_problems(repo, state, "spec" if target == "SPEC_APPROVAL" else "plan")
     return problems
 

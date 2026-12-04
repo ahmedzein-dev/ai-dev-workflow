@@ -202,3 +202,16 @@ Not applicable — the correction changes no interface or component boundary.`
 Unavailable tooling does not satisfy an applicable requirement. When a depth
 change requires new content in an approved document, revise it and obtain fresh
 approval. A short spec and plan still require approval at L0.
+
+### Profile minimums
+
+Use `workflow.py depth TASK --affected-path PATH --topic TOPIC --expect-revision REVISION`
+to add observed paths and relevant profile topic IDs. The task retains those
+observations. The report shows the ID, supporting scope and level of each
+matched rule. The highest mandatory level governs resolution. Advisory rules
+appear as warnings. Review and confirm profiles again if a selected profile
+changes or becomes unavailable.
+
+Checks also consider known task changes and the prospective edit path when the
+Claude pre-edit hook provides it. Record planned scope and relevant topics before
+review so the recommendation reflects them early.

@@ -51,6 +51,8 @@ def confirmed_profiles(repo: Path) -> tuple[Profile, ...]:
     chosen = config.get("engineering_profiles", [])
     if not isinstance(chosen, list):
         raise WorkflowError("Invalid confirmed selection. Review profiles again.")
+    if not chosen:
+        return ()
     profiles = {profile.id: profile for profile in inspect_profiles(repo).profiles}
     result = []
     for item in chosen:

@@ -26,8 +26,12 @@ def _text(value: Any) -> bool:
 
 
 def valid_metadata(value: Any) -> bool:
-    if not isinstance(value, dict) or set(value) - {"observations", "resolved", "reason"}:
+    if not isinstance(value, dict) or set(value) - {"observations", "resolved", "reason", "affected_paths", "topics"}:
         return False
+    for field in ("affected_paths", "topics"):
+        items = value.get(field, [])
+        if not isinstance(items, list) or len(items) > 64 or not all(_text(item) for item in items):
+            return False
     observations = value.get("observations")
     if not isinstance(observations, list) or len(observations) > MAX_OBSERVATIONS:
         return False

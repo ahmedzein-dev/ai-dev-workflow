@@ -28,6 +28,8 @@ from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS,
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import analyzer_key, builtin_check, execute, last_line, parse_analyzer, regenerate_check_block
 from aidw.core import depth as task_depth
+from aidw.core import minimum_depth
+from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.gates import approval_status, check_freshness, plan_steps, transition
 from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
@@ -92,7 +94,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
                                "current_sha256": short(sha256_file(current)) if current.exists() else None}
     summary["approvals"] = approvals
     if "depth" in state or state["stage"] == "SPEC_APPROVAL":
-        summary["depth"] = task_depth.status(state)
+        summary["depth"] = _depth_report(repo, state)
     steps = plan_steps(repo, state)
     summary["progress"] = {s: state["progress"].get(s, {}).get("status", "todo") for s in steps}
     warnings: List[str] = []
@@ -843,7 +845,8 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
         result = _plan_check(root, state)
         if not result["ready"]:
             raise WorkflowError("The plan is not ready for approval:\n" + bullet_list([p["message"] for p in result["mandatory"]]))
-    problems = depth_problems(root, state, doc_name)
+    problems = minimum_depth.guard(minimum_depth.inspect(root, state), state.get("depth", {}).get("resolved"))
+    problems += depth_problems(root, state, doc_name)
     if problems:
         raise WorkflowError(bullet_list(problems))
 
@@ -894,45 +897,70 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
             "stage": state["stage"], "message": message}
 
 
+def _depth_report(root: Path, state: Dict[str, Any]) -> Dict[str, Any]:
+    return minimum_depth.apply_status(minimum_depth.inspect(root, state), task_depth.status(state))
+
+
 def depth_status(*, repo: PathLike, task: str) -> Dict[str, Any]:
-    """Return the current depth recommendation and revision without writing records."""
-    _, _, state = _task(repo, task)
-    return task_depth.status(state)
+    """Return depth recommendation, confirmed policy and revision without writing records."""
+    root, _, state = _task(repo, task)
+    return _depth_report(root, state)
 
 
 @_locked_task_change()
 def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                  observations: Optional[Sequence[Tuple[str, str]]] = None,
-                 level: Optional[str] = None, reason: Optional[str] = None) -> Dict[str, Any]:
-    """Replace recorded observations or explicitly resolve a depth under the task lock."""
+                 level: Optional[str] = None, reason: Optional[str] = None,
+                 affected_paths: Sequence[str] = (), topics: Sequence[str] = ()) -> Dict[str, Any]:
+    """Validate current profile policy under the task and config locks before saving."""
     root, _, state = _task(repo, task)
-    current = task_depth.status(state)
-    if state["status"] != "active":
-        raise WorkflowError("Depth updates require an active task.")
-    if current["revision"] != expected:
-        raise WorkflowError(f"Depth review is stale. Current resolution: {current['resolved'] or 'unresolved'}. "
-                            "Review the current recommendation and revision.")
-    if (observations is None) == (level is None):
-        raise WorkflowError("Supply observations or one explicit depth resolution.")
-    metadata = state.setdefault("depth", {"observations": []})
-    if observations is not None:
-        if reason is not None or len(observations) > MAX_OBSERVATIONS:
-            raise WorkflowError("Supply at most 16 observations without a resolution reason.")
-        rows = []
-        for signal, evidence in observations:
-            if signal not in SIGNALS:
-                raise WorkflowError("Unknown impact or risk signal.")
-            rows.append({"signal": signal, "evidence": checked_text(evidence, "Observation evidence")})
-        metadata["observations"] = rows
-        add_history(state, "depth-observations", agent, count=len(rows))
-    else:
-        if level not in LEVELS:
-            raise WorkflowError("Resolve depth to L0, L1, L2 or L3.")
-        rationale = checked_text(reason, "Resolution reason")
-        metadata.update(resolved=level, reason=rationale)
-        add_history(state, "depth-resolution", agent, previous=current["resolved"], level=level, reason=rationale)
-    save_state(root, state)
-    return task_depth.status(state)
+    with project_config_lock(root):
+        policy = minimum_depth.inspect(root, state)
+        current = minimum_depth.apply_status(policy, task_depth.status(state))
+        if state["status"] != "active":
+            raise WorkflowError("Depth updates require an active task.")
+        if policy["problem"]:
+            raise WorkflowError(policy["problem"])
+        if current["revision"] != expected:
+            raise WorkflowError(f"Depth review is stale. Current resolution: {current['resolved'] or 'unresolved'}. "
+                                "Review the current recommendation and revision.")
+        if level is not None and observations is not None:
+            raise WorkflowError("Supply observations or one explicit depth resolution.")
+        if observations is None and level is None and not (affected_paths or topics):
+            raise WorkflowError("Supply observations, affected paths, topics or one explicit depth resolution.")
+        metadata = state.setdefault("depth", {"observations": []})
+        for field, inputs in (("affected_paths", affected_paths), ("topics", topics)):
+            if inputs:
+                values = [checked_text(value, "Depth scope evidence") for value in inputs]
+                if field == "affected_paths" and any(not valid_relative_path(value) for value in values):
+                    raise WorkflowError("Affected paths must be repository-relative observed paths.")
+                combined = sorted(set(metadata.get(field, ())) | set(values))
+                if len(combined) > 64:
+                    raise WorkflowError("Depth scope evidence exceeds 64 entries.")
+                metadata[field] = combined
+        if observations is not None:
+            if reason is not None or len(observations) > MAX_OBSERVATIONS:
+                raise WorkflowError("Supply at most 16 observations without a resolution reason.")
+            rows = []
+            for signal, evidence in observations:
+                if signal not in SIGNALS:
+                    raise WorkflowError("Unknown impact or risk signal.")
+                rows.append({"signal": signal, "evidence": checked_text(evidence, "Observation evidence")})
+            metadata["observations"] = rows
+            add_history(state, "depth-observations", agent, count=len(rows))
+        if level is not None:
+            if level not in LEVELS:
+                raise WorkflowError("Resolve depth to L0, L1, L2 or L3.")
+            failures = minimum_depth.guard(minimum_depth.inspect(root, state), level)
+            if failures:
+                raise WorkflowError(bullet_list(failures))
+            rationale = checked_text(reason, "Resolution reason")
+            metadata.update(resolved=level, reason=rationale)
+            add_history(state, "depth-resolution", agent, previous=current["resolved"], level=level, reason=rationale)
+        if affected_paths or topics:
+            add_history(state, "depth-scope", agent, paths=len(affected_paths), topics=len(topics))
+        save_state(root, state)
+    return _depth_report(root, state)
 
 
 @_locked_task_change()
@@ -947,7 +975,7 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
     result: Dict[str, Any] = {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
               "read": REFERENCE[state["stage"]]}
     if state["stage"] == "SPEC_APPROVAL":
-        result["depth"] = task_depth.status(state)
+        result["depth"] = _depth_report(root, state)
     return result
 
 

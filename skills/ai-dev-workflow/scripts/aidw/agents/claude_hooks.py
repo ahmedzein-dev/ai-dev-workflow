@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from aidw.api import session_problem, status_line
 from aidw.constants import CODE_STAGES, NEXT, RECORDS, REFERENCE, STAGES
+from aidw.core import minimum_depth
 from aidw.core.gates import approval_status
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import is_records_path
@@ -99,6 +100,10 @@ def gate_decision(repo: Path, active: Dict[str, Any], target: Path, session: Opt
         ok, message = approval_status(repo, state, doc_name)
         if not ok:
             return f"AIDevWorkflow task '{slug}': {message}" + unrelated
+    policy = minimum_depth.inspect(repo, state, prospective_paths=(rel,))
+    failures = minimum_depth.guard(policy, state.get("depth", {}).get("resolved"))
+    if failures:
+        return " ".join(failures) + unrelated
     for dep in blocking_deps(repo, state, ("spec", "plan", "implementation")):
         return f"AIDevWorkflow task '{slug}' is blocked by {dep['id']} ({dep['summary']})." + unrelated
     if active.get("preflight_session") != session or not active.get("preflight_at"):

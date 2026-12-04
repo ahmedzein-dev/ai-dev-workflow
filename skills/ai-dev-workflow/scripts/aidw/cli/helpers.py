@@ -44,6 +44,11 @@ def print_depth(data: Dict[str, Any], *, details: bool = False) -> None:
         print(f"Resolved depth {data['resolved']}. {data['resolution_reason']}")
     for unknown in data["uncertainty"]:
         print(f"Uncertainty: {unknown}")
+    for problem in data.get("depth_blockers", []):
+        print(f"Depth blocker: {problem}")
+    for match in data.get("minimum_depth", {}).get("matches", []):
+        label = "Mandatory minimum" if match["mandatory"] else "Advisory depth"
+        print(f"{label} {match['level']} from {match['rule']}: {', '.join(match['evidence'])}")
     if details:
         for row in data["observations"]:
             print(f"  {row['signal']}: {row['evidence']}")
