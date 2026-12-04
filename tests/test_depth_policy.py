@@ -45,3 +45,15 @@ class DepthPolicyTest(WorkflowTestCase):
         self.review_spec()
         self.assertIn("Failure cases", self.wf("stage", "favorites", "SPEC_APPROVAL", expect=1))
         self.assertEqual("SPECIFICATION", self.state()["stage"])
+
+
+    def test_placeholder_cannot_satisfy_required_or_conditional_evidence(self):
+        self.resolve("L1")
+        doc = self.task / "spec.md"
+        for placeholder in ("...", "(TBD)", "N.A.", "Not applicable — TBD pending decision"):
+            with self.subTest(placeholder=placeholder):
+                doc.write_text(FILLED_SPEC + f"\n**Relevant questions:** {placeholder}\n"
+                               f"\n**Impact notes:** {placeholder}\n", encoding="utf-8")
+                missing = "\n".join(problems(self.repo, self.state(), "spec"))
+                self.assertIn("Relevant questions", missing)
+                self.assertIn("Impact notes", missing)
