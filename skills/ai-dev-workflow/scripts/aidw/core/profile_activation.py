@@ -16,19 +16,13 @@ from aidw.infra.text import save_json
 from aidw.profiles import Profile, inspect_profiles
 from aidw.records.engineering import parse_json
 from aidw.store.config import config_path
-from aidw.store.engineering_io import checked, parent
-from aidw.store.lock import locked_records
-
-CONFIG_LOCK = "setup/config"
-
+from aidw.store.lock import locked_project_config
 
 @contextmanager
 def project_config_lock(repo: Path) -> Iterator[None]:
     try:
-        with parent(repo, ".ai-dev-workflow/.locks/config-probe", create=True):
-            checked(repo / ".ai-dev-workflow/.locks", directory=True)
-            with locked_records(repo, (CONFIG_LOCK,)):
-                yield
+        with locked_project_config(repo):
+            yield
     except OSError as exc:
         raise WorkflowError("Project configuration I/O failed. Inspect setup and retry the review.") from exc
 

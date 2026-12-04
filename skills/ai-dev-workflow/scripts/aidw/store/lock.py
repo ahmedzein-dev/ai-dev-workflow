@@ -15,6 +15,7 @@ from typing import Dict, Iterator, Optional, Sequence, Tuple
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import git_ok, run_git
 from aidw.store.config import records_dir
+from aidw.store.engineering_io import checked
 
 _HOST = socket.gethostname()
 _WAIT_SECONDS = 3.0
@@ -187,6 +188,15 @@ def _acquire(path: Path, timeout: float, label: str) -> Iterator[None]:
         yield
     finally:
         _release(path, token)
+
+
+@contextlib.contextmanager
+def locked_project_config(repo: Path) -> Iterator[None]:
+    """Reuse lock recovery for config writers, including before project setup."""
+    git_dir = Path(run_git(repo, ["rev-parse", "--absolute-git-dir"]).strip())
+    checked(git_dir, directory=True)
+    with _acquire(git_dir / "aidw-config.lock", _WAIT_SECONDS, "project configuration"):
+        yield
 
 
 @contextlib.contextmanager
