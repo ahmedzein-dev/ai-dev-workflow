@@ -872,7 +872,7 @@ window.ROADMAP = {
        "t": "Profile activation from detected components and the user's confirmation; several profiles per project",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.1.1",
         "F1.1.1"

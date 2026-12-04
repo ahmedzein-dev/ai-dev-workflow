@@ -1,0 +1,429 @@
+{
+  "schema": 1,
+  "id": "profile-activation-f3-1-2",
+  "title": "F3.1.2 Confirmed Profile Activation",
+  "type": "feature",
+  "created_at": "2026-12-03T18:15:24Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow — Approval Identity, Engineering Profiles & Adaptive Depth",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "skills/ai-dev-workflow/scripts/aidw/adapters/components.py",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/phases/PHASE_03.md"
+    ],
+    "summary": "Recommend profiles from component evidence and persist the explicitly confirmed selection. Exclude domain catalogs, automatic switching and depth enforcement."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "3c012ce086e3f6205a34a27b936fbc25f1be6e8a89830d1bd3bf628ddbe16b79",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner approved exact specification, SHA-256 3c012ce086e3f6205a34a27b936fbc25f1be6e8a89830d1bd3bf628ddbe16b79, in Engineering Intelligence Execution & Model Efficiency.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-04T06:50:38Z"
+    },
+    "plan": {
+      "version": 2,
+      "sha256": "f411f1fdd76b271047572d91be213b47c7c6e17949ece84b9fb334f09232a2d9",
+      "snapshot": "approved/plan.v2.md",
+      "approved_by": "user",
+      "evidence": "Owner instruction Complete the Practical Engineering Intelligence Release Slice confirms exact plan SHA-256 f411f1fdd76b271047572d91be213b47c7c6e17949ece84b9fb334f09232a2d9 and authorizes proceeding at the applicable stage.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-04T08:25:25Z",
+      "spec_sha256": "3c012ce086e3f6205a34a27b936fbc25f1be6e8a89830d1bd3bf628ddbe16b79",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "3c012ce086e3f6205a34a27b936fbc25f1be6e8a89830d1bd3bf628ddbe16b79",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Each requirement defines a visible behavior and acceptance outcome.",
+        "agent": "codex",
+        "at": "2026-12-03T18:17:41Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "Each listed edge case defines the expected response.",
+        "agent": "codex",
+        "at": "2026-12-03T18:17:41Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Integrated project contract: skills/ai-dev-workflow/scripts/aidw/adapters/components.py",
+        "agent": "codex",
+        "at": "2026-12-03T18:17:41Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "All requirements map to their corresponding acceptance criteria.",
+        "agent": "codex",
+        "at": "2026-12-03T18:17:41Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1"
+      ],
+      "FR-2": [
+        "AC-2"
+      ],
+      "FR-3": [
+        "AC-3"
+      ]
+    },
+    "questions": {},
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/profile_activation.py"
+      ],
+      "note": "Evidence-bound proposals and generic fallback.",
+      "agent": "codex",
+      "at": "2026-12-04T11:16:23Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/lock.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py"
+      ],
+      "note": "Explicit confirmation, guarded configuration changes and refusal of stale inputs.",
+      "agent": "codex",
+      "at": "2026-12-04T11:16:23Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "docs/engineering-profiles.md",
+        "tests/test_profile_activation.py",
+        "tests/golden/workflow-help.txt"
+      ],
+      "note": "Compatibility, installed activation, focused audit and final evidence.",
+      "agent": "codex",
+      "at": "2026-12-04T11:16:24Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-04T11:00:01Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 237.3,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=1, skipped=1)",
+      "fingerprint": "6374c793ff82f167e58b165d7b9f2843bba0fd1b486859b39e3b92e34f3eae53"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-04T11:04:03Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 276.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "6374c793ff82f167e58b165d7b9f2843bba0fd1b486859b39e3b92e34f3eae53"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-04T11:08:40Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 418 files: no findings.",
+      "fingerprint": "6374c793ff82f167e58b165d7b9f2843bba0fd1b486859b39e3b92e34f3eae53"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-04T08:25:25Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "0fabc27c14eeb36deb478c865a6c05220cc2df3ddcc6c9b474fddaf43608b91e",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-04T08:25:26Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "0fabc27c14eeb36deb478c865a6c05220cc2df3ddcc6c9b474fddaf43608b91e",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-04T11:16:23Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "6374c793ff82f167e58b165d7b9f2843bba0fd1b486859b39e3b92e34f3eae53",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-04T11:16:23Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "6374c793ff82f167e58b165d7b9f2843bba0fd1b486859b39e3b92e34f3eae53",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-04T11:16:24Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "6374c793ff82f167e58b165d7b9f2843bba0fd1b486859b39e3b92e34f3eae53",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S3"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-03T18:15:25Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow — Approval Identity, Engineering Profiles & Adaptive Depth"
+    },
+    {
+      "at": "2026-12-03T18:15:25Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 3
+    },
+    {
+      "at": "2026-12-03T18:15:25Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-03T18:15:25Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-03T18:15:25Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "0eeb8acc"
+    },
+    {
+      "at": "2026-12-03T18:15:25Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-03T18:17:41Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "SPECIFICATION",
+      "reason": "Polish user-story wording before the initial owner review."
+    },
+    {
+      "at": "2026-12-03T18:17:41Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "3c012ce0"
+    },
+    {
+      "at": "2026-12-03T18:17:41Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-04T06:50:38Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "3c012ce0"
+    },
+    {
+      "at": "2026-12-04T06:50:38Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-04T06:52:02Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-04T07:13:18Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "f411f1fd"
+    },
+    {
+      "at": "2026-12-04T08:25:25Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 2,
+      "sha256": "f411f1fd"
+    },
+    {
+      "at": "2026-12-04T08:25:25Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-04T08:25:26Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-04T11:03:58Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-04T11:08:40Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-04T11:08:41Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-04T11:16:23Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-04T11:16:23Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-04T11:16:24Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-04T11:16:24Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-04T11:16:24Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-04T11:16:24Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-04T11:27:39Z",
+      "event": "closed",
+      "agent": "codex",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "2ac2f57dd3e5d18c6e75dca7c895e72f0c6b333b",
+      "dirty": {},
+      "captured_at": "2026-12-03T18:15:25Z"
+    },
+    "implementation": {
+      "head": "e2aebc38af026370788d4e7244e7ff1cdf400a2e",
+      "dirty": {},
+      "captured_at": "2026-12-04T08:25:25Z"
+    }
+  },
+  "updated_at": "2026-12-04T11:27:39Z",
+  "last_checkpoint": {
+    "at": "2026-12-04T11:16:24Z",
+    "fingerprint": "6374c793ff82f167e58b165d7b9f2843bba0fd1b486859b39e3b92e34f3eae53",
+    "changes": {
+      "docs/engineering-profiles.md": "fd4e855d1c8f9f5ec6aa156169fe093ffb63ebdb",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "a5d2c134b858d4b498cc3d76d89d2f4ee68ba123",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "c234f35285d1bf87ca271662211e6dbe627ec778",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "1efd263af2d1884a77de906a3623b8a580fe8f2c",
+      "skills/ai-dev-workflow/scripts/aidw/core/profile_activation.py": "7e40f8351c2eaa2a416592620b8738cd3a13ef1b",
+      "skills/ai-dev-workflow/scripts/aidw/store/lock.py": "e9c2e3c14892ade6470caa749f6cc683b8c418ad",
+      "tests/golden/workflow-help.txt": "7b9dd88c5878aed029b4eb447f9658465d5c0e34",
+      "tests/test_profile_activation.py": "2bf4ad5e05512aa51211afa3e6a66bb0f448bb7d"
+    }
+  },
+  "closed_at": "2026-12-04T11:27:39Z"
+}
