@@ -27,6 +27,13 @@ RULES = (
 )
 
 
+def _substantive(value: str) -> bool:
+    cleaned = value.lstrip("([<{*`_ ").strip()
+    return (len(re.findall(r"[^\W_]+", cleaned)) >= 2
+            and not re.match(r"(?i)^(?:none|tbd|todo|n[./ ]?a\.?|pending|unavailable|not applicable)\b", cleaned)
+            and not value.startswith(("[", "<", "`")))
+
+
 def problems(repo: Path, state: dict[str, Any], document: str) -> list[str]:
     level = state.get("depth", {}).get("resolved")
     if not level or level == "L0":
@@ -40,10 +47,11 @@ def problems(repo: Path, state: dict[str, Any], document: str) -> list[str]:
         matches = [value.strip() for _, key, value in doc.labels if key.casefold() == label.casefold()]
         if len(matches) == 1:
             value = matches[0]
-            if conditional and re.fullmatch(r"(?i)not applicable [—-] \S.{4,}", value):
-                continue
-            if (value and not value.startswith(("[", "<", "`"))
-                    and not re.match(r"(?i)^(?:none|tbd|todo|n/?a|pending|unavailable|not applicable)\b", value)):
+            inapplicable = re.fullmatch(r"(?i)not applicable [—-] (.+)", value)
+            if inapplicable:
+                if conditional and _substantive(inapplicable[1]):
+                    continue
+            elif _substantive(value):
                 continue
         detail = " Record applicability and a reason if inapplicable." if conditional else ""
         result.append(f"Depth {level} requires {label} in {document}.md.{detail}")
