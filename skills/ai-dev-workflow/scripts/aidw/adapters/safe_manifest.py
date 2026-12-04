@@ -19,18 +19,18 @@ def _read_bytes(fd: int, max_bytes: Optional[int], errors: str, normalize: bool 
     metadata = os.fstat(fd)
     if not stat.S_ISREG(metadata.st_mode) or (max_bytes is not None and metadata.st_size > max_bytes):
         return None
-    if max_bytes is None:
-        parts = []
-        while True:
-            part = os.read(fd, 65536)
-            if not part:
-                break
-            parts.append(part)
-        data = b"".join(parts)
-    else:
-        data = os.read(fd, max_bytes + 1)
-        if len(data) > max_bytes:
-            return None
+    parts = []
+    remaining = None if max_bytes is None else max_bytes + 1
+    while remaining is None or remaining > 0:
+        part = os.read(fd, 65536 if remaining is None else min(65536, remaining))
+        if not part:
+            break
+        parts.append(part)
+        if remaining is not None:
+            remaining -= len(part)
+    data = b"".join(parts)
+    if max_bytes is not None and len(data) > max_bytes:
+        return None
     text = data.decode("utf-8", errors=errors)
     return text.replace("\r\n", "\n").replace("\r", "\n") if normalize else text
 
