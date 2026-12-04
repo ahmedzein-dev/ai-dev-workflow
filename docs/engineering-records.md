@@ -28,3 +28,25 @@ Backups are kept in the private, Git-excluded lock area. The supported interface
 verifies backup and migrated bytes, and refuses rollback over newer edits. If a
 migration fails partway, keep the backup and reconcile the reported files. No
 production converter or automatic migration is registered.
+
+## Generic approvals and decision sets
+
+Use `workflow.py engineering-approvals review single:baseline:requirements.md`
+for one scoped baseline. For a design artifact use `single:design:<path>`, or
+`single:decision:<ADR-ID>` for an ADR. Use `set:<id>` with explicit repeatable
+`--target decision:<ADR-ID>` arguments for a decision set.
+
+Check the exact snapshots and hashes in the review. Repeat the scope and
+members with `approve`, and supply the displayed `--confirm` fingerprint and
+the user's actual `--evidence` for A0. The `--interactive` A1 option instead
+shows the captured artifacts in a terminal and requests exact confirmation.
+A1 reports an unverified operator. Verify actual approval provenance directly.
+
+Use `status` with the scope and, when comparing proposed set membership, the
+current list of `--target` values. Use `--history` for the receipt's verified
+snapshots. If any set member changes, the receipt stops supplying current
+member coverage. Separate single-target receipts keep their own status. If
+publication is uncertain, inspect status and history before retrying. Each
+scope has one authoritative receipt, with bounded preserved history. The
+engine refuses a new receipt version if keeping its history would exceed
+the storage bound.
