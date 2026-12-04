@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.3
+
+- Discover project components and use declarative technology adapters. Inspect and confirm engineering profiles, including shipped generic guidance.
+- Choose Quick, Standard or Deep on the L0–L3 scale. Confirmed profile minimums and the existing approval and verification gates still apply.
+- Record project engineering knowledge, including questions, requirements, constraints and assumptions. The interactive approval channel records an unverified operator.
+- Document the observed Claude Remote Control recovery: send the slash command alone before sending task details. Combined mobile invocation and hook registration remain unverified in the reported incident.
+- Intended for supervised use. TD-19, TD-29 and TD-30 remain open. Pattern-based secret detection, Windows directory durability and mixed-engine concurrency limitations still apply.
+
 ## 1.0.2 — 2026-12-02
 
 - First release of the modular engine and its public API (F1.0.3–F1.0.4). Existing workflows and approval gates

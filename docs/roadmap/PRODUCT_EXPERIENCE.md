@@ -210,6 +210,8 @@ appropriate follow-up. That acceptance cannot waive mandatory security, approval
 | UXR-3 | Editing project files outside the task (for example roadmap documents) while a task is active needs `pause` and `resume` | Observed: this roadmap update (2026-11-22) | Minor | Open | Candidate: declared out-of-task paths in configuration (needs a security review, S-02/S-03) |
 | UXR-4 | A behaviour-pin test was built on a defect (TD-25), so the security fix needed a test change and an owner decision | Observed: `security-td-25`, LateRefusalTest | Minor | Open | Process: pins must not depend on known-defective behaviour; noted for F9.2.x review guidelines |
 
+| UXR-5 | Claude mobile Remote Control stalled an explicit resume at AUDIT in FlutterOps task bundle-2-desktop-gui after an account change. This originally blocked adoption. | Owner reported failed submission with inline formatting, ordinary-text delivery inside a long prompt and Skill tool refusal for natural-language activation. Sending /ai-dev-workflow alone as plain text led Claude to report activation and begin resuming. Screenshot does not establish hook registration or closure. Exact cause unverified. | Major usability impact. Medium provisional technical severity. | Documentation delivered. Compatibility follow-up open, P1 with observed recovery. Engine and security defects unestablished. Release may proceed. | [Recovery and validation procedure](../compatibility.md#resume-from-claude-remote-control-on-mobile). F1.7.2 covers next-action clarity, F2.2.3 hooks, F11.1.2/F11.1.3 human commands and handoff, and F11.5.2 regression coverage. TD-19/29/30 stay separate. |
+
 ## 11. Guardrails
 
 Preserve:

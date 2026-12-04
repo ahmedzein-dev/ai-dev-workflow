@@ -43,6 +43,40 @@ Only **Tested** items are described as confirmed.
 Limits: hooks see Claude's edit tools, not shell commands that write files. Hooks live only in the Claude process
 where the skill was invoked: after resuming a session, type `/ai-dev-workflow <task>` again before continuing.
 
+### Resume from Claude Remote Control on mobile
+
+Send `/ai-dev-workflow` **alone as a plain message**. After Claude reports activation, send the
+task name and what you want to do. This restored access in the reported FlutterOps case.
+It does not establish that hooks registered or that the task closed.
+
+[Claude Code documents skill arguments](https://code.claude.com/docs/en/skills#pass-arguments-to-skills)
+and direct dispatch when the slash command starts the message. A single plain
+`/ai-dev-workflow <task>` is the documented syntax for Claude Code. The combined form has not
+been verified in the affected mobile Remote Control interface. The owner observed ordinary-text
+delivery when the command appeared inside a longer prompt, failed submission with inline formatting,
+and Skill tool refusal for a natural-language request with model invocation disabled.
+The cause of the difference is unverified. Reading `SKILL.md` by hand also does not register hooks.
+
+If mobile activation fails, inspect the task from its checkout with the installed CLI. Start with
+`status`. Use `check`, `scope` without mutation flags, or `outcome` for more detail.
+
+```sh
+python3 ~/.claude/skills/ai-dev-workflow/scripts/workflow.py status <task>
+```
+
+In `AUDIT` or `FINAL_REPORT`, read-only inspection and drafting advice can use the saved evidence
+without implementation preflight. For state-changing continuation, invoke the skill directly in the
+local Claude Code host and follow the saved stage. Resume rebinds the session. Approval, stage
+transitions and closure still require their own gates. Verify enforcement and pass current-session
+preflight before editing code.
+
+To check combined invocation on mobile, start a fresh Remote Control session in a disposable checkout
+with the skill installed. Send a plain message beginning with `/ai-dev-workflow status` and record
+whether the host shows actual skill dispatch and the expected status. Compare it with a fresh session
+using the known standalone command followed by a status request. Record client and host versions.
+A chat reply alone does not verify hooks. The earlier formatting and embedded-command results do not
+need to be repeated for this comparison.
+
 ## Codex
 
 | Item | Evidence |
