@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "generic",
+  "name": "Generic Engineering",
+  "applicability": [],
+  "topics": {
+    "purpose": {"question": "What outcome changes, and for whom?", "reason": "Focus on the observable result."},
+    "impact": {"question": "Which existing behavior must be preserved?", "reason": "Keep the change within its intended scope."},
+    "contracts": {"question": "Which interfaces, stored data, or dependencies can this change affect?", "reason": "Find compatibility risks and external dependencies."},
+    "behavior": {"question": "What should happen on the main path and when an input or dependency fails?", "reason": "Make acceptance and recovery observable."},
+    "quality": {"question": "Which reliability, privacy, or safety requirements apply here?", "reason": "Identify constraints only where they affect this change."},
+    "verification": {"question": "Which focused check demonstrates the requested outcome?", "reason": "Tie completion to evidence."}
+  },
+  "decision_triggers": ["Review a consequential change to a public interface, data retention, or recovery behavior."],
+  "minimum_depth": [],
+  "spec_suggestions": ["Record the intended outcome, what must stay compatible, and consequential unknowns."],
+  "planning_suggestions": ["Reuse the existing implementation path and identify the smallest steps that can be verified."],
+  "diagrams": [],
+  "verification": ["Exercise the changed behavior and any affected legacy behavior."],
+  "failure_cases": ["Consider invalid input, an unavailable dependency, or an interrupted write only when applicable."],
+  "guides": ["guidance.md"]
+}
