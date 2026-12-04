@@ -1000,7 +1000,7 @@ window.ROADMAP = {
        "t": "Eval fixtures: Scenario F (small bug fix stays L0/L1, no HLD or ADR) and Scenario I (unknown domain via generic profile). Scenario F also measures UX-A outcome and user effort against the F1.7.1 baseline, recording confirmed complexity regressions",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.3.4",
         "F1.7.1"

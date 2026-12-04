@@ -25,7 +25,7 @@ history in MASTER_ROADMAP §9.
 | 0 | 15 / 15 | Done |
 | 1 | 9 / 29 | In progress |
 | 2 | 4 / 20 | In progress under D-046 |
-| 3 | 7 / 13 | In progress under D-046 |
+| 3 | 8 / 13 | In progress under D-046 |
 | 4 | 3 / 13 | In progress under D-046 |
 | 5 | 0 / 14 | Planned (MVP complete) |
 | 6 | 1 / 20 | Planned (ORE v1); F6.0.2 done early for D-037 |
@@ -44,6 +44,10 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-04 — Practical depth and generic profile evaluation completed
+
+- F3.4.1 closed as **Completed** after both controlled fixtures and independent review. The evaluation source was `fa3618e40675f3a8a099828b4e80dd4ca21d70ca`. The [v1.0.3 candidate CI](https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/47392048854) passed 7/7. Publication awaits UXR-6 release safety review and separate authorization. Progress is **40 / 239** overall, **24 / 84** toward MVP and **8 / 13** in Phase 3.
 
 ### 2026-12-04 — Quick, Standard and Deep integrated
 

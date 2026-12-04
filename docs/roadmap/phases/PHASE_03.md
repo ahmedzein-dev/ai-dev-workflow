@@ -1,6 +1,6 @@
 # Phase 3 — Engineering Domain Profiles & Adaptive Depth (target v1.3.0) · MVP
 
-**Status:** In progress under D-046. F3.1.1, F3.1.2, F3.2.1, F3.3.1, F3.3.2, F3.3.3 and F3.3.4 are Completed (7 / 13).
+**Status:** In progress under D-046. F3.1.1, F3.1.2, F3.2.1, F3.3.1, F3.3.2, F3.3.3, F3.3.4 and F3.4.1 are Completed (8 / 13).
 
 ## Goal
 
