@@ -29,6 +29,9 @@ def write(store: EngineeringStore, family: str, changes: dict[str, Any], *,
     if record_id and (identity(record_id)[0] != family or not revision):
         raise WorkflowError("Editing requires the current record ID and expected revision.")
     prior = store.read(record_id) if record_id else None
+    known_source = prior["fields"].get("source") if prior else None
+    if known_source is not None and "source" in changes and changes["source"] != known_source:
+        raise WorkflowError("An established requirement source cannot be replaced by an edit.")
     merged = {**(prior["fields"] if prior else {}), **changes}
     for key, value in changes.items():
         if key == "verification_refs":

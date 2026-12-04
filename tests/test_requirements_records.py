@@ -15,6 +15,10 @@ class RequirementsRecordTest(WorkflowTestCase):
                                     revision=original["revision"])
         self.assertEqual("Owner request", record["fields"]["source"])
         self.assertEqual("unverified", record["verification_status"])
+        with self.assertRaisesRegex(WorkflowError, "source cannot be replaced"):
+            requirements.write(store, "REQ", {"source": "Different source"}, record_id=record["id"],
+                               revision=record["revision"])
+        self.assertEqual("Owner request", store.read(record["id"])["fields"]["source"])
         with self.assertRaisesRegex(WorkflowError, "revision changed"):
             requirements.write(store, "REQ", {"priority": "low"}, record_id=record["id"], revision=original["revision"])
 
