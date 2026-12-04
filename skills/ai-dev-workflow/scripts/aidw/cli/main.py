@@ -10,6 +10,7 @@ from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, c
 from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
 from aidw.cli.constraints import register as register_constraints
+from aidw.cli.generic_approvals import register as register_engineering_approvals
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
 from aidw.core.depth import EXPERIENCE_OPTIONS
 from aidw.errors import WorkflowError
@@ -183,6 +184,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_questions(sub, common)
     register_requirements(sub, common)
     register_constraints(sub, common)
+    register_engineering_approvals(sub, common)
     return parser
 
 
