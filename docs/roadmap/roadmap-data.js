@@ -4,13 +4,13 @@
  * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of v1.5 (D-030).
  */
 window.ROADMAP = {
- "updated": "2026-12-03",
+ "updated": "2026-12-04",
  "baselineCommit": "6849eca",
  "current": {
   "phase": 1,
   "next": {
-   "en": "The engineering record store, declarative gate table and threat model are Completed. Next under D-046: review the approval channel plan and advance eligible profile work. TD-19 remains open.",
-   "ar": "اكتمل مخزن السجلات الهندسية وجدول البوابات ونموذج التهديدات. التالي وفق D-046 هو مراجعة خطة قناة الموافقة ومتابعة ملفات التعريف الهندسية عند استيفاء تبعياتها. تظل TD-19 مفتوحة."
+   "en": "The engineering record store, declarative gate table and threat model are Completed. Approval Channel and Identity is Completed. Next under D-046: Engineering Profiles and Adaptive Depth. TD-19 remains open.",
+   "ar": "اكتمل مخزن السجلات الهندسية وجدول البوابات ونموذج التهديدات. اكتملت قناة الموافقة والهوية. التالي وفق D-046 هو ملفات التعريف الهندسية والعمق التكيّفي. تظل TD-19 مفتوحة."
   }
  },
  "phases": [
@@ -657,7 +657,7 @@ window.ROADMAP = {
        "t": "Approval channel and identity fields; A1 user CLI approval with version, hash and diff against the previous snapshot",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "E1.0"
        ],

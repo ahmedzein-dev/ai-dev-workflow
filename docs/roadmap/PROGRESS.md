@@ -12,8 +12,8 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Security status | TD-25 closed — Completed with Limitations; v1.0.1 published and verified, user-level installation verified, fix integrated into `main`. F-9 remains Deferred; TD-29 and TD-30 remain open |
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
-| Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model (all Completed) |
-| Blockers | F2.3.1 awaits exact plan approval. TD-19 remains open |
+| Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
+| Blockers | TD-19 remains open |
 
 ## Phase progress
 
@@ -24,7 +24,7 @@ history in MASTER_ROADMAP §9.
 |---|---|---|
 | 0 | 15 / 15 | Done |
 | 1 | 9 / 29 | In progress |
-| 2 | 3 / 20 | In progress under D-046 |
+| 2 | 4 / 20 | In progress under D-046 |
 | 3 | 0 / 13 | Planned (MVP) |
 | 4 | 0 / 13 | Planned (MVP) |
 | 5 | 0 / 14 | Planned (MVP complete) |
@@ -44,6 +44,11 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-04 — F2.3.1 integrated and closed
+
+- Fast-forwarded to `bd72b6a15e9d8fe830564a9d7d3282d2972b91ac`. [Exact-source CI](https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/47171428987) passed 7/7 and the independent security recheck returned GO.
+- F2.3.1 closed as **Completed**. Progress is **29 / 239** overall, **13 / 84** for the MVP and **4 / 20** in Phase 2. A1 records the local interactive channel and an unverified operator. TD-19 remains open.
 
 ### 2026-12-03 — Engineering Intelligence foundations integrated
 
