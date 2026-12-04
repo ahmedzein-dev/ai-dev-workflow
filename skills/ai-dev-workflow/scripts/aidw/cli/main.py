@@ -6,7 +6,7 @@ import sys
 from typing import Optional, Sequence
 from aidw import __version__
 from aidw.agents.claude_hooks import cmd_hook
-from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
+from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
 from aidw.errors import WorkflowError
 
@@ -50,6 +50,16 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("status", parents=[common], help="List tasks, or show one task with its next step.")
     p.add_argument("task", nargs="?")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("depth", parents=[common], help="Review or resolve the task's engineering depth.")
+    p.add_argument("task")
+    action = p.add_mutually_exclusive_group()
+    action.add_argument("--observe", action="append", metavar="SIGNAL=EVIDENCE",
+                        help="Record observed impact and risk (repeatable; replaces the previous observations).")
+    action.add_argument("--resolve", choices=("L0", "L1", "L2", "L3"), help="Record an explicit depth decision.")
+    p.add_argument("--expect-revision", help="Depth revision shown by the previous review.")
+    p.add_argument("--reason", help="Reason for the explicit resolution.")
+    p.set_defaults(func=cmd_depth)
 
     p = sub.add_parser("migrate", parents=[common], help="Preview, apply or roll back a registered task-state migration.")
     p.add_argument("task")

@@ -27,6 +27,7 @@ from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import analyzer_key, builtin_check, execute, last_line, parse_analyzer, regenerate_check_block
+from aidw.core import depth as task_depth
 from aidw.core.gates import approval_status, check_freshness, plan_steps, transition
 from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
@@ -87,6 +88,8 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
                                "approved_version": record["version"] if record else None,
                                "current_sha256": short(sha256_file(current)) if current.exists() else None}
     summary["approvals"] = approvals
+    if "depth" in state or state["stage"] == "SPEC_APPROVAL":
+        summary["depth"] = task_depth.status(state)
     steps = plan_steps(repo, state)
     summary["progress"] = {s: state["progress"].get(s, {}).get("status", "todo") for s in steps}
     warnings: List[str] = []
@@ -864,6 +867,47 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
             "stage": state["stage"], "message": message}
 
 
+def depth_status(*, repo: PathLike, task: str) -> Dict[str, Any]:
+    """Return the current depth recommendation and revision without writing records."""
+    _, _, state = _task(repo, task)
+    return task_depth.status(state)
+
+
+@_locked_task_change()
+def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
+                 observations: Optional[Sequence[Tuple[str, str]]] = None,
+                 level: Optional[str] = None, reason: Optional[str] = None) -> Dict[str, Any]:
+    """Replace recorded observations or explicitly resolve a depth under the task lock."""
+    root, _, state = _task(repo, task)
+    current = task_depth.status(state)
+    if state["status"] != "active":
+        raise WorkflowError("Depth updates require an active task.")
+    if current["revision"] != expected:
+        raise WorkflowError(f"Depth review is stale. Current resolution: {current['resolved'] or 'unresolved'}. "
+                            "Review the current recommendation and revision.")
+    if (observations is None) == (level is None):
+        raise WorkflowError("Supply observations or one explicit depth resolution.")
+    metadata = state.setdefault("depth", {"observations": []})
+    if observations is not None:
+        if reason is not None or len(observations) > task_depth.MAX_OBSERVATIONS:
+            raise WorkflowError("Supply at most 16 observations without a resolution reason.")
+        rows = []
+        for signal, evidence in observations:
+            if signal not in task_depth.SIGNALS:
+                raise WorkflowError("Unknown impact or risk signal.")
+            rows.append({"signal": signal, "evidence": task_depth.checked_text(evidence, "Observation evidence")})
+        metadata["observations"] = rows
+        add_history(state, "depth-observations", agent, count=len(rows))
+    else:
+        if level not in task_depth.LEVELS:
+            raise WorkflowError("Resolve depth to L0, L1, L2 or L3.")
+        rationale = task_depth.checked_text(reason, "Resolution reason")
+        metadata.update(resolved=level, reason=rationale)
+        add_history(state, "depth-resolution", agent, previous=current["resolved"], level=level, reason=rationale)
+    save_state(root, state)
+    return task_depth.status(state)
+
+
 @_locked_task_change()
 def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional[str] = None) -> Dict[str, Any]:
     """Move the task to another stage (the gates decide). Returns `task`, `stage`, `next`, `read`."""
@@ -873,8 +917,11 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
         assert_no_secrets(reason, "the reason")
     transition(root, state, cfg, stage.upper(), reason, agent)
     save_state(root, state)
-    return {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
-            "read": REFERENCE[state["stage"]]}
+    result: Dict[str, Any] = {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
+              "read": REFERENCE[state["stage"]]}
+    if state["stage"] == "SPEC_APPROVAL":
+        result["depth"] = task_depth.status(state)
+    return result
 
 
 @_locked_task_change(active=True)

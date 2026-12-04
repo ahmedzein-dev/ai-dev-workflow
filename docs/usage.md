@@ -170,3 +170,20 @@ remain outside the API identity-validation boundary (TD-30).
 At the specification or plan approval gate, run `workflow.py approve TASK spec --interactive` (or use `plan`). Review the version, SHA-256 fingerprint, and either the full first document or changes from the prior snapshot. Enter the displayed confirmation to approve those bytes. A cancelled or stale review requires a fresh decision. Reviews accept regular UTF-8 documents up to 64 KiB and 1,000 lines.
 
 An A1 record reports an interactive CLI and an unverified operator. Local agents can operate a terminal. Verify the source of the owner's decision at the normal review gate (TD-19). Approvals submitted through the existing evidence option and historical approvals without channel metadata are A0.
+
+### Review engineering depth
+
+Run `workflow.py depth TASK` to see the recommended L0–L3 level, evidence,
+uncertainty, recorded resolution and review revision. Record observations
+from discovery with `--observe SIGNAL=EVIDENCE`, repeated for each signal,
+and `--expect-revision REVISION`. Use `localized`, `bounded`, `contract`,
+`data`, `components`, `critical`, `irreversible`, or `unknown`. Cite the
+observed impact in each entry. The observation list replaces the previous
+list. Unknown impact produces a provisional recommendation and a request for
+evidence.
+
+After reviewing the proposed level, record an explicit decision with
+`workflow.py depth TASK --resolve L2 --reason "Reviewed contract impact" --expect-revision REVISION`.
+If the task changed, review the latest state and revision. These operations
+record engineering depth. Document approvals and required checks still run
+through the existing gates.
