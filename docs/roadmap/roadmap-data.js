@@ -901,7 +901,7 @@ window.ROADMAP = {
        "t": "generic profile (fallback for any domain): business, technical, functional and non-functional topics",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.1.1"
        ],
@@ -960,7 +960,7 @@ window.ROADMAP = {
        "t": "Depth policy: required artifacts per depth and mode, enforced by the gate table",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.3.1"
        ],
@@ -1022,7 +1022,7 @@ window.ROADMAP = {
   {
    "id": 4,
    "target": "v1.4",
-   "status": "planned",
+   "status": "in-progress",
    "effort": "5–6 wk",
    "deps": [
     2,
@@ -1047,7 +1047,7 @@ window.ROADMAP = {
        "t": "questions.jsonl + commands ask, answer, derive, assume, defer + generated questions.md view",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.1"
        ],
@@ -1126,7 +1126,7 @@ window.ROADMAP = {
        "t": "Requirement records (REQ, functional / non-functional, priority, source, verification refs)",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.1"
        ],
@@ -1148,7 +1148,7 @@ window.ROADMAP = {
        "t": "Constraints (CON) and assumptions (ASM) with confidence, validation plan and review trigger",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.1"
        ],

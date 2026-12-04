@@ -25,8 +25,8 @@ history in MASTER_ROADMAP §9.
 | 0 | 15 / 15 | Done |
 | 1 | 9 / 29 | In progress |
 | 2 | 4 / 20 | In progress under D-046 |
-| 3 | 2 / 13 | In progress under D-046 |
-| 4 | 0 / 13 | Planned (MVP) |
+| 3 | 4 / 13 | In progress under D-046 |
+| 4 | 3 / 13 | In progress under D-046 |
 | 5 | 0 / 14 | Planned (MVP complete) |
 | 6 | 1 / 20 | Planned (ORE v1); F6.0.2 done early for D-037 |
 | 7 | 0 / 15 | Planned |
@@ -44,6 +44,10 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-04 — Practical Engineering Intelligence foundations
+
+- Fast-forwarded to `b0324fc6f81e441be141e1f75999be3a2042cbb8` with [combined CI](https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/47288347054) 7/7 and independent GO. F3.2.1, F3.3.2, F4.1.1, F4.3.1 and F4.3.3 closed as **Completed**. Progress is **36 / 239** overall, **20 / 84** for the MVP, **4 / 13** in Phase 3 and **3 / 13** in Phase 4.
 
 ### 2026-12-04 — Profile registry and adaptive depth integrated
 

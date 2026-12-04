@@ -1,6 +1,6 @@
 # Phase 4 — Business Discovery, Requirements & Adaptive Questioning (target v1.4.0) · MVP
 
-**Status:** Planned (new, strategic integration 2026-11-22).
+**Status:** In progress under D-046. F4.1.1, F4.3.1 and F4.3.3 are Completed (3 / 13).
 
 ## Goal
 
