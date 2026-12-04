@@ -1,10 +1,10 @@
 === workflow.py --help ===
-usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,questions,requirements,constraints} ...
+usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,requirements,constraints} ...
 
 AIDevWorkflow engine for the ai-dev-workflow skill.
 
 positional arguments:
-  {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,questions,requirements,constraints}
+  {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,requirements,constraints}
     init                Set up AIDevWorkflow in a project (after asking the user).
     new                 Create a task (only after an explicit invocation).
     status              List tasks, or show one task with its next step.
@@ -27,6 +27,7 @@ positional arguments:
     outcome             Highest final status the evidence allows, and why.
     close               Close the task with the status written in report.md.
     hook                Agent hook entry points (used by the skill's Claude Code hooks).
+    profiles            Review and explicitly confirm project profiles.
     questions           Record and review engineering questions.
     requirements        Manage existing engineering records.
     constraints         Manage existing engineering records.
@@ -362,6 +363,17 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+
+=== workflow.py profiles --help ===
+usage: workflow.py profiles [-h] [--repo REPO] [--agent AGENT] [--json] [--profile PROFILE] [--confirm CONFIRM]
+
+options:
+  -h, --help         show this help message and exit
+  --repo REPO        Path inside the project's git repository (default: current directory).
+  --agent AGENT      Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+  --json             Machine-readable output where supported.
+  --profile PROFILE  Profile ID in the exact selection (repeatable).
+  --confirm CONFIRM  Confirmation fingerprint printed by the review.
 
 === workflow.py questions --help ===
 usage: workflow.py questions [-h] [--repo REPO] [--agent AGENT] [--json] {list,rebuild,ask,answer,derive,assume,defer} ...

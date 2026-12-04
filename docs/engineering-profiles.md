@@ -18,3 +18,13 @@ Project files can change between inspections. A digest describes the files
 returned by that inspection.
 
 The caller supplies a trusted, stable repository root and ancestor directories.
+
+## Confirm a project profile selection
+
+Run `workflow.py profiles` after setup to review suggested profiles, matching
+components and the exact selection. Review a different set by supplying
+`--profile ID` for each requested member. Confirm with the same explicit list
+of IDs and the displayed `--confirm` fingerprint. If configuration, discovery
+inputs or selected profile contents change, repeat the review. Inspection never
+activates a profile. If a confirmed profile becomes invalid or changes digest,
+the resolver requires fresh review without substituting another profile.

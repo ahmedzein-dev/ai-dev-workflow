@@ -6,7 +6,7 @@ import sys
 from typing import Optional, Sequence
 from aidw import __version__
 from aidw.agents.claude_hooks import cmd_hook
-from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
+from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
 from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
 from aidw.cli.constraints import register as register_constraints
@@ -170,6 +170,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("hook", help="Agent hook entry points (used by the skill's Claude Code hooks).")
     p.add_argument("name", choices=("claude-pre-edit", "claude-prompt"))
     p.set_defaults(func=cmd_hook)
+    p = sub.add_parser("profiles", parents=[common], help="Review and explicitly confirm project profiles.")
+    p.add_argument("--profile", action="append", default=[], help="Profile ID in the exact selection (repeatable).")
+    p.add_argument("--confirm", help="Confirmation fingerprint printed by the review.")
+    p.set_defaults(func=cmd_profiles)
+
     register_questions(sub, common)
     register_requirements(sub, common)
     register_constraints(sub, common)

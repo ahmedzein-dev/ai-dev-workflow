@@ -30,6 +30,7 @@ from aidw.core.checks import analyzer_key, builtin_check, execute, last_line, pa
 from aidw.core import depth as task_depth
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.gates import approval_status, check_freshness, plan_steps, transition
+from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
 from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
 from aidw.core.spec import judgment_flags, spec_rules_and_template, verification_items
@@ -372,6 +373,26 @@ def discover_setup(*, repo: PathLike) -> Dict[str, Any]:
     return discover_project(_root(repo))
 
 
+def _locked_project_config(func: Any) -> Any:
+    @wraps(func)
+    def locked(**kwargs: Any) -> Any:
+        _check_agent(kwargs["agent"])
+        with project_config_lock(_root(kwargs["repo"])):
+            return func(**kwargs)
+    return locked
+
+
+def inspect_profile_selection(*, repo: PathLike, ids: Sequence[str] = ()) -> Dict[str, Any]:
+    return profile_proposal(_root(repo), ids)
+
+
+def confirm_profile_selection(*, repo: PathLike, ids: Sequence[str], confirmation: str,
+                              agent: str) -> Dict[str, Any]:
+    _check_agent(agent)
+    return confirm_selection(_root(repo), ids, confirmation)
+
+
+@_locked_project_config
 def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[str], agent: str,
                  rules: Optional[str] = None, no_rules: bool = False, standards: Optional[str] = None,
                  config: Optional[str] = None, project: Optional[str] = None, project_notes: Optional[str] = None,
@@ -438,6 +459,7 @@ def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[st
             "checks": [c["id"] for c in checks], "exclude": str(exclude)}
 
 
+@_locked_project_config
 def update_setup(*, repo: PathLike, agent: str, commit: Optional[str] = None, standards: Optional[str] = None,
                  template: Optional[str] = None, rules: Optional[str] = None, no_rules: bool = False,
                  without_check: Sequence[str] = (), add_check: Sequence[str] = ()) -> Dict[str, Any]:

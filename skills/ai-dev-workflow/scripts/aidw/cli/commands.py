@@ -319,6 +319,16 @@ def cmd_approve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_profiles(args: argparse.Namespace) -> int:
+    if args.confirm is None:
+        result = api.inspect_profile_selection(repo=repo_arg(args), ids=args.profile)
+    else:
+        result = api.confirm_profile_selection(repo=repo_arg(args), ids=args.profile,
+                                               confirmation=args.confirm, agent=agent_name(args))
+    print(json.dumps(result, indent=2, ensure_ascii=True))
+    return 0
+
+
 def cmd_depth(args: argparse.Namespace) -> int:
     repo = repo_arg(args)
     if args.observe is not None or args.resolve is not None:
