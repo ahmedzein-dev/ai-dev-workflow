@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from aidw.constants import FEATURE_MODE, SLUG_RE, STAGES
-from aidw.core.depth import valid_metadata
+from aidw.records.depth import valid_metadata
 from aidw.errors import WorkflowError
 from aidw.infra.secrets import assert_no_secrets
 from aidw.infra.text import clean_session, cleanup_orphan_temps, load_json, now_iso, save_json

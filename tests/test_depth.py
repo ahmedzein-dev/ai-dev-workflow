@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from helpers import FILLED_SPEC, WorkflowTestCase
 from aidw import api
-from aidw.core import depth
+from aidw.records import depth
 from aidw.errors import WorkflowError
 
 

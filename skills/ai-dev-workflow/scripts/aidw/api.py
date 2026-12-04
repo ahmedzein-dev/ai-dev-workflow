@@ -38,6 +38,7 @@ from aidw.errors import ReviewChanged, WorkflowError
 from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
+from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, checked_text
 from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
@@ -889,19 +890,19 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
         raise WorkflowError("Supply observations or one explicit depth resolution.")
     metadata = state.setdefault("depth", {"observations": []})
     if observations is not None:
-        if reason is not None or len(observations) > task_depth.MAX_OBSERVATIONS:
+        if reason is not None or len(observations) > MAX_OBSERVATIONS:
             raise WorkflowError("Supply at most 16 observations without a resolution reason.")
         rows = []
         for signal, evidence in observations:
-            if signal not in task_depth.SIGNALS:
+            if signal not in SIGNALS:
                 raise WorkflowError("Unknown impact or risk signal.")
-            rows.append({"signal": signal, "evidence": task_depth.checked_text(evidence, "Observation evidence")})
+            rows.append({"signal": signal, "evidence": checked_text(evidence, "Observation evidence")})
         metadata["observations"] = rows
         add_history(state, "depth-observations", agent, count=len(rows))
     else:
-        if level not in task_depth.LEVELS:
+        if level not in LEVELS:
             raise WorkflowError("Resolve depth to L0, L1, L2 or L3.")
-        rationale = task_depth.checked_text(reason, "Resolution reason")
+        rationale = checked_text(reason, "Resolution reason")
         metadata.update(resolved=level, reason=rationale)
         add_history(state, "depth-resolution", agent, previous=current["resolved"], level=level, reason=rationale)
     save_state(root, state)
