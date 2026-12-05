@@ -4,7 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, cast
 from aidw.constants import DEP_GATES, OUTCOME_RANK
-from aidw.core.gates import approval_status, check_freshness, expected_items, plan_steps
+from aidw.core import evidence as ev
+from aidw.core.gates import approval_status, audit_is_current, check_freshness, current_steps, expected_items, plan_steps, report_context
 from aidw.infra.gitutil import code_fingerprint
 from aidw.records.parsers import blocking_deps, parse_audit, parse_matrix
 from aidw.store.config import task_dir
@@ -27,7 +28,10 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
     blockers = blocking_deps(repo, state, DEP_GATES)
     for dep in blockers:
         cap(2, f"Blocked by {dep['id']}: {dep['summary']} (owner: {dep['owner'] or 'unassigned'}).")
-    undone = [s for s in plan_steps(repo, state) if state["progress"].get(s, {}).get("status") != "done"]
+    if ev.baseline_uncertain(state) and state["status"] != "closed":
+        cap(2, "The original implementation baseline cannot be established from the legacy task records.")
+    progress = current_steps(repo, state)
+    undone = [s for s in plan_steps(repo, state) if progress.get(s, {}).get("status") != "done"]
     if undone:
         cap(2, f"Plan steps not done: {', '.join(undone)}.")
     if state["approvals"].get("spec"):
@@ -56,9 +60,14 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
         elif res["status"] == "blocked":
             cap(1, f"Check '{check['id']}' could not run: {res.get('reason') or res.get('summary', '')}")
     audit = parse_audit(repo, slug) if (task_dir(repo, slug) / "audit.md").exists() else None
-    if not audit or audit["problems"]:
+    if not audit or audit["problems"] or not audit_is_current(repo, state, cfg):
         cap(2, "The audit is not complete.")
+    if (state["status"] != "closed" and state["stage"] == "FINAL_REPORT" and audit and
+            state.get("report_context") != report_context(repo, state, cfg)):
+        cap(2, "Final report evidence changed. Re-enter FINAL_REPORT through the existing workflow.")
     if audit:
+        for message in ev.finding_problems(state, audit["findings"]):
+            cap(2, message)
         for finding in audit["findings"]:
             sev, disp = finding["severity"], finding["disposition"]
             if sev == "Critical" and disp in ("Open", "Accepted", "Deferred"):

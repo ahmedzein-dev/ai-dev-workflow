@@ -28,10 +28,12 @@ from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS,
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import analyzer_key, builtin_check, execute, last_line, parse_analyzer, regenerate_check_block
 from aidw.core import depth as task_depth
+from aidw.core import evidence as ev
 from aidw.core import minimum_depth
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
-from aidw.core.gates import approval_status, check_freshness, plan_steps, transition
+from aidw.core.gates import (approval_status, audit_context, audit_is_current, check_freshness, current_steps,
+                             matrix_context, plan_steps, report_context, transition)
 from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
 from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
@@ -96,8 +98,13 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
     if "depth" in state or state["stage"] == "SPEC_APPROVAL":
         summary["depth"] = _depth_report(repo, state)
     steps = plan_steps(repo, state)
-    summary["progress"] = {s: state["progress"].get(s, {}).get("status", "todo") for s in steps}
+    progress = current_steps(repo, state)
+    summary["progress"] = {s: progress.get(s, {}).get("status", "todo") for s in steps}
     warnings: List[str] = []
+    if state["baseline"].get("implementation"):
+        problem = ev.pair_problem(repo, state)
+        if problem:
+            warnings.append(problem)
     stage_i = STAGES.index(state["stage"])
     if stage_i < STAGES.index("IMPLEMENTATION") and state["baseline"].get("start"):
         pre = change_set(repo, state["baseline"]["start"], state.get("excluded", []))["task"]
@@ -105,6 +112,8 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
             warnings.append("Files changed since the task started, before any implementation was approved: " +
                             ", ".join(sorted(pre)[:10]) + (" …" if len(pre) > 10 else "") +
                             ". If you made them, revert them; otherwise ask the user and exclude them with `scope --exclude`.")
+    if state["status"] != "closed" and stage_i >= STAGES.index("AUDIT") and not audit_is_current(repo, state, cfg):
+        warnings.append("Audit evidence changed since review started. Return to TESTING, then re-enter AUDIT.")
     if stage_i >= STAGES.index("TESTING"):
         fingerprint = code_fingerprint(repo)
         for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
@@ -865,6 +874,9 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
                      agent: str, operator: str, channel: str) -> Dict[str, Any]:
     tdir = task_dir(root, state["id"])
     digest = sha256_text(content)
+    if ev.baseline_uncertain(state):
+        state["baseline_scope_uncertain"] = True
+    ev.new_revision(root, state, doc_name, digest)
     version = _snapshot_version(tdir, state, doc_name)
     snapshot_rel = f"approved/{doc_name}.v{version}.md"
     write_text(tdir / snapshot_rel, content)
@@ -875,6 +887,7 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
         record["spec_sha256"] = state["approvals"]["spec"]["sha256"]
         record["spec_version"] = state["approvals"]["spec"]["version"]
     state["approvals"][doc_name] = record
+    ev.bind_approval(state, doc_name, digest)
     add_history(state, "approved", agent, document=doc_name, version=version, sha256=short(digest), channel=channel)
     if doc_name == "spec":
         add_history(state, "stage", agent, **{"from": "SPEC_APPROVAL", "to": "PLANNING", "reason": "spec approved"})
@@ -888,8 +901,12 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
         else:
             add_history(state, "stage", agent, **{"from": "PLAN_APPROVAL", "to": "IMPLEMENTATION", "reason": "plan approved"})
             state["stage"] = "IMPLEMENTATION"
-            state["baseline"]["implementation"] = git_baseline(root)
-            add_checkpoint(state, "implementation-start", agent, code_fingerprint(root), {}, True)
+            base = state["baseline"].get("implementation")
+            if base is None:
+                base = git_baseline(root)
+                state["baseline"]["implementation"] = base
+            changes = change_set(root, base, state.get("excluded", []))["task"]
+            add_checkpoint(state, "implementation-start", agent, code_fingerprint(root), changes, True)
             message = (f"Plan v{version} ({short(digest)}) approved; frozen as {snapshot_rel}. Stage: IMPLEMENTATION. "
                        "Run `preflight` before editing code.")
     save_state(root, state)
@@ -977,7 +994,21 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
     root, cfg, state = _task(repo, task)
     if reason:
         assert_no_secrets(reason, "the reason")
+    previous = state["stage"]
     transition(root, state, cfg, stage.upper(), reason, agent)
+    bound = bool(state.get("evidence_revision"))
+    if bound and state["stage"] == "TESTING":
+        context = matrix_context(root, state, cfg)
+        if state.get("matrix_context") and state["matrix_context"] != context:
+            ev.refresh_review(root, state, reset_matrix=True)
+        state["matrix_context"] = context
+    if bound and state["stage"] == "AUDIT" and previous != "FINAL_REPORT":
+        context = audit_context(root, state, cfg)
+        if state.get("audit_context") and state["audit_context"] != context:
+            ev.refresh_review(root, state)
+        state["audit_context"] = context
+    if state["stage"] == "FINAL_REPORT":
+        state["report_context"] = report_context(root, state, cfg)
     save_state(root, state)
     result: Dict[str, Any] = {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
               "read": REFERENCE[state["stage"]]}
@@ -1060,7 +1091,8 @@ def preflight(*, repo: PathLike, task: str, agent: str, session: Optional[str] =
             activate(root, state, agent, session)
             active = read_active(root) or {}
         active.update({"agent": agent, "session": session or active.get("session"),
-                       "preflight_session": session, "preflight_at": now_iso()})
+                       "preflight_session": session, "preflight_at": now_iso(),
+                       "preflight_generation": ev.generation(state)})
         save_active(root, active)
     add_history(state, "preflight", agent, valid=valid)
     save_state(root, state)
@@ -1100,7 +1132,7 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
     if note:
         assert_no_secrets(note, "the step note")
     state["progress"][step] = {"status": status, "files": attributed, "note": (note or "").strip(),
-                               "agent": agent, "at": now_iso()}
+                               "agent": agent, "at": now_iso(), "generation": ev.generation(state)}
     add_checkpoint(state, "step", agent, code_fingerprint(root), changes, True, step=step)
     add_history(state, "step", agent, step=step, status=status)
     save_state(root, state)
@@ -1123,8 +1155,11 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         cfg = load_config(root)
         state = load_state(root, task)
         original_digest = hashlib.sha256(state_path(root, task).read_bytes()).hexdigest()
+        if state.get("evidence_pending"):
+            raise WorkflowError(ev.PENDING)
     checks = {c["id"]: c for c in cfg.get("checks", [])}
     chosen = checks.get(check)
+    configured = chosen is not None
     if chosen is None:
         if not extra:
             raise WorkflowError(f"Unknown check '{check}'. Configured: {', '.join(checks) or 'none'}. "
@@ -1137,6 +1172,12 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             raise WorkflowError(f"Check '{chosen['id']}' does not take extra arguments.")
     entry: Dict[str, Any] = {"id": chosen["id"], "name": chosen.get("name", chosen["id"]), "kind": "result",
                              "agent": agent, "at": now_iso(), "counts": None, "reason": None}
+    before = code_fingerprint(root)
+    lenient = bool(blocked or not_applicable)
+    definition = ev.check_input_identity(root, cfg, chosen, lenient=lenient)
+    execution = ev.invocation_identity(state, chosen, definition, extra_args)
+    entry.update(generation=ev.generation(state), definition=definition, invocation=execution,
+                 supplemental=bool(extra_args) or not configured)
     output_tail: List[str] = []
     try:
         if not_applicable:
@@ -1152,6 +1193,10 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             if baseline and chosen.get("parser") != "dart-analyzer":
                 raise WorkflowError("--baseline is only for analyzer checks (parser dart-analyzer).")
             if baseline:
+                if ev.baseline_uncertain(state) or state["baseline"].get("analyzer", {}).get(chosen["id"]) is not None:
+                    raise WorkflowError("The original analyzer baseline cannot be replaced.")
+                if extra_args:
+                    raise WorkflowError("An analyzer baseline requires the full configured invocation.")
                 base = state["baseline"].get("implementation")
                 if not base:
                     raise WorkflowError("Capture the baseline after the plan is approved (IMPLEMENTATION), before editing code.")
@@ -1168,13 +1213,20 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 if chosen.get("parser") == "dart-analyzer":
                     issues, counts = parse_analyzer(output)
                     entry["counts"] = counts
+                    recognized = bool(issues) or "no issues found" in output.lower()
                     if baseline:
+                        if not recognized and code != 0:
+                            raise WorkflowError(f"The analyzer exited {code} without analyzer output; no baseline was "
+                                                "recorded. Fix the command or environment, then capture it again.")
                         state["baseline"].setdefault("analyzer", {})[chosen["id"]] = sorted({analyzer_key(i) for i in issues})
                         entry.update(kind="baseline", status="baseline",
                                      summary=f"{counts['error']} errors, {counts['warning']} warnings, {counts['info']} infos")
                     else:
-                        recognized = bool(issues) or "no issues found" in output.lower()
                         baseline_keys = state["baseline"].get("analyzer", {}).get(chosen["id"])
+                        captures = [e for e in state["history"] if e.get("event") == "check" and
+                                    e.get("check") == chosen["id"] and e.get("status") == "baseline"]
+                        if len(captures) > 1:  # an older engine allowed replacing it; the original is unknown
+                            baseline_keys = None
                         has_baseline = baseline_keys is not None
                         baseline_set = set(baseline_keys or [])
                         fail_on = chosen.get("fail_on", ["error", "warning"])
@@ -1204,7 +1256,14 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                     "Task state changed while the check ran; its output was shown but no result was recorded. "
                     "Inspect the current task and rerun the check if still needed."
                 )
-            entry["fingerprint"] = code_fingerprint(root)
+            current_cfg = load_config(root)
+            current_check = next((c for c in current_cfg.get("checks", []) if c["id"] == check),
+                                 None if configured else chosen)
+            if not entry["supplemental"] and (current_check is None or code_fingerprint(root) != before or
+                    ev.check_input_identity(root, current_cfg, current_check, lenient=lenient) != definition):
+                raise WorkflowError("Verification inputs changed while the check ran; no current result was recorded. "
+                                    "If the check writes files, commit or ignore its output, then run it again.")
+            entry["fingerprint"] = before
             state["checks"].append(entry)
             del state["checks"][:-200]
             add_history(state, "check", agent, check=chosen["id"], status=entry["status"])
@@ -1239,7 +1298,10 @@ def scope(*, repo: PathLike, task: str, agent: str, exclude: Sequence[str] = (),
         save_state(root, state)
     base = state["baseline"].get("implementation") or state["baseline"].get("start") or {}
     cs = change_set(root, base, state.get("excluded", []))
-    attributed = {f for p in state["progress"].values() for f in p.get("files", [])}
+    attributed = set(state.get("attributed_history", ())) | {
+        f for p in state["progress"].values() for f in p.get("files", [])}
+    if ev.baseline_uncertain(state):
+        cs["notes"].append("The original implementation baseline cannot be established from this legacy task.")
     return {
         "baseline": "implementation" if state["baseline"].get("implementation") else "task start",
         "task_changes": sorted(cs["task"]), "unattributed": sorted(p for p in cs["task"] if p not in attributed),
@@ -1311,6 +1373,14 @@ def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
         raise WorkflowError("The task is already closed.")
     if state["stage"] != "FINAL_REPORT":
         raise WorkflowError(f"Close the task from FINAL_REPORT (current stage {state['stage']}).")
+    if state.get("evidence_pending"):
+        raise WorkflowError(ev.PENDING)
+    if state.get("evidence_revision"):
+        problem = ev.record_problem(root, state)
+        if problem:
+            raise WorkflowError(problem)
+    if state.get("report_context") != report_context(root, state, cfg):
+        raise WorkflowError("Final report evidence changed. Re-enter FINAL_REPORT through the existing workflow.")
     report = parse_report(root, state["id"])
     if report["problems"]:
         raise WorkflowError("report.md is not complete:\n" + bullet_list(report["problems"]))

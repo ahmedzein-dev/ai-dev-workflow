@@ -243,6 +243,8 @@ def regenerate_check_block(repo: Path, state: Dict[str, Any]) -> None:
     lines = ["| Check | Status | Summary | Code fingerprint | When | Agent |", "|---|---|---|---|---|---|"]
     for check_id, entry in sorted(latest.items()):
         summary = (entry.get("summary") or entry.get("reason") or "").replace("|", "\\|")
+        if entry.get("supplemental") and entry.get("definition"):
+            summary = "Supplemental result. " + summary
         lines.append(f"| {check_id} | {entry['status']} | {summary} | `{short(entry.get('fingerprint'), 10)}` | "
                      f"{entry['at']} | {entry['agent']} |")
     baselines = [e for e in state.get("checks", []) if e.get("kind") == "baseline"]

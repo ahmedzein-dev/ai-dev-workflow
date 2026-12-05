@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from aidw.api import session_problem, status_line
 from aidw.constants import CODE_STAGES, NEXT, RECORDS, REFERENCE, STAGES
+from aidw.core.evidence import generation
 from aidw.core import minimum_depth
 from aidw.core.gates import approval_status
 from aidw.errors import WorkflowError
@@ -81,7 +82,7 @@ def gate_decision(repo: Path, active: Dict[str, Any], target: Path, session: Opt
     stage_i = STAGES.index(state["stage"])
     prefix = f"{RECORDS}/tasks/{slug}/"
     if is_records_path(rel):
-        if re.match(rf"^{re.escape(RECORDS)}/tasks/[^/]+/approved/", rel):
+        if re.match(rf"^{re.escape(RECORDS)}/tasks/[^/]+/(?:approved|evidence-history)/", rel):
             return "Approved snapshots are immutable. To change the spec or plan, move the task back a stage and edit spec.md or plan.md."
         if rel.endswith("/state.json") or rel == f"{RECORDS}/ACTIVE":
             return "state.json and ACTIVE are written by workflow.py only; use its commands instead of editing them."
@@ -106,7 +107,9 @@ def gate_decision(repo: Path, active: Dict[str, Any], target: Path, session: Opt
         return " ".join(failures) + unrelated
     for dep in blocking_deps(repo, state, ("spec", "plan", "implementation")):
         return f"AIDevWorkflow task '{slug}' is blocked by {dep['id']} ({dep['summary']})." + unrelated
-    if active.get("preflight_session") != session or not active.get("preflight_at"):
+    if (active.get("preflight_session") != session or not active.get("preflight_at") or
+            state.get("evidence_revision", {}).get("archive") and
+            active.get("preflight_generation") != generation(state)):
         return f"Run `workflow.py preflight {slug} --agent claude-code --session <this session>` before editing code in this session." + unrelated
     return None
 

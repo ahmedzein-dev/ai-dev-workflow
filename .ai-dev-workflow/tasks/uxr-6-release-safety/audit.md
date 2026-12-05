@@ -1,0 +1,44 @@
+# Audit: UXR-6 release safety
+
+**Review independence:** subagent
+**Reviewer:** Claude Code general-purpose subagent (three rounds: NO-GO, NO-GO, GO); an earlier Codex subagent audit preceded it
+**Reviewed scope:** task changes from `scope`, approved spec v1 and plan v1, recorded checks
+
+## Dimensions
+
+- **A. Specification compliance:** Spec behaviors covered; see findings.
+- **B. Architecture compliance:** New core/evidence.py uses existing locking, writers and safe reads.
+- **C. Code quality:** No open defect beyond the listed Minor items.
+- **D. Security and privacy:** Inputs read through bounded safe reads; archives pass the secret check; privacy scan clean.
+- **E. Edge cases:** A-B-A, interruption, legacy and CRLF cases exercised.
+- **F. Regression risk:** Behaviour change: code fixes now require the acceptance matrix again (scenario test updated).
+- **G. Test adequacy:** Gaps listed in F-14.
+- **H. Scope compliance:** Within the approved scope; task config excluded from the candidate commit.
+- **I. Reliability and performance:** No task lock held during external commands; interrupted renewal is retryable.
+
+## Project standards checklist
+
+No project standards files are configured; privacy scan and lint passed.
+
+## Findings
+
+| ID | Severity | Dimension | Finding | Location | Disposition | Notes |
+|----|----------|-----------|---------|----------|-------------|-------|
+| F-1 | Critical | A | Analyzer baseline permanently unusable after upgrade or definition change | api.py | Fixed | re-audited and re-tested |
+| F-2 | Important | A | Blocked result not recordable with unreadable or large input | evidence.py | Fixed | re-audited and re-tested |
+| F-3 | Important | A | KeyError for unbound legacy task on TESTING re-entry | api.py | Fixed | re-audited and re-tested |
+| F-4 | Important | A | Interruption before pending marker left a dead end | evidence.py | Fixed | re-audited and re-tested |
+| F-5 | Important | A | Changing check output discarded a completed audit | gates.py | Fixed | re-audited and re-tested |
+| F-6 | Important | A | Unrelated decision discarded the acceptance matrix | gates.py | Fixed | re-audited and re-tested |
+| F-7 | Important | A | Failing supplemental run ignored by gates | gates.py | Fixed | re-audited and re-tested |
+| F-8 | Important | A | Failed analyzer baseline run stored as an unreplaceable empty baseline | api.py | Fixed | re-audited and re-tested |
+| F-9 | Minor | G | Decision during AUDIT with required manifest-diff resets the audit record | gates.py | Deferred | owner may revisit |
+| F-10 | Minor | G | Engine change requires the matrix again for built-in/parser projects (documented) | evidence.py | Deferred | owner may revisit |
+| F-11 | Minor | G | Distrusted legacy analyzer baseline has no recovery; message does not say why | api.py | Deferred | owner may revisit |
+| F-12 | Minor | G | Plain command checks are not bound to engine code | evidence.py | Deferred | owner may revisit |
+| F-13 | Minor | G | Checks writing non-ignored files are never recorded | api.py | Deferred | owner may revisit |
+| F-14 | Minor | G | Test gaps: legacy closed load, replaced implementation baseline end to end, some interruption points | tests | Deferred | owner may revisit |
+
+## Remediation log
+
+Inherited from the Codex audit: five findings and two follow-ups (built-in input binding, legacy provenance, final-report revalidation, same-revision matrix, archived checks, template binding, CRLF); re-verified by the Claude auditor. Findings above were fixed, then `unit` and `privacy` re-run on the final code and both passed.

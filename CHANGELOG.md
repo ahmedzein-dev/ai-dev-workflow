@@ -4,6 +4,8 @@
 
 ## 1.0.3
 
+- Preserve implementation attribution across renewed approvals. Revision-bound progress, acceptance,
+  verification and audit evidence prevent obsolete results from satisfying current gates (UXR-6).
 - Discover project components and use declarative technology adapters. Inspect and confirm engineering profiles, including shipped generic guidance.
 - Choose Quick, Standard or Deep on the L0–L3 scale. Confirmed profile minimums and the existing approval and verification gates still apply.
 - Record project engineering knowledge, including questions, requirements, constraints and assumptions. The interactive approval channel records an unverified operator.

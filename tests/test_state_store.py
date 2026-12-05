@@ -15,6 +15,7 @@ from helpers import ROOT, SKILL, WorkflowTestCase
 from aidw.store import lock
 from aidw.store import migrate
 from aidw import api
+from aidw.core import evidence
 from aidw.agents import claude_hooks
 from aidw.infra import text as text_module
 from workflow import WorkflowError, load_state, read_active
@@ -38,6 +39,32 @@ class StateSchemaTest(WorkflowTestCase):
         state = load_state(self.repo, "legacy-fixture")
         self.assertEqual(state["schema"], 1)
         self.assertEqual(legacy.read_bytes(), before)
+
+    def test_evidence_metadata_is_optional_but_invalid_values_fail_closed(self) -> None:
+        original = self.state()
+        for extra in (
+            {"evidence_revision": {"number": True, "pair": ["0" * 64, None]}},
+            {"evidence_revision": {"number": 1, "pair": ["invalid", None]}},
+            {"evidence_pending": {"document": "plan", "target": "1" * 64,
+                                  "archive": {"number": 2, "digest": "2" * 64}}},
+            {"report_context": "not a fingerprint"},
+        ):
+            with self.subTest(extra=extra):
+                self.save_raw(dict(original, **extra))
+                before = (self.task / "state.json").read_bytes()
+                with self.assertRaisesRegex(WorkflowError, "invalid evidence revision"):
+                    load_state(self.repo, "favorites")
+                self.assertEqual(before, (self.task / "state.json").read_bytes())
+
+    def test_legacy_original_scope_needs_affirmative_provenance(self) -> None:
+        value = self.state()
+        value["baseline"]["implementation"] = value["baseline"]["start"]
+        self.assertTrue(evidence.baseline_uncertain(value))
+        start = {"event": "stage", "to": "IMPLEMENTATION", "reason": "plan approved"}
+        value["history"].append(start)
+        self.assertFalse(evidence.baseline_uncertain(value))
+        value["history"].append(start)
+        self.assertTrue(evidence.baseline_uncertain(value))
 
     def test_missing_optional_fields_default_only_in_memory(self) -> None:
         state = self.state()

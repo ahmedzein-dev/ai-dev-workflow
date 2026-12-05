@@ -171,6 +171,29 @@ At the specification or plan approval gate, run `workflow.py approve TASK spec -
 
 An A1 record reports an interactive CLI and an unverified operator. Local agents can operate a terminal. Verify the source of the owner's decision at the normal review gate (TD-19). Approvals submitted through the existing evidence option and historical approvals without channel metadata are A0.
 
+### Verification after an approved revision
+
+A changed approved spec or plan starts a fresh evidence revision. The original implementation
+baseline and historical evidence stay in the task records. Complete the current steps, fill the
+current acceptance matrix, run preflight before code edits, and verify and audit the current work.
+If the engine reports an interrupted renewal, inspect the records and retry the exact approved
+artifact at its existing approval gate. Existing closed tasks stay closed. An active legacy
+task may need renewed approval and new evidence. If the engine cannot establish its original
+implementation scope from the existing records, preserve those records and use the outcome
+the remaining evidence permits. For remaining work, open a linked task with a known baseline.
+
+Run a required check with its full configured command. Extra arguments produce supplemental
+results: a passing one does not satisfy the requirement, and a failing one blocks until a full run on the same code
+passes or the code changes. A change of engine version makes built-in and parser-based results stale, so run them
+again. `--blocked` and `--not-applicable` can be recorded even when a declared input is unreadable. An analyzer
+baseline, once captured, is kept and cannot be replaced; a run that fails without analyzer output records none, and a
+baseline that an older engine replaced is not trusted. After an engine upgrade, built-in and parser-based checks also
+require the acceptance matrix to be recorded again. If a configured check reads additional project-local text files outside the normal
+source fingerprint, list them in its optional `inputs` array. Keep paths relative to the
+repository. If the engine cannot verify an input or observes changes during execution, it
+does not record a fresh success. Untracked external services and transient input changes
+between observations can still require a fresh run.
+
 ### Review engineering depth
 
 Run `workflow.py depth TASK` to see the recommended L0–L3 level, evidence,

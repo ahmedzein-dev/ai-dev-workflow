@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from aidw.constants import FEATURE_GATES, FEATURE_MODE, STAGES
+from aidw.core import evidence as ev
 from aidw.core import minimum_depth
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
@@ -17,6 +18,8 @@ from aidw.store.state import add_history
 
 
 def approval_status(repo: Path, state: Dict[str, Any], doc_name: str) -> Tuple[bool, str]:
+    if doc_name == "plan" and state.get("evidence_pending"):
+        return False, ev.PENDING
     record = state["approvals"].get(doc_name)
     if not record:
         return False, f"The {doc_name} has not been approved."
@@ -37,6 +40,10 @@ def approval_status(repo: Path, state: Dict[str, Any], doc_name: str) -> Tuple[b
         ok, message = approval_status(repo, state, "spec")
         if not ok:
             return False, message
+    if doc_name == "plan" and state["status"] != "closed":
+        problem = ev.pair_problem(repo, state)
+        if problem:
+            return False, problem
     minimum_issues = minimum_depth.guard(minimum_depth.inspect(repo, state), state.get("depth", {}).get("resolved"))
     if minimum_issues:
         return False, " ".join(minimum_issues)
@@ -59,19 +66,32 @@ def plan_steps(repo: Path, state: Dict[str, Any]) -> List[str]:
     return [ident for ident, _, _, _ in doc.items.get("S", [])] if doc else []
 
 
-def latest_results(state: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+def current_steps(repo: Path, state: Dict[str, Any]) -> Dict[str, Any]:
+    if state["status"] == "closed":
+        return state["progress"]
+    if ev.pair_problem(repo, state):
+        return {}
+    return {step: entry for step, entry in state["progress"].items()
+            if entry.get("generation") == ev.generation(state)}
+
+
+def _latest_results(state: Dict[str, Any], *, full_only: bool) -> Dict[str, Dict[str, Any]]:
     latest: Dict[str, Dict[str, Any]] = {}
     for entry in state.get("checks", []):
-        if entry.get("kind", "result") == "result":
+        if entry.get("kind", "result") == "result" and not (full_only and entry.get("supplemental")):
             latest[entry["id"]] = entry
     return latest
+
+
+def latest_results(state: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    return _latest_results(state, full_only=False)
 
 
 def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
                     fingerprint: Optional[str] = None) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
     """(check, latest result, state) for each required check; state is fresh, stale or missing."""
     fingerprint = fingerprint or code_fingerprint(repo)
-    latest = latest_results(state)
+    latest = _latest_results(state, full_only=state["status"] != "closed")
     rows: List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]] = []
     for check in cfg.get("checks", []):
         if not check.get("required"):
@@ -79,12 +99,66 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
         result = latest.get(check["id"])
         if not result:
             rows.append((check, None, "missing"))
-        elif result.get("fingerprint") != fingerprint:
+        elif result.get("fingerprint") != fingerprint or not _matching_check(repo, state, cfg, check, result):
             rows.append((check, result, "stale"))
         else:
-            rows.append((check, result, "fresh"))
+            rows.append((check, _later_failure(state, result, fingerprint), "fresh"))
     return rows
 
+
+
+def _later_failure(state: Dict[str, Any], full: Dict[str, Any], fingerprint: str) -> Dict[str, Any]:
+    """A run with extra arguments cannot satisfy a required check, but its failure on the same code still counts."""
+    if state["status"] == "closed":
+        return full
+    for entry in reversed(state.get("checks", [])):
+        if entry is full:
+            break
+        if (entry["id"] == full["id"] and entry.get("supplemental") and entry.get("status") == "failed" and
+                entry.get("fingerprint") == fingerprint and entry.get("generation") == ev.generation(state)):
+            return entry
+    return full
+
+
+def _matching_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
+                    check: Dict[str, Any], result: Dict[str, Any]) -> bool:
+    if state["status"] == "closed":
+        return True
+    if not ev.generation(state) or result.get("generation") != ev.generation(state) or ev.pair_problem(repo, state):
+        return False
+    try:
+        definition = ev.check_input_identity(repo, cfg, check,
+                                             lenient=result.get("status") in ("blocked", "not-applicable"))
+    except WorkflowError:
+        return False
+    return (result.get("definition") == definition and
+            result.get("invocation") == ev.invocation_identity(state, check, definition, ()))
+
+
+def matrix_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+    """What the acceptance rows were written against: approvals, code and verification inputs. Run history such as
+    decisions or an analyzer baseline stales check results, not the rows."""
+    definitions = [[check["id"], ev.check_input_identity(repo, cfg, check, lenient=True)]
+                   for check in cfg.get("checks", []) if check.get("required")]
+    return ev.digest([ev.generation(state), ev.approval_pair(state), code_fingerprint(repo),
+                      ev.check_input_identity(repo, cfg, {}, lenient=True), definitions])
+
+
+def audit_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+    fingerprint = code_fingerprint(repo)
+    checks = check_freshness(repo, state, cfg, fingerprint)
+    relevant = [(c["id"], freshness, [r.get(k) for k in
+                 ("definition", "invocation", "status", "counts", "reason")] if r else None)
+                for c, r, freshness in checks]
+    return ev.digest([matrix_context(repo, state, cfg), parse_matrix(repo, state["id"]), relevant])
+
+
+def audit_is_current(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> bool:
+    return state["status"] == "closed" or state.get("audit_context") == audit_context(repo, state, cfg)
+
+
+def report_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+    return ev.digest([audit_context(repo, state, cfg), sha256_file(task_dir(repo, state["id"]) / "audit.md")])
 
 def expected_items(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
     doc = approved_doc(repo, state, "spec")
@@ -154,7 +228,8 @@ def _implemented(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List
         ok, message = approval_status(repo, state, doc_name)
         if not ok:
             problems.append(message)
-    undone = [s for s in plan_steps(repo, state) if state["progress"].get(s, {}).get("status") != "done"]
+    progress = current_steps(repo, state)
+    undone = [s for s in plan_steps(repo, state) if progress.get(s, {}).get("status") != "done"]
     if undone:
         problems.append(f"Plan steps not marked done: {', '.join(undone)} (`step <task> <S#> done`).")
     return problems
@@ -212,18 +287,42 @@ def forward_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], tar
     if target in ("SPEC_APPROVAL", "PLAN_APPROVAL"):
         problems += minimum_depth.guard(minimum_depth.inspect(repo, state), state.get("depth", {}).get("resolved"))
         problems += depth_problems(repo, state, "spec" if target == "SPEC_APPROVAL" else "plan")
-    return problems
+    return problems + _revision_gate_problems(repo, state, cfg, target)
+
+
+def _revision_gate_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: str) -> List[str]:
+    if target == "AUDIT":
+        problems = _implemented(repo, state, cfg)
+        if state.get("matrix_context") != matrix_context(repo, state, cfg):
+            problems.append("Acceptance evidence inputs changed. Move through FIXING and re-enter TESTING.")
+        return problems
+    if target == "FINAL_REPORT":
+        audit = parse_audit(repo, state["id"])
+        problems = _implemented(repo, state, cfg) + _verified(repo, state, cfg)
+        if state.get("matrix_context") != matrix_context(repo, state, cfg):
+            problems.append("Acceptance evidence inputs changed. Move through FIXING and re-enter TESTING.")
+        problems += ev.finding_problems(state, audit["findings"])
+        if not audit_is_current(repo, state, cfg):
+            problems.append("Audit evidence changed since review started. Return to TESTING, then re-enter AUDIT.")
+        return problems
+    return []
 
 
 def transition(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: str, reason: Optional[str], agent: str) -> None:
     current = state["stage"]
     if state["status"] == "closed":
         raise WorkflowError("The task is closed.")
+    if state.get("evidence_pending"):
+        raise WorkflowError(ev.PENDING)
     if state.get("mode", FEATURE_MODE) != FEATURE_MODE:
         raise WorkflowError("Unknown workflow mode.")
     if target not in STAGES:
         raise WorkflowError(f"Unknown stage {target}. Stages: {', '.join(STAGES)}.")
     ci, ti = STAGES.index(current), STAGES.index(target)
+    if ti > ci and state.get("evidence_revision"):
+        problem = ev.record_problem(repo, state)
+        if problem:
+            raise WorkflowError(problem)
     if ti == ci:
         raise WorkflowError(f"The task is already in {target}.")
     early_report = target == "FINAL_REPORT" and current != "AUDIT"

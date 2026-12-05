@@ -45,6 +45,9 @@ def transcript_digest() -> str:
         approval_status=lambda *_args: (False, f"{_args[-1]} approval changed"),
         plan_check=lambda *_: {"mandatory": [{"rule": "P1", "message": "missing"}]},
         plan_steps=lambda *_: ["S1", "S2"], code_fingerprint=lambda *_: "fingerprint",
+        # This transcript pins the historical routing and predicates. Revision behavior
+        # has its own end-to-end coverage with actual approved records.
+        current_steps=lambda *_: {}, _revision_gate_problems=lambda *_: [],
         check_freshness=lambda *_: [({"id": "lint"}, None, "stale"),
                                     ({"id": "unit"}, {"status": "failed"}, "fresh")],
         parse_matrix=lambda *_: ({"AC-2": {"status": "Failed"}}, ["bad row"]),

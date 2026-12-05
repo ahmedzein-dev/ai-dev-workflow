@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from aidw.constants import FEATURE_MODE, SLUG_RE, STAGES
@@ -34,6 +35,38 @@ def load_state(repo: Path, slug: str) -> Dict[str, Any]:
     return state
 
 
+def _evidence_metadata_valid(state: dict[str, Any]) -> bool:
+    def sha(value: Any) -> bool:
+        return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+    def archive(value: Any) -> bool:
+        return (isinstance(value, dict) and type(value.get("number")) is int
+                and value["number"] >= 0 and sha(value.get("digest")))
+
+    r = state.get("evidence_revision")
+    if "evidence_revision" in state and (
+        not isinstance(r, dict) or type(r.get("number")) is not int or r["number"] < 1 or
+        not isinstance(r.get("pair"), list) or len(r["pair"]) != 2 or not sha(r["pair"][0]) or
+        (r["pair"][1] is not None and not sha(r["pair"][1])) or
+        ("archive" in r and (not archive(r["archive"]) or r["archive"]["number"] != r["number"] - 1))
+    ):
+        return False
+    pending = state.get("evidence_pending")
+    if "evidence_pending" in state and (
+        not isinstance(pending, dict) or pending.get("document") not in ("spec", "plan") or
+        not sha(pending.get("target")) or not archive(pending.get("archive")) or
+        pending["archive"]["number"] != ((r or {}).get("number", 0))
+    ):
+        return False
+    files = state.get("attributed_history", [])
+    findings = state.get("unresolved_evidence_findings", {})
+    return (isinstance(files, list) and all(isinstance(p, str) for p in files) and
+            isinstance(findings, dict) and all(re.fullmatch(r"F-\d+", k) and
+            v in ("Critical", "Important", "Minor") for k, v in findings.items()) and
+            type(state.get("baseline_scope_uncertain", False)) is bool and
+            all(key not in state or sha(state[key]) for key in ("audit_context", "report_context", "matrix_context")))
+
+
 def validate_state_data(state: Any, slug: str, path: Path, *, expected_schema: int = 1) -> None:
     """Validate one known task schema without changing its data or accepting an unknown version."""
     if not isinstance(state, dict):
@@ -60,6 +93,8 @@ def validate_state_data(state: Any, slug: str, path: Path, *, expected_schema: i
     for key in ("history", "checks", "checkpoints", "decisions"):
         if isinstance(state.get(key), list) and not all(isinstance(v, dict) for v in state[key]):
             problems.append(f"'{key}' contains a non-object entry")
+    if not _evidence_metadata_valid(state):
+        problems.append("invalid evidence revision metadata")
     if "depth" in state and not valid_metadata(state["depth"]):
         problems.append("invalid depth metadata")
     if state.get("mode", FEATURE_MODE) != FEATURE_MODE:

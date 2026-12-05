@@ -1,0 +1,465 @@
+{
+  "schema": 1,
+  "id": "uxr-6-release-safety",
+  "title": "UXR-6 release safety",
+  "type": "bugfix",
+  "created_at": "2026-12-04T19:40:19Z",
+  "created_by": "codex",
+  "invocation": "Owner approved the exact UXR-6 AIDevWorkflow specification and requested official planning.",
+  "stage": "AUDIT",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/uxr-6-approved-structure.md",
+    "sha256": "19c0ab39d19d1a2847399e325a482ec6cfcaecb39ae10b228b7ae825c50b442c",
+    "rules": ".ai-dev-workflow/templates/uxr-6-approved-structure.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+      "skills/ai-dev-workflow/scripts/aidw/records/parsers.py",
+      "tests/test_evidence_and_outcomes.py"
+    ],
+    "summary": "Release-blocking revision evidence integrity defect reproduced on stable and exact candidate. Preserve original implementation attribution and fail closed on obsolete evidence using existing lifecycle."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "58fa47c03db792103292988bf534f2fb6e1a4a121b08d9f29d1c6d2a7c133592",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve the exact UXR-6 release safety specification: SHA-256 58fa47c03db792103292988bf534f2fb6e1a4a121b08d9f29d1c6d2a7c133592.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-04T19:41:12Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "20c1d32b19bd46c657fda0662059e5354d309dd3802862383a77227446f7fde6",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve the exact UXR-6 implementation plan. Approved implementation plan SHA-256 20c1d32b19bd46c657fda0662059e5354d309dd3802862383a77227446f7fde6.",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-05T05:55:51Z",
+      "spec_sha256": "58fa47c03db792103292988bf534f2fb6e1a4a121b08d9f29d1c6d2a7c133592",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "58fa47c03db792103292988bf534f2fb6e1a4a121b08d9f29d1c6d2a7c133592",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Four approved behavior paragraphs and three acceptance bullets map individually to regression cases in the implementation plan. Owner independently reviewed the exact artifact.",
+        "agent": "codex",
+        "at": "2026-12-04T19:41:11Z"
+      }
+    },
+    "map": {},
+    "questions": {},
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py",
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/outcome.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+        "tests/test_evidence_and_outcomes.py"
+      ],
+      "note": "Preserved original baseline and archived file attribution separately from current Done status.",
+      "agent": "codex",
+      "at": "2026-12-05T06:02:31Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [],
+      "note": "Added durable archive and pending state with a shared A0/A1 renewal path and revision-aware preflight.",
+      "agent": "codex",
+      "at": "2026-12-05T06:02:31Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "Bound full configured check results to source, invocation and verification inputs. Preserve original analyzer baseline.",
+      "agent": "codex",
+      "at": "2026-12-05T06:02:31Z"
+    },
+    "S4": {
+      "status": "done",
+      "files": [],
+      "note": "Shared current evidence rules across gates, status and closure. Bound audit/report context to their review inputs.",
+      "agent": "codex",
+      "at": "2026-12-05T06:02:32Z"
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        "CHANGELOG.md",
+        "docs/usage.md",
+        "docs/roadmap/PRODUCT_EXPERIENCE.md",
+        "tests/test_gate_policy.py",
+        "tests/test_state_store.py",
+        "tests/test_scenarios.py",
+        "tests/test_evidence_and_outcomes.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/api.py"
+      ],
+      "note": "Resumed after Codex: audit remediation, regression coverage, independent audit GO.",
+      "agent": "claude-code",
+      "at": "2026-12-05T16:05:26Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-05T16:05:26Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 285.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-05T16:10:12Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 464 files: no findings.",
+      "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-05T05:55:51Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "94153340e62fede9739c28a1015b873f6522e642c879701f5ea369fc064133e5",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-05T05:55:52Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "94153340e62fede9739c28a1015b873f6522e642c879701f5ea369fc064133e5",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-05T06:02:31Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d9238bc180c262ba7778ac6013cdf44f84355b6a549a03e06a254f090b3579c4",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-05T06:02:31Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d9238bc180c262ba7778ac6013cdf44f84355b6a549a03e06a254f090b3579c4",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-05T06:02:31Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d9238bc180c262ba7778ac6013cdf44f84355b6a549a03e06a254f090b3579c4",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-05T06:02:32Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d9238bc180c262ba7778ac6013cdf44f84355b6a549a03e06a254f090b3579c4",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-05T15:13:36Z",
+      "kind": "preflight",
+      "agent": "claude",
+      "fingerprint": "60e74f000c443329f88ed45abcaae325f53b0537b3d0d68240efc6bd961218cb",
+      "valid": true,
+      "changed_files": 13,
+      "unattributed": [
+        "CHANGELOG.md",
+        "docs/roadmap/PRODUCT_EXPERIENCE.md",
+        "docs/usage.md",
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+        "tests/test_evidence_and_outcomes.py",
+        "tests/test_gate_policy.py",
+        "tests/test_state_store.py"
+      ]
+    },
+    {
+      "at": "2026-12-05T15:13:43Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "60e74f000c443329f88ed45abcaae325f53b0537b3d0d68240efc6bd961218cb",
+      "valid": true,
+      "changed_files": 13,
+      "session": "63568f36-4912-48a6-88f8-1d1eca44bdb6"
+    },
+    {
+      "at": "2026-12-05T16:05:21Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f",
+      "valid": true,
+      "changed_files": 14,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-05T16:05:26Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f",
+      "valid": true,
+      "changed_files": 14,
+      "step": "S5"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-04T19:40:19Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "Owner approved the exact UXR-6 AIDevWorkflow specification and requested official planning."
+    },
+    {
+      "at": "2026-12-04T19:40:35Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 7
+    },
+    {
+      "at": "2026-12-04T19:40:36Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-04T19:40:36Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-04T19:41:11Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "58fa47c0"
+    },
+    {
+      "at": "2026-12-04T19:41:12Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-04T19:41:12Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "58fa47c0"
+    },
+    {
+      "at": "2026-12-04T19:41:12Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-04T19:42:21Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-05T05:55:51Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "20c1d32b"
+    },
+    {
+      "at": "2026-12-05T05:55:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-05T05:55:52Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-05T06:02:31Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T06:02:31Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T06:02:31Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T06:02:32Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T15:13:35Z",
+      "event": "resumed",
+      "agent": "claude",
+      "previous": "active"
+    },
+    {
+      "at": "2026-12-05T15:13:36Z",
+      "event": "preflight",
+      "agent": "claude",
+      "valid": true
+    },
+    {
+      "at": "2026-12-05T15:13:43Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-05T16:05:21Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T16:05:26Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T16:05:26Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-05T16:10:12Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-05T16:10:13Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-05T16:10:13Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "82c5d79a41d456d5f724677ac1dd674b52717e8b",
+      "dirty": {},
+      "captured_at": "2026-12-04T19:40:19Z"
+    },
+    "implementation": {
+      "head": "82c5d79a41d456d5f724677ac1dd674b52717e8b",
+      "dirty": {},
+      "captured_at": "2026-12-05T05:55:51Z"
+    }
+  },
+  "updated_at": "2026-12-05T16:10:13Z",
+  "last_checkpoint": {
+    "at": "2026-12-05T16:05:26Z",
+    "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f",
+    "changes": {
+      "CHANGELOG.md": "50478d1c8f4c5567c90b53cb3509ffaf7df8d716",
+      "docs/roadmap/PRODUCT_EXPERIENCE.md": "7d49a6072cadddcc8e998b7d980a118badd0d7b2",
+      "docs/usage.md": "255c76599def139ca5b59c3e7e8d52f9d47312e8",
+      "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py": "a6f5b61a06f630674a105bbd00e64976b0955e67",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "c9f4527289a08167be2383a0605d8493fd8f027e",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py": "baabaf57c83fc7463f3bc0a7b74a33eb70a92c09",
+      "skills/ai-dev-workflow/scripts/aidw/core/evidence.py": "133f44d2879a7ceec6a4a490b6d58fa6936d9095",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "7be50a2f28a44e42799791d75e58720b5c46bd95",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "682ca195d15368b8b78bf04a6a69c186c0b4872e",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py": "e99d79a7d8ab2aa7fe1549f144079973019017b4",
+      "tests/test_evidence_and_outcomes.py": "1629b157c3b1a4b23dc2dca7f0edf3a671ccd9dd",
+      "tests/test_gate_policy.py": "bbd6a92275a028ee018f2f90c4321e0750320af4",
+      "tests/test_scenarios.py": "89ab461572d4d787baeda6825f3907af574c3a1e",
+      "tests/test_state_store.py": "7b76f7e49a7f738fb4b8fa7088c7f229690bc046"
+    }
+  }
+}

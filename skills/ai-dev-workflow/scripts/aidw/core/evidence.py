@@ -1,0 +1,296 @@
+"""Identity and safe renewal of evidence used by the existing task gates."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Optional, Sequence
+
+from aidw.adapters.safe_manifest import read_manifest, valid_relative_path
+from aidw.errors import WorkflowError
+from aidw.infra.secrets import assert_no_secrets
+from aidw.infra.text import make_readonly, norm, read_text, write_text
+from aidw.records.markdown import Doc
+from aidw.store.config import record_template, task_dir
+from aidw.store.state import save_state
+
+RECORDS = ("verification.md", "audit.md", "report.md")
+MAX_ARCHIVE = 4 * 1024 * 1024
+MAX_INPUT = 4 * 1024 * 1024
+PENDING = "Evidence renewal is incomplete. Retry the same approved artifact at its current approval gate."
+
+
+def digest(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+@lru_cache(maxsize=1)
+def engine_digest() -> str:
+    """Identity of the engine code that implements built-in checks and analyzer parsing."""
+    root = Path(__file__).resolve().parents[1]
+    return digest([[p.relative_to(root).as_posix(), digest(norm(p.read_text(encoding="utf-8")))]
+                   for p in sorted(root.rglob("*.py"), key=lambda p: p.relative_to(root).as_posix())])
+
+
+def generation(state: dict[str, Any]) -> Optional[int]:
+    return state.get("evidence_revision", {}).get("number")
+
+
+def archive_path(repo: Path, state: dict[str, Any], number: int) -> Path:
+    return task_dir(repo, state["id"]) / "evidence-history" / f"revision-{number}.json"
+
+
+def _safe_read(repo: Path, path: Path, limit: int) -> str:
+    value = read_manifest(repo, path.relative_to(repo).as_posix(), max_bytes=limit,
+                          errors="strict", normalize=False)
+    if value is None:
+        raise WorkflowError("Evidence record is missing, unsafe, unreadable or too large.")
+    return value
+
+
+def _verified_archive(repo: Path, state: dict[str, Any], archive: dict[str, Any]) -> dict[str, Any]:
+    raw = _safe_read(repo, archive_path(repo, state, archive["number"]), MAX_ARCHIVE)
+    if digest(norm(raw)) != archive["digest"]:
+        raise WorkflowError("Historical evidence archive failed integrity verification.")
+    return json.loads(raw)
+
+
+def _marker(number: int) -> str:
+    return f"<!-- aidw:evidence-revision {number} -->"
+
+
+def record_problem(repo: Path, state: dict[str, Any]) -> Optional[str]:
+    if state["status"] == "closed":
+        return None
+    if state.get("evidence_pending"):
+        return PENDING
+    revision = state.get("evidence_revision")
+    if not revision:
+        return "Active evidence is unbound. Renew the current plan through PLAN_APPROVAL."
+    if revision.get("archive"):
+        try:
+            _verified_archive(repo, state, revision["archive"])
+            if _marker(revision["number"]) not in _safe_read(
+                    repo, task_dir(repo, state["id"]) / "verification.md", MAX_ARCHIVE).splitlines():
+                return "The verification record belongs to a different evidence revision."
+        except (WorkflowError, ValueError):
+            return "The evidence revision records do not agree. Inspect the current matrix and archive."
+    return None
+
+
+def approval_pair(state: dict[str, Any]) -> list[Optional[str]]:
+    return [state["approvals"].get(name, {}).get("sha256") for name in ("spec", "plan")]
+
+
+def pair_problem(repo: Path, state: dict[str, Any]) -> Optional[str]:
+    message = record_problem(repo, state)
+    if message or state["status"] == "closed":
+        return message
+    if state["evidence_revision"]["pair"] != approval_pair(state):
+        return "The current plan must be approved for this evidence revision."
+    return None
+
+
+def new_revision(repo: Path, state: dict[str, Any], document: str, target: str) -> None:
+    """Prepare and retry a material change while still at the approval gate."""
+    previous = state.get("evidence_revision")
+    pending = state.get("evidence_pending")
+    if not pending:
+        number = generation(state) or 0
+        if not previous and not state["baseline"].get("implementation"):
+            return
+        if previous and approval_pair(state)[0 if document == "spec" else 1] == target:
+            return
+        if previous and document == "plan" and previous["pair"][1] is None:
+            return  # the spec approval already started the generation
+        if previous:
+            problem = record_problem(repo, state)
+            if problem:
+                raise WorkflowError(problem)
+        tdir = task_dir(repo, state["id"])
+        saved = {name: _safe_read(repo, tdir / name, MAX_ARCHIVE) for name in RECORDS}
+        raw = json.dumps({"pair": approval_pair(state), "progress": state["progress"],
+                          "checks": [check for check in state["checks"] if check.get("generation") == generation(state)],
+                          "records": saved}, indent=2, ensure_ascii=False) + "\n"
+        assert_no_secrets(raw, "the revision evidence archive")
+        if len(raw.encode("utf-8")) > MAX_ARCHIVE:
+            raise WorkflowError("The evidence archive is too large to renew safely.")
+        path = archive_path(repo, state, number)
+        if path.parent.resolve() != path.parent:
+            raise WorkflowError("Unsafe evidence archive directory.")
+        # No pending marker names this generation, so a differing file is left over from an interrupted attempt.
+        if path.is_symlink():
+            raise WorkflowError("Unsafe evidence archive file.")
+        if path.exists():
+            leftover = norm(_safe_read(repo, path, MAX_ARCHIVE))
+            if leftover != raw:
+                kept = path.with_name(f"{path.stem}.interrupted-{digest(leftover)[:16]}.json")
+                if kept.exists() or kept.is_symlink():
+                    raise WorkflowError(f"Inspect the interrupted evidence archives next to {path.name}.")
+                path.rename(kept)
+        if not path.exists():
+            write_text(path, raw)
+            make_readonly(path)
+        pending = {"document": document, "target": target, "archive": {"number": number, "digest": digest(raw)}}
+        state["evidence_pending"] = pending
+        save_state(repo, state)
+    if pending["document"] != document or pending["target"] != target:
+        raise WorkflowError(PENDING)
+    archived = _verified_archive(repo, state, pending["archive"])
+    number = pending["archive"]["number"] + 1
+    preserve_unresolved(state, archived["records"]["audit.md"])
+    for name in RECORDS:
+        text = fresh_record(state, name, archived["records"].get(name, ""))
+        if name == "verification.md":
+            text += "\n" + _marker(number) + "\n"
+        write_text(task_dir(repo, state["id"]) / name, text)
+    state["attributed_history"] = sorted(set(state.get("attributed_history", [])) |
+                                         {f for entry in archived["progress"].values() for f in entry.get("files", [])})
+    state["progress"] = {}
+    state["evidence_revision"] = {"number": number, "pair": approval_pair(state), "archive": pending["archive"]}
+    if document == "spec":
+        state["evidence_revision"]["pair"][1] = None
+    state.pop("matrix_context", None)
+    state.pop("audit_context", None)
+    state.pop("report_context", None)
+    state.pop("evidence_pending", None)
+
+
+def fresh_record(state: dict[str, Any], name: str, previous: str = "") -> str:
+    text = read_text(record_template(name)).replace("[Task title]", state["title"])
+    if name == "audit.md" and previous:
+        table = Doc(previous).find_table("id", "severity")
+        if table and table["rows"]:
+            rows = ["| " + " | ".join(cells) + " |" for _, cells in table["rows"]]
+            text = text.replace("\n\n## Remediation log", "\n".join(["", *rows, "", "## Remediation log"]))
+    return text
+
+
+def bind_approval(state: dict[str, Any], document: str, value: str) -> None:
+    revision = state.get("evidence_revision")
+    if not revision:
+        if document != "plan":
+            return
+        revision = {"number": 1, "pair": approval_pair(state)}
+        state["evidence_revision"] = revision
+    revision["pair"][0 if document == "spec" else 1] = value
+
+
+
+def preserve_unresolved(state: dict[str, Any], text: str) -> None:
+    table = Doc(text).find_table("id", "severity")
+    if not table:
+        return
+    columns = {name.lower(): i for i, name in enumerate(table["header"])}
+    if "disposition" not in columns:
+        return
+    old = state.setdefault("unresolved_evidence_findings", {})
+    for _, row in table["rows"]:
+        if len(row) <= max(columns.values()):
+            continue
+        ident, severity, disposition = (row[columns[name]].strip() for name in
+                                         ("id", "severity", "disposition"))
+        severity = severity.capitalize()
+        if (re.fullmatch(r"F-\d+", ident) and severity in ("Critical", "Important", "Minor")
+                and disposition.lower() != "fixed"):
+            old.setdefault(ident, severity)
+
+
+def finding_problems(state: dict[str, Any], findings: list[dict[str, str]]) -> list[str]:
+    present = {f["id"]: f["severity"] for f in findings}
+    return [f"Historical unresolved finding {ident} must retain its severity and a current disposition."
+            for ident, severity in state.get("unresolved_evidence_findings", {}).items()
+            if present.get(ident) != severity]
+
+def baseline_uncertain(state: dict[str, Any]) -> bool:
+    return state.get("baseline_scope_uncertain", False) or (
+        not generation(state) and bool(state["baseline"].get("implementation")) and
+        sum(e.get("to") == "IMPLEMENTATION" and e.get("reason") == "plan approved"
+            for e in state["history"]) != 1)
+
+
+def check_input_identity(repo: Path, cfg: dict[str, Any], check: dict[str, Any], *,
+                         lenient: bool = False) -> str:
+    """Digest of what determines a check result. `lenient` marks unreadable files instead of refusing, for records
+    that claim no success (blocked, not-applicable) and for noticing that something changed."""
+    declared = check.get("inputs", [])
+    if (not isinstance(declared, list) or len(declared) > 32 or
+            not all(isinstance(p, str) and valid_relative_path(p) for p in declared)):
+        raise WorkflowError("Verification inputs must be a bounded list of project-relative files.")
+    paths = set(declared)
+    builtin_files = check.get("files", []) if check.get("builtin") in ("json-key-parity", "manifest-diff") else []
+    if (not isinstance(builtin_files, list) or len(builtin_files) > 32 or
+            not all(isinstance(p, str) and valid_relative_path(p) for p in builtin_files)):
+        raise WorkflowError("Built-in verification files must be a bounded list of project-relative files.")
+    paths.update(builtin_files)
+    for key in ("spec_template", "spec_rules"):
+        rel = cfg.get(key)
+        if rel is not None:
+            if not isinstance(rel, str) or not valid_relative_path(rel):
+                raise WorkflowError("A configured verification input path is unsafe.")
+            paths.add(rel)
+    inputs: dict[str, Any] = {}
+    for rel in sorted(paths):
+        path = repo / rel
+        if (rel in builtin_files and rel not in declared and not path.exists() and
+                path.resolve() == path):
+            inputs[rel] = None  # existing built-ins distinguish a missing file from readable contents
+        else:
+            try:
+                inputs[rel] = digest(_safe_read(repo, path, MAX_INPUT))
+            except WorkflowError:
+                if not lenient:
+                    raise WorkflowError(f"Verification input '{rel}' is missing, unsafe, not UTF-8 or larger than "
+                                        f"{MAX_INPUT // (1024 * 1024)} MiB.") from None
+                inputs[rel] = "unavailable"
+    effective = {k: v for k, v in cfg.items() if k not in ("checks", "setup")}
+    engine = engine_digest() if check.get("builtin") or check.get("parser") else None
+    return digest([check, effective, inputs, engine])
+
+
+def invocation_identity(state: dict[str, Any], check: dict[str, Any], definition: str,
+                        argv: Sequence[str]) -> str:
+    context: Any = None
+    builtin = check.get("builtin")
+    baseline = state["baseline"]
+    if check.get("parser") == "dart-analyzer":
+        context = baseline.get("analyzer", {}).get(check["id"])
+    elif builtin:
+        context = [baseline.get("implementation") or baseline.get("start")]
+        if builtin == "rule-scan":
+            context.append(state.get("excluded", []))
+        elif builtin == "manifest-diff":
+            context.append(state.get("decisions", []))
+    return digest([approval_pair(state), definition, list(argv), context])
+
+
+def refresh_review(repo: Path, state: dict[str, Any], *, reset_matrix: bool = False) -> None:
+    """Retain the prior review when its source or verification context changed."""
+    tdir = task_dir(repo, state["id"])
+    names = RECORDS if reset_matrix else ("audit.md", "report.md")
+    docs = {name: _safe_read(repo, tdir / name, MAX_ARCHIVE) for name in names}
+    raw = json.dumps(docs, ensure_ascii=False, indent=2) + "\n"
+    assert_no_secrets(raw, "the review evidence archive")
+    path = tdir / "evidence-history" / f"review-{digest(raw)}.json"
+    if len(raw.encode("utf-8")) > MAX_ARCHIVE:
+        raise WorkflowError("The review evidence archive is too large to renew safely.")
+    if path.parent.resolve() != path.parent:
+        raise WorkflowError("Unsafe evidence archive directory.")
+    if path.exists() or path.is_symlink():
+        if norm(_safe_read(repo, path, MAX_ARCHIVE)) != raw:
+            raise WorkflowError("An existing review archive disagrees with the current records.")
+    else:
+        write_text(path, raw)
+        make_readonly(path)
+    preserve_unresolved(state, docs["audit.md"])
+    for name, old in docs.items():
+        text = fresh_record(state, name, old)
+        if name == "verification.md" and state.get("evidence_revision", {}).get("archive"):
+            text += "\n" + _marker(state["evidence_revision"]["number"]) + "\n"
+        write_text(tdir / name, text)
+    if reset_matrix:
+        state.pop("audit_context", None)
+    state.pop("report_context", None)
