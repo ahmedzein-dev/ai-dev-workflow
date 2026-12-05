@@ -48,7 +48,7 @@ def transcript_digest() -> str:
         # This transcript pins the historical routing and predicates. Revision behavior
         # has its own end-to-end coverage with actual approved records.
         current_steps=lambda *_: {}, _revision_gate_problems=lambda *_: [],
-        check_freshness=lambda *_: [({"id": "lint"}, None, "stale"),
+        check_freshness=lambda *_: [({"id": "lint", "required": True}, None, "stale"),
                                     ({"id": "unit"}, {"status": "failed"}, "fresh")],
         parse_matrix=lambda *_: ({"AC-2": {"status": "Failed"}}, ["bad row"]),
         expected_items=lambda *_: ["AC-1", "AC-2"],

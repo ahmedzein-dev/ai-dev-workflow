@@ -32,7 +32,7 @@ from aidw.core import evidence as ev
 from aidw.core import minimum_depth
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
-from aidw.core.gates import (approval_status, audit_context, audit_is_current, check_freshness, current_steps,
+from aidw.core.gates import (approval_status, audit_context, audit_is_current, check_freshness, check_label, current_steps,
                              matrix_context, plan_steps, report_context, transition)
 from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
 from aidw.core.outcome import compute_outcome
@@ -118,7 +118,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
         fingerprint = code_fingerprint(repo)
         for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
             if freshness != "fresh":
-                warnings.append(f"Required check '{check['id']}' is {freshness}.")
+                warnings.append(f"{check_label(check)} is {freshness}.")
     active = read_active(repo)
     summary["active_here"] = bool(active and active.get("task") == slug)
     summary["warnings"] = warnings
@@ -250,7 +250,7 @@ def validate_task(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any]) -> Tup
         errors += [f"verification.md: {p}" for p in problems]
         for check, _, freshness in check_freshness(repo, state, cfg):
             if freshness != "fresh":
-                warnings.append(f"Required check '{check['id']}' is {freshness}.")
+                warnings.append(f"{check_label(check)} is {freshness}.")
     if stage_i >= STAGES.index("FINAL_REPORT") and state["status"] != "closed":
         audit = parse_audit(repo, slug)
         if stage_i == STAGES.index("FINAL_REPORT") and state["history"] and \
@@ -1225,7 +1225,8 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                         baseline_keys = state["baseline"].get("analyzer", {}).get(chosen["id"])
                         captures = [e for e in state["history"] if e.get("event") == "check" and
                                     e.get("check") == chosen["id"] and e.get("status") == "baseline"]
-                        if len(captures) > 1:  # an older engine allowed replacing it; the original is unknown
+                        replaced = len(captures) > 1  # an older engine allowed it; the original is unknown
+                        if replaced:
                             baseline_keys = None
                         has_baseline = baseline_keys is not None
                         baseline_set = set(baseline_keys or [])
@@ -1235,9 +1236,17 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                         if has_baseline and "new" in fail_on:
                             failing += [i for i in new if i not in failing]
                         summary = f"{counts['error']} errors, {counts['warning']} warnings, {counts['info']} infos"
-                        summary += f"; {len(new)} new since baseline" if has_baseline else "; no baseline captured"
+                        if has_baseline:
+                            summary += f"; {len(new)} new since baseline"
+                        elif replaced:
+                            summary += "; baseline was replaced earlier and is not trusted"
+                        else:
+                            summary += "; no baseline captured"
+                        uncomparable = "new" in fail_on and not has_baseline and bool(issues)
                         if not recognized and code != 0:
                             entry.update(status="failed", summary=f"exit {code}: {last_line(output)}")
+                        elif uncomparable:  # the policy asks for a comparison that cannot be made
+                            entry.update(status="failed", summary=summary + "; new issues cannot be ruled out")
                         elif not failing:
                             entry.update(status="passed", summary=summary)
                         elif has_baseline and all(analyzer_key(i) in baseline_set for i in failing):

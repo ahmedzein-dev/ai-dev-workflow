@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Dict, List, cast
 from aidw.constants import DEP_GATES, OUTCOME_RANK
 from aidw.core import evidence as ev
-from aidw.core.gates import approval_status, audit_is_current, check_freshness, current_steps, expected_items, plan_steps, report_context
+from aidw.core.gates import approval_status, audit_is_current, check_freshness, check_label, current_steps, expected_items, plan_steps, report_context
 from aidw.infra.gitutil import code_fingerprint
 from aidw.records.parsers import blocking_deps, parse_audit, parse_matrix
 from aidw.store.config import task_dir
@@ -52,7 +52,7 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
         if freshness == "missing":
             cap(2, f"Required check '{check['id']}' was never run.")
         elif freshness == "stale":
-            cap(2, f"Required check '{check['id']}' ran on older code; re-run it.")
+            cap(2, f"{check_label(check)} ran on older code or inputs; re-run it.")
         elif res["status"] == "failed":
             cap(2, f"Required check '{check['id']}' failed: {res.get('summary', '')}")
         elif res["status"] == "preexisting":

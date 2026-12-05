@@ -1,7 +1,7 @@
 # Audit: UXR-6 release safety
 
 **Review independence:** subagent
-**Reviewer:** Claude Code general-purpose subagent (three rounds: NO-GO, NO-GO, GO); an earlier Codex subagent audit preceded it
+**Reviewer:** Claude Code general-purpose subagent (three rounds: NO-GO, NO-GO, GO); an earlier Codex subagent audit preceded it; an external ChatGPT review of aff899b raised F-15 and F-16, followed by two more subagent rounds (NO-GO, GO)
 **Reviewed scope:** task changes from `scope`, approved spec v1 and plan v1, recorded checks
 
 ## Dimensions
@@ -32,12 +32,19 @@ No project standards files are configured; privacy scan and lint passed.
 | F-6 | Important | A | Unrelated decision discarded the acceptance matrix | gates.py | Fixed | re-audited and re-tested |
 | F-7 | Important | A | Failing supplemental run ignored by gates | gates.py | Fixed | re-audited and re-tested |
 | F-8 | Important | A | Failed analyzer baseline run stored as an unreplaceable empty baseline | api.py | Fixed | re-audited and re-tested |
+| F-15 | Important | A | `new` analyzer policy passed without a trusted baseline (IR-1) | api.py | Fixed | reproduced, fixed, re-tested |
+| F-16 | Important | A | Obsolete optional-check evidence could support acceptance after its input changed (IR-2) | gates.py | Fixed | reproduced, fixed, re-tested |
+| F-17 | Important | E | A partial run refreshed an outdated optional full run | gates.py | Fixed | re-audited and re-tested |
+| F-18 | Important | F | Pinned gate-policy transcript failed after a message change | tests | Fixed | full suite passed |
+| F-19 | Minor | A | A current optional result that is failed, blocked or not applicable does not limit the outcome | gates.py | Deferred | documented; owner may revisit |
+| F-20 | Minor | E | With only partial runs, a different subset refreshes optional evidence | gates.py | Deferred | documented |
+| F-21 | Minor | C | Invalid input list on a previously run optional check gives an unclear message | evidence.py | Deferred | fixing the config recovers |
 | F-9 | Minor | G | Decision during AUDIT with required manifest-diff resets the audit record | gates.py | Deferred | owner may revisit |
 | F-10 | Minor | G | Engine change requires the matrix again for built-in/parser projects (documented) | evidence.py | Deferred | owner may revisit |
-| F-11 | Minor | G | Distrusted legacy analyzer baseline has no recovery; message does not say why | api.py | Deferred | owner may revisit |
+| F-11 | Minor | G | Distrusted legacy analyzer baseline cannot be re-established; it now fails closed under `new` and says why | api.py | Deferred | owner may revisit |
 | F-12 | Minor | G | Plain command checks are not bound to engine code | evidence.py | Deferred | owner may revisit |
 | F-13 | Minor | G | Checks writing non-ignored files are never recorded | api.py | Deferred | owner may revisit |
-| F-14 | Minor | G | Test gaps: legacy closed load, replaced implementation baseline end to end, some interruption points | tests | Deferred | owner may revisit |
+| F-14 | Minor | G | Remaining test limits: the legacy closed task is simulated by stripping fields (real old engines were probed) | tests | Deferred | owner may revisit |
 
 ## Remediation log
 

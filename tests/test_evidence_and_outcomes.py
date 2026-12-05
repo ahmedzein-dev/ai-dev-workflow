@@ -109,7 +109,35 @@ class EvidenceTest(WorkflowTestCase):
             state = self.state()
             state["history"].append(next(e for e in state["history"] if e.get("status") == "baseline"))
             (self.task / "state.json").write_text(json.dumps(state))
+            self.assertIn("not trusted", self.wf("run", "favorites", "analyze", expect=1))
+
+    def test_new_only_policy_without_a_trusted_baseline_does_not_pass(self) -> None:
+        self.init(checks=[{"id": "analyze", "command": f'"{PY}" -c "print(1)"', "parser": "dart-analyzer",
+                           "fail_on": ["new"], "required": True}])
+        self._advance_to_implementation()
+        old = "warning \u2022 Old problem \u2022 lib/a.dart:1:1 \u2022 old_code"
+        with mock.patch.object(api, "execute", return_value=(1, old, 0, None)):
             self.assertIn("no baseline captured", self.wf("run", "favorites", "analyze", expect=1))
+        self.write("app.py", "FAVORITES = set()\n")
+        self.wf("step", "favorites", "S1", "done")
+        self.wf("stage", "favorites", "TESTING")
+        with mock.patch.object(api, "execute", return_value=(1, old, 0, None)):
+            self.wf("run", "favorites", "analyze", expect=1)
+        self.assertIn("'analyze' failed", self.wf("stage", "favorites", "AUDIT", expect=1))
+        self.assertEqual("Partially Completed", json.loads(self.wf("outcome", "favorites", "--json"))["max"])
+        self.wf("stage", "favorites", "FIXING", "--reason", "Capture a comparison")
+        self.write("app.py", "print('hello')\n")
+        with mock.patch.object(api, "execute", return_value=(0, "No issues found!", 0, None)):
+            self.assertIn("passed", self.wf("run", "favorites", "analyze"))  # nothing to compare
+        with mock.patch.object(api, "execute", return_value=(1, old, 0, None)):
+            self.wf("run", "favorites", "analyze", "--baseline")
+            self.assertIn("0 new since baseline", self.wf("run", "favorites", "analyze"))
+            kept = self.state()["baseline"]["analyzer"]
+            state = self.state()
+            state["history"].append(next(e for e in state["history"] if e.get("status") == "baseline"))
+            (self.task / "state.json").write_text(json.dumps(state))
+            self.assertIn("replaced", self.wf("run", "favorites", "analyze", expect=1))
+            self.assertEqual(kept, self.state()["baseline"]["analyzer"])
 
     def test_output_is_redacted_before_it_is_stored(self) -> None:
         self.write("leak.py", "print('api_key=' + 'abcdef0123456789xyz')\n")
@@ -548,6 +576,122 @@ class RevisionEvidenceTest(WorkflowTestCase):
         self.write("app.py", "FAVORITES = set()  # changed\n")
         self.wf("stage", "favorites", "TESTING", "--reason", "Legacy task")
         self.assertIn("unbound", self.wf("stage", "favorites", "AUDIT", expect=1))
+
+    def test_optional_check_evidence_is_retired_when_its_declared_input_changes(self):
+        self.to_implementation()
+        cfg = self.repo / ".ai-dev-workflow/config.json"
+        c = json.loads(cfg.read_text())
+        c["checks"].append({"id": "flow", "command": f'"{PY}" -c "print(2)"', "required": False,
+                            "inputs": [".ai-dev-workflow/flow-fixture.json"]})
+        cfg.write_text(json.dumps(c))
+        self.write(".ai-dev-workflow/flow-fixture.json", '{"case": 1}')
+        self.wf("preflight", "favorites")
+        self.write("app.py", "FAVORITES = set()\n")
+        self.wf("step", "favorites", "S1", "done")
+        self.wf("stage", "favorites", "TESTING")
+        self.wf("run", "favorites", "unit")
+        self.wf("run", "favorites", "flow")
+        v = self.task / "verification.md"
+        rows = MATRIX_ROWS.replace("unit check `unit` |", "optional check `flow` |", 1)
+
+        def fill():
+            v.write_text(v.read_text().replace("|------|--------|----------|\n", "|------|--------|----------|\n" + rows))
+
+        fill()
+        self.wf("stage", "favorites", "AUDIT")
+        self.write(".ai-dev-workflow/tasks/favorites/audit.md", FILLED_AUDIT.format(findings="No findings."))
+        self.write(".ai-dev-workflow/flow-fixture.json", '{"case": 2}')
+        self.assertIn("Cannot move", self.wf("stage", "favorites", "FINAL_REPORT", expect=1))
+        self.assertNotEqual("Completed", json.loads(self.wf("outcome", "favorites", "--json"))["max"])
+        self.wf("stage", "favorites", "TESTING", "--reason", "The fixture changed")
+        self.assertNotIn("| AC-1 | Passed", v.read_text())
+        fill()
+        self.assertIn("'flow' is stale", self.wf("stage", "favorites", "AUDIT", expect=1))
+        c["checks"][-1]["accepts_args"] = True
+        cfg.write_text(json.dumps(c))
+        self.wf("run", "favorites", "flow", "--", "subset")
+        self.assertIn("'flow' is stale", self.wf("stage", "favorites", "AUDIT", expect=1))
+        self.wf("run", "favorites", "unit")
+        self.wf("run", "favorites", "flow")
+        self.wf("stage", "favorites", "FIXING", "--reason", "Definition changed")
+        self.wf("stage", "favorites", "TESTING", "--reason", "Record rows again")
+        fill()
+        self.wf("stage", "favorites", "AUDIT")
+        c["checks"].append({"id": "parity", "builtin": "json-key-parity", "required": False, "files": ["./en.json"]})
+        cfg.write_text(json.dumps(c))
+        self.wf("stage", "favorites", "TESTING", "--reason", "An invalid optional check does not stop the task")
+
+    def test_legacy_closed_task_loads_unchanged(self):
+        self.to_implementation()
+        self.implement_and_test()
+        self.wf("stage", "favorites", "AUDIT")
+        self.write(".ai-dev-workflow/tasks/favorites/audit.md", FILLED_AUDIT.format(findings="No findings."))
+        self.wf("stage", "favorites", "FINAL_REPORT")
+        self.write(".ai-dev-workflow/tasks/favorites/report.md", FILLED_REPORT.format(status="Completed"))
+        self.wf("close", "favorites")
+        state = self.state()
+        for key in ("evidence_revision", "matrix_context", "audit_context", "report_context"):
+            state.pop(key)
+        for entry in [*state["progress"].values(), *state["checks"]]:
+            for key in ("generation", "definition", "invocation", "supplemental"):
+                entry.pop(key, None)
+        (self.task / "state.json").write_text(json.dumps(state))
+        before = {p: p.read_bytes() for p in self.task.rglob("*") if p.is_file()}
+        self.assertEqual("Completed", json.loads(self.wf("outcome", "favorites", "--json"))["max"])
+        self.wf("status", "favorites")
+        self.wf("check")
+        self.assertEqual(before, {p: p.read_bytes() for p in self.task.rglob("*") if p.is_file()})
+
+    def test_replaced_legacy_implementation_baseline_cannot_claim_completion(self):
+        self.to_implementation()
+        self.implement_and_test()
+        state = self.state()
+        state.pop("evidence_revision")
+        state["history"].append(next(e for e in state["history"]
+                                     if e.get("to") == "IMPLEMENTATION" and e.get("reason") == "plan approved"))
+        (self.task / "state.json").write_text(json.dumps(state))
+        original = state["baseline"]["implementation"]
+        self.assertIn("cannot be established", self.wf("scope", "favorites"))
+        self.wf("stage", "favorites", "PLANNING", "--reason", "Renew after upgrade")
+        self.review_plan(FILLED_PLAN)
+        self.assertTrue(self.state()["baseline_scope_uncertain"])
+        self.assertEqual(original, self.state()["baseline"]["implementation"])
+        self.wf("preflight", "favorites")
+        self.wf("step", "favorites", "S1", "done")
+        self.wf("stage", "favorites", "TESTING")
+        self.wf("run", "favorites", "unit")
+        v = self.task / "verification.md"
+        v.write_text(v.read_text().replace("|------|--------|----------|\n", "|------|--------|----------|\n" + MATRIX_ROWS))
+        self.wf("stage", "favorites", "AUDIT")
+        self.write(".ai-dev-workflow/tasks/favorites/audit.md", FILLED_AUDIT.format(findings="No findings."))
+        self.wf("stage", "favorites", "FINAL_REPORT")
+        self.write(".ai-dev-workflow/tasks/favorites/report.md", FILLED_REPORT.format(status="Completed"))
+        self.assertIn("evidence allows at most", self.wf("close", "favorites", expect=1))
+        out = json.loads(self.wf("outcome", "favorites", "--json"))
+        self.assertEqual("Partially Completed", out["max"])
+        self.assertIn("cannot be established", " ".join(out["reasons"]))
+
+    def test_interrupted_final_save_blocks_gates_and_retries(self):
+        self.to_implementation()
+        self.implement_and_test()
+        self.wf("stage", "favorites", "PLANNING", "--reason", "Revise the plan")
+        self.write(".ai-dev-workflow/tasks/favorites/plan.md", FILLED_PLAN.replace("Add the favorites", "Verify the favorites"))
+        self.wf("stage", "favorites", "PLAN_APPROVAL")
+        matrix = (self.task / "verification.md").read_text(encoding="utf-8")
+        approved = {p.name: p.read_bytes() for p in (self.task / "approved").iterdir()}
+        with mock.patch.object(api, "save_state", side_effect=OSError("synthetic interruption")):
+            with self.assertRaises(OSError):
+                api.approve(repo=self.repo, task="favorites", document="plan", evidence="Fixture renewal.",
+                            agent="test-agent")
+        self.assertIn("evidence_pending", self.state())
+        self.assertIn("renewal is incomplete", self.wf("stage", "favorites", "TESTING", expect=1))
+        self.wf("approve", "favorites", "plan", "--evidence", "Fixture renewal.")
+        self.assertNotIn("evidence_pending", self.state())
+        self.wf("preflight", "favorites")
+        archive, = (self.task / "evidence-history").glob("revision-*.json")
+        self.assertEqual(matrix, json.loads(archive.read_text(encoding="utf-8"))["records"]["verification.md"])
+        for name, content in approved.items():
+            self.assertEqual(content, (self.task / "approved" / name).read_bytes())
 
 if __name__ == "__main__":
     unittest.main()

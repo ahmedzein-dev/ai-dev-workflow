@@ -89,12 +89,16 @@ def latest_results(state: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
 
 def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
                     fingerprint: Optional[str] = None) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
-    """(check, latest result, state) for each required check; state is fresh, stale or missing."""
+    """(check, latest result, state) for each required check; state is fresh, stale or missing. An optional check is
+    listed only when it has a result that is no longer current, because acceptance rows may rest on it."""
     fingerprint = fingerprint or code_fingerprint(repo)
     latest = _latest_results(state, full_only=state["status"] != "closed")
     rows: List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]] = []
     for check in cfg.get("checks", []):
         if not check.get("required"):
+            outdated = _outdated_optional(repo, state, cfg, check, fingerprint)
+            if outdated:
+                rows.append((check, outdated, "stale"))
             continue
         result = latest.get(check["id"])
         if not result:
@@ -105,6 +109,31 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
             rows.append((check, _later_failure(state, result, fingerprint), "fresh"))
     return rows
 
+
+
+def _outdated_optional(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], check: Dict[str, Any],
+                       fingerprint: str) -> Optional[Dict[str, Any]]:
+    if state["status"] == "closed" or not ev.generation(state):
+        return None
+    # As for required checks, a run with extra arguments does not refresh an outdated full run.
+    full = _latest_results(state, full_only=True).get(check["id"])
+    result = full or latest_results(state).get(check["id"])
+    if not result:
+        return None
+    if full:
+        current = full.get("fingerprint") == fingerprint and _matching_check(repo, state, cfg, check, full)
+    else:  # only partial runs exist: their arguments are their own, so compare everything but the invocation
+        try:
+            definition = ev.check_input_identity(repo, cfg, check)
+        except WorkflowError:
+            return result
+        current = (result.get("generation") == ev.generation(state) and result.get("fingerprint") == fingerprint and
+                   result.get("definition") == definition)
+    return None if current else result
+
+
+def check_label(check: Dict[str, Any]) -> str:
+    return f"{'Required check' if check.get('required') else 'Check'} '{check['id']}'"
 
 
 def _later_failure(state: Dict[str, Any], full: Dict[str, Any], fingerprint: str) -> Dict[str, Any]:
@@ -135,11 +164,19 @@ def _matching_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
             result.get("invocation") == ev.invocation_identity(state, check, definition, ()))
 
 
+def _acceptance_identity(repo: Path, cfg: Dict[str, Any], check: Dict[str, Any]) -> str:
+    try:
+        return ev.check_input_identity(repo, cfg, check, lenient=True)
+    except WorkflowError:
+        if check.get("required"):
+            raise
+        return ev.digest(check)  # an optional check with an invalid input list must not stop the task
+
+
 def matrix_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
     """What the acceptance rows were written against: approvals, code and verification inputs. Run history such as
     decisions or an analyzer baseline stales check results, not the rows."""
-    definitions = [[check["id"], ev.check_input_identity(repo, cfg, check, lenient=True)]
-                   for check in cfg.get("checks", []) if check.get("required")]
+    definitions = [[check["id"], _acceptance_identity(repo, cfg, check)] for check in cfg.get("checks", [])]
     return ev.digest([ev.generation(state), ev.approval_pair(state), code_fingerprint(repo),
                       ev.check_input_identity(repo, cfg, {}, lenient=True), definitions])
 
@@ -241,7 +278,7 @@ def _verified(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[st
     fingerprint = code_fingerprint(repo)
     for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
         if freshness != "fresh":
-            problems.append(f"Required check '{check['id']}' is {freshness}; run it on the current code.")
+            problems.append(f"{check_label(check)} is {freshness}; run it on the current code.")
         elif result and result["status"] == "failed":
             problems.append(f"Required check '{check['id']}' failed; move to FIXING.")
     rows, matrix_problems = parse_matrix(repo, slug)

@@ -182,6 +182,14 @@ task may need renewed approval and new evidence. If the engine cannot establish 
 implementation scope from the existing records, preserve those records and use the outcome
 the remaining evidence permits. For remaining work, open a linked task with a known baseline.
 
+A `fail_on` policy that includes `new` cannot pass while analyzer issues are reported and no trusted baseline exists.
+A configured optional check that has a recorded result must also be current before the task advances: run it again,
+or record it as not applicable or blocked. A run with extra arguments does not refresh an outdated full run; where
+only partial runs exist, the latest one is judged, whatever its arguments. A current optional result that is failed,
+blocked or not applicable does not by itself limit the outcome, so do not mark an acceptance item Passed on it.
+Changing any configured check or its inputs retires the acceptance rows. Commands run without a configured check have
+no declared inputs, so only source and approval changes are detected for them.
+
 Run a required check with its full configured command. Extra arguments produce supplemental
 results: a passing one does not satisfy the requirement, and a failing one blocks until a full run on the same code
 passes or the code changes. A change of engine version makes built-in and parser-based results stale, so run them

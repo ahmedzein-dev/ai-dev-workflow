@@ -87,36 +87,34 @@
     },
     "S3": {
       "status": "done",
-      "files": [],
-      "note": "Bound full configured check results to source, invocation and verification inputs. Preserve original analyzer baseline.",
-      "agent": "codex",
-      "at": "2026-12-05T06:02:31Z"
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/api.py"
+      ],
+      "note": "IR-1 and IR-2 closure.",
+      "agent": "claude-code",
+      "at": "2026-12-05T17:08:01Z"
     },
     "S4": {
       "status": "done",
-      "files": [],
-      "note": "Shared current evidence rules across gates, status and closure. Bound audit/report context to their review inputs.",
-      "agent": "codex",
-      "at": "2026-12-05T06:02:32Z"
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/outcome.py"
+      ],
+      "note": "Optional check evidence at the shared gates.",
+      "agent": "claude-code",
+      "at": "2026-12-05T17:08:01Z"
     },
     "S5": {
       "status": "done",
       "files": [
-        "CHANGELOG.md",
         "docs/usage.md",
-        "docs/roadmap/PRODUCT_EXPERIENCE.md",
-        "tests/test_gate_policy.py",
-        "tests/test_state_store.py",
-        "tests/test_scenarios.py",
         "tests/test_evidence_and_outcomes.py",
-        "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
-        "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
-        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
-        "skills/ai-dev-workflow/scripts/aidw/api.py"
+        "tests/test_gate_policy.py"
       ],
-      "note": "Resumed after Codex: audit remediation, regression coverage, independent audit GO.",
+      "note": "Focused regression and independent re-verification GO.",
       "agent": "claude-code",
-      "at": "2026-12-05T16:05:26Z"
+      "at": "2026-12-05T17:08:01Z"
     }
   },
   "checks": [
@@ -149,6 +147,36 @@
       "status": "passed",
       "summary": "Scanned 464 files: no findings.",
       "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-05T17:08:01Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 326.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-05T17:13:29Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 464 files: no findings.",
+      "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2"
     }
   ],
   "checkpoints": [
@@ -248,6 +276,42 @@
       "kind": "step",
       "agent": "claude-code",
       "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f",
+      "valid": true,
+      "changed_files": 14,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-05T16:40:49Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f",
+      "valid": true,
+      "changed_files": 14,
+      "session": "63568f36-4912-48a6-88f8-1d1eca44bdb6"
+    },
+    {
+      "at": "2026-12-05T17:08:01Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2",
+      "valid": true,
+      "changed_files": 14,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-05T17:08:01Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2",
+      "valid": true,
+      "changed_files": 14,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-05T17:08:01Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2",
       "valid": true,
       "changed_files": 14,
       "step": "S5"
@@ -427,6 +491,77 @@
       "agent": "claude-code",
       "from": "TESTING",
       "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-05T16:27:46Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-05T16:40:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "FIXING",
+      "reason": "Independent ChatGPT review of aff899b: IR-1 analyzer comparison without a baseline, IR-2 optional check evidence; owner instructed focused closure."
+    },
+    {
+      "at": "2026-12-05T16:40:49Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-05T17:08:01Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T17:08:01Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T17:08:01Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T17:08:01Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-test after IR-1 and IR-2 fixes"
+    },
+    {
+      "at": "2026-12-05T17:13:28Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-05T17:13:29Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-05T17:13:38Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
     }
   ],
   "baseline": {
@@ -441,23 +576,23 @@
       "captured_at": "2026-12-05T05:55:51Z"
     }
   },
-  "updated_at": "2026-12-05T16:10:13Z",
+  "updated_at": "2026-12-05T17:13:38Z",
   "last_checkpoint": {
-    "at": "2026-12-05T16:05:26Z",
-    "fingerprint": "e72bf78457446ab99ac5365933efab0b36d06a09892c511b323dced32ab9421f",
+    "at": "2026-12-05T17:08:01Z",
+    "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2",
     "changes": {
       "CHANGELOG.md": "50478d1c8f4c5567c90b53cb3509ffaf7df8d716",
       "docs/roadmap/PRODUCT_EXPERIENCE.md": "7d49a6072cadddcc8e998b7d980a118badd0d7b2",
-      "docs/usage.md": "255c76599def139ca5b59c3e7e8d52f9d47312e8",
+      "docs/usage.md": "cdcb61032b9840cd1aa03d283bba324d35e668d1",
       "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py": "a6f5b61a06f630674a105bbd00e64976b0955e67",
-      "skills/ai-dev-workflow/scripts/aidw/api.py": "c9f4527289a08167be2383a0605d8493fd8f027e",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "3c7a053ecfa488caf89f4e1a08c5f9cc846f398d",
       "skills/ai-dev-workflow/scripts/aidw/core/checks.py": "baabaf57c83fc7463f3bc0a7b74a33eb70a92c09",
       "skills/ai-dev-workflow/scripts/aidw/core/evidence.py": "133f44d2879a7ceec6a4a490b6d58fa6936d9095",
-      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "7be50a2f28a44e42799791d75e58720b5c46bd95",
-      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "682ca195d15368b8b78bf04a6a69c186c0b4872e",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "98843befd1699e6b2ba2758df17984dd1ca8dce3",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "665ce7fc13da928c56c252689b42778da3a68ec7",
       "skills/ai-dev-workflow/scripts/aidw/store/state.py": "e99d79a7d8ab2aa7fe1549f144079973019017b4",
-      "tests/test_evidence_and_outcomes.py": "1629b157c3b1a4b23dc2dca7f0edf3a671ccd9dd",
-      "tests/test_gate_policy.py": "bbd6a92275a028ee018f2f90c4321e0750320af4",
+      "tests/test_evidence_and_outcomes.py": "5f9f26592f70ac25b13c27cdd678f4779d9a17cf",
+      "tests/test_gate_policy.py": "cf02228ac66c7bfeed91c3f8f64a178ca72e944d",
       "tests/test_scenarios.py": "89ab461572d4d787baeda6825f3907af574c3a1e",
       "tests/test_state_store.py": "7b76f7e49a7f738fb4b8fa7088c7f229690bc046"
     }
