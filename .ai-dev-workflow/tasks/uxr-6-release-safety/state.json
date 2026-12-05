@@ -108,13 +108,11 @@
     "S5": {
       "status": "done",
       "files": [
-        "docs/usage.md",
-        "tests/test_evidence_and_outcomes.py",
-        "tests/test_gate_policy.py"
+        "tests/test_evidence_and_outcomes.py"
       ],
-      "note": "Focused regression and independent re-verification GO.",
+      "note": "Windows line endings in the interrupted-save regression test.",
       "agent": "claude-code",
-      "at": "2026-12-05T17:08:01Z"
+      "at": "2026-12-05T19:37:10Z"
     }
   },
   "checks": [
@@ -177,6 +175,36 @@
       "status": "passed",
       "summary": "Scanned 464 files: no findings.",
       "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-05T19:37:11Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 400.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-05T19:43:52Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 464 files: no findings.",
+      "fingerprint": "a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5"
     }
   ],
   "checkpoints": [
@@ -312,6 +340,24 @@
       "kind": "step",
       "agent": "claude-code",
       "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2",
+      "valid": true,
+      "changed_files": 14,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-05T19:36:52Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2",
+      "valid": true,
+      "changed_files": 14,
+      "session": "63568f36-4912-48a6-88f8-1d1eca44bdb6"
+    },
+    {
+      "at": "2026-12-05T19:37:10Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5",
       "valid": true,
       "changed_files": 14,
       "step": "S5"
@@ -562,6 +608,56 @@
       "agent": "claude-code",
       "from": "TESTING",
       "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-05T19:36:51Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FIXING",
+      "reason": "Windows CI run 47546715811: one test assumed LF endings in an archived record."
+    },
+    {
+      "at": "2026-12-05T19:36:52Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-05T19:37:10Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-05T19:37:11Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-test after the Windows test fix"
+    },
+    {
+      "at": "2026-12-05T19:43:52Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-05T19:43:53Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-05T19:47:11Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
     }
   ],
   "baseline": {
@@ -576,10 +672,10 @@
       "captured_at": "2026-12-05T05:55:51Z"
     }
   },
-  "updated_at": "2026-12-05T17:13:38Z",
+  "updated_at": "2026-12-05T19:47:11Z",
   "last_checkpoint": {
-    "at": "2026-12-05T17:08:01Z",
-    "fingerprint": "4bebd83e5c80741b47f67f4b992981a70bee4841da19258e5bc8b382d49e33e2",
+    "at": "2026-12-05T19:37:10Z",
+    "fingerprint": "a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5",
     "changes": {
       "CHANGELOG.md": "50478d1c8f4c5567c90b53cb3509ffaf7df8d716",
       "docs/roadmap/PRODUCT_EXPERIENCE.md": "7d49a6072cadddcc8e998b7d980a118badd0d7b2",
@@ -591,7 +687,7 @@
       "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "98843befd1699e6b2ba2758df17984dd1ca8dce3",
       "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "665ce7fc13da928c56c252689b42778da3a68ec7",
       "skills/ai-dev-workflow/scripts/aidw/store/state.py": "e99d79a7d8ab2aa7fe1549f144079973019017b4",
-      "tests/test_evidence_and_outcomes.py": "5f9f26592f70ac25b13c27cdd678f4779d9a17cf",
+      "tests/test_evidence_and_outcomes.py": "e5b51e58a37b658826531da36245ec1cc1871fc4",
       "tests/test_gate_policy.py": "cf02228ac66c7bfeed91c3f8f64a178ca72e944d",
       "tests/test_scenarios.py": "89ab461572d4d787baeda6825f3907af574c3a1e",
       "tests/test_state_store.py": "7b76f7e49a7f738fb4b8fa7088c7f229690bc046"

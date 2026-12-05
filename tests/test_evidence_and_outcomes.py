@@ -677,7 +677,9 @@ class RevisionEvidenceTest(WorkflowTestCase):
         self.wf("stage", "favorites", "PLANNING", "--reason", "Revise the plan")
         self.write(".ai-dev-workflow/tasks/favorites/plan.md", FILLED_PLAN.replace("Add the favorites", "Verify the favorites"))
         self.wf("stage", "favorites", "PLAN_APPROVAL")
-        matrix = (self.task / "verification.md").read_text(encoding="utf-8")
+        record = self.task / "verification.md"
+        record.write_bytes(record.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))  # as on Windows
+        matrix = record.read_bytes().decode("utf-8")  # the archive keeps the bytes as they were
         approved = {p.name: p.read_bytes() for p in (self.task / "approved").iterdir()}
         with mock.patch.object(api, "save_state", side_effect=OSError("synthetic interruption")):
             with self.assertRaises(OSError):

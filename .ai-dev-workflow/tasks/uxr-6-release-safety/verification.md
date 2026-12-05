@@ -7,8 +7,8 @@ Written by `workflow.py run`; do not edit between the markers.
 <!-- aidw:checks:start -->
 | Check | Status | Summary | Code fingerprint | When | Agent |
 |---|---|---|---|---|---|
-| privacy | passed | Scanned 464 files: no findings. | `4bebd83e5c` | 2026-12-05T17:13:29Z | claude-code |
-| unit | passed | OK (skipped=1) | `4bebd83e5c` | 2026-12-05T17:08:01Z | claude-code |
+| privacy | passed | Scanned 464 files: no findings. | `a7a9cefc23` | 2026-12-05T19:43:52Z | claude-code |
+| unit | passed | OK (skipped=1) | `a7a9cefc23` | 2026-12-05T19:37:11Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -39,6 +39,9 @@ The block above is the evidence of the earlier candidate aff899b and stays attri
 aff899b (IR-1, IR-2), both were reproduced with fixtures on that commit, fixed, and verified: 357 tests (1 skipped) on
 Python 3.13.2 and 3.9.6, ruff and mypy clean, focused independent re-verification GO. Evidence for the corrected commit
 is appended after its CI run.
+The first corrected commit 31b4def failed release CI run 47546715811 on both Windows jobs (one test assumed LF endings in
+an archived record; the other five jobs passed). The failure was reproduced on macOS with a CRLF record and the test was
+fixed to compare the preserved bytes. Engine code is unchanged from 31b4def.
 
 ## Limitations
 

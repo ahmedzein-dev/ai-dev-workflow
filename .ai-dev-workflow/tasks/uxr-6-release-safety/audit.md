@@ -39,6 +39,7 @@ No project standards files are configured; privacy scan and lint passed.
 | F-19 | Minor | A | A current optional result that is failed, blocked or not applicable does not limit the outcome | gates.py | Deferred | documented; owner may revisit |
 | F-20 | Minor | E | With only partial runs, a different subset refreshes optional evidence | gates.py | Deferred | documented |
 | F-21 | Minor | C | Invalid input list on a previously run optional check gives an unclear message | evidence.py | Deferred | fixing the config recovers |
+| F-22 | Important | G | Release CI failed on Windows: a regression test assumed LF endings | tests | Fixed | reproduced with CRLF, fixed, re-tested |
 | F-9 | Minor | G | Decision during AUDIT with required manifest-diff resets the audit record | gates.py | Deferred | owner may revisit |
 | F-10 | Minor | G | Engine change requires the matrix again for built-in/parser projects (documented) | evidence.py | Deferred | owner may revisit |
 | F-11 | Minor | G | Distrusted legacy analyzer baseline cannot be re-established; it now fails closed under `new` and says why | api.py | Deferred | owner may revisit |
