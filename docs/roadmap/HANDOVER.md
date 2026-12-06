@@ -1,31 +1,86 @@
-# Handover — resume without reconstructing decisions
+# Handover — authoritative entry point for resuming development
 
-Last updated 2026-12-06 (D-047, D-048). Written for Claude Code or Codex taking over the project.
+Verified 2026-12-06 against `phase-1/foundations` at `de4d1ca97f25dbcaf5d7fb19b308a712cabddc36` and the local machine. Read this file first, then only the documents it links. Do not repeat completed research, reviews or implementation. Reply to the owner in Arabic (technical identifiers stay as they are).
 
-## State
+## 1. Verified state
 
-- Roadmap: 20 phases, 239 features in the master roadmap, **Practical MVP of 64 features** (24 completed, 40 planned). Source of statuses: [roadmap-data.js](roadmap-data.js); history: [PROGRESS.md](PROGRESS.md); decisions: [DECISIONS.md](DECISIONS.md) (D-047 MVP, D-048 deferred event-log integrity).
-- Release: v1.0.3 published (tag `v1.0.3` on `7586112`), installed managing engine v1.0.3. UXR-6 closed Completed with Limitations; its accepted limitations are in the 1.0.3 release notes and CHANGELOG.
-- The installed stable engine manages the project (self-hosting). Never replace it with the development copy without separate owner authorization. Tags, publication and engine replacement each need their own owner authorization.
+| Item | Value |
+|---|---|
+| Repository | https://github.com/ahmedzein-dev/ai-dev-workflow (MIT, Python standard library only) |
+| Development branch | `phase-1/foundations` = `de4d1ca` (roadmap reconciliation records on top of `809e1c3`; engine source identical to `7586112`) |
+| Release | `v1.0.3` (annotated tag on `7586112`, GitHub release published 2026-12-06). `main` = `a964cad`, `release/1.0.x` = `6a7cba0` (older security line) |
+| Installed managing engine | **v1.0.3**, user-level copy `~/.agents/skills/ai-dev-workflow`, symlinked from `~/.claude/skills/` and `~/.gemini/config/skills/`. Backup of v1.0.2: `MUR_Review/installed-engine-1.0.2-backup/` |
+| Engine rule | The installed stable engine manages every task (self-hosting). Never replace it with a development copy without separate owner authorization |
+| Roadmap | 20 phases, **239** features; **Practical MVP 64** (24 completed, 40 planned); 21 deferred; progress 24 / 64. Verified by `tests/test_roadmap_data.py` |
+| Closed tasks | UXR-6 (Completed with Limitations), `practical-mvp-roadmap` (Completed) |
+| Last CI | run 47623898099 on `de4d1ca`: success. Release candidate `7586112`: 7/7 |
 
-## What the owner decided
+Local root: `~/Documents/ChatGPT/AIDevWorkflow/`. Each sub-folder is a git worktree or clone; their `origin` is a local path, so **push to the GitHub URL**, not to `origin`.
 
-1. The MVP is the smallest useful end-to-end engineering partner: engineering intelligence, adaptive questioning, requirements and dependency discovery, UI/UX, visual and interaction design intelligence, cross-disciplinary coordination (designers, backend, product owners, QA, DevOps, security), evidence-based decisions, delivery, and approval, security and evidence integrity.
-2. Order: B1 Discovery (13), B2 Decisions (12), B3 Trust (8), B4 Release (7). A mandatory security or correctness prerequisite overrides the order. The supervised practical evaluation may start in B2 once F2.3.2, F2.6.2, F2.5.1 and F2.5.2 are in place.
-3. F2.7.2 already has a reviewed candidate: rehearse its integration, do not rebuild it.
-4. Option A: the MVP has **no event-log tampering detection and no generalized corruption recovery** (F2.1.2, F2.4.1, F2.4.2 deferred). Phase 6 and Phase 9 still depend on them.
-5. Design and accessibility are acceptance criteria of existing features, not new engines, modes or approval stages (see D-047). Rendered-interface checks are required checks in TESTING, kept apart from code tests; unavailable visual evidence is Not Verified or Blocked, never Passed. Optional or supplemental checks alone never establish a mandatory criterion.
-6. A multi-component repository is detected and reported only; silently omitting a required check is never success (TD-03; F1.1.3 and F1.4.1 own the full fix).
+| Folder | Purpose |
+|---|---|
+| `formal-mvp-roadmap` | Branch `docs/practical-mvp-reconciliation` = `de4d1ca`, clean. Use it or a fresh worktree from `phase-1/foundations` for new work |
+| `formal-uxr6` | Branch `safety/uxr-6-release-safety`. Holds uncommitted task-only `.ai-dev-workflow/config.json` and `templates/uxr-6-approved-structure.*`. **Keep, never commit, never use as project config** |
+| `formal-f272` | Separate clone with the F2.7.2 candidate (section 4) |
+| `formal-f*`, `integration-*`, `release-candidate-*`, `pilot-*` | Earlier feature candidates and rehearsals; leave untouched |
+| `MUR_Review/` | Review packages, proposals, evidence notes, `.venv-f173-checks` (ruff, mypy) and the v1.0.2 backup |
 
-## Working rules
+## 2. Approved decisions (do not reopen)
 
-- Every feature needs its own specification and plan, each approved by the owner in their own words, recorded with `approve --evidence`. Never self-approve.
-- Preserve existing approvals, completed work and other agents' uncommitted changes. Do not touch FlutterOps or unrelated repositories.
-- Reuse valid evidence; avoid repeated research, reports and infrastructure. Value over complexity; proof, not assumptions.
-- Commit records separately from source. Use the project identity from `git log -1 --format=%an` of `82c5d79`, and never commit task-specific config or templates.
-- Reply to the owner in Arabic (technical identifiers stay as they are).
-- Run `python3 -m unittest discover -s tests` (includes `test_roadmap_data.py`), `python3 tools/prepublish_check.py` and `tools/check_version_consistency.py`. Lint: ruff and mypy from `requirements-dev.txt`.
+Authoritative texts: [DECISIONS.md](DECISIONS.md) D-030, D-046, **D-047** (Practical MVP), **D-048** (Option A), [MASTER_ROADMAP.md](MASTER_ROADMAP.md), [PROGRESS.md](PROGRESS.md), [phases/](phases/). Summary:
 
-## Next action
+1. The MVP is the smallest useful end-to-end engineering partner: engineering intelligence, adaptive questioning, requirements and dependency discovery, UI/UX, visual and interaction design intelligence, cross-disciplinary coordination, evidence-based decisions, delivery, and approval, security and evidence integrity. "Powerful Inside. Simple Outside. Value over complexity. Proof, not assumptions."
+2. Reuse existing profiles, records, instructions and engine mechanisms. No new engines, modes or approval stages.
+3. Design capabilities are acceptance criteria of existing features (F3.1.3, F3.2.2, F3.4.2, F4.2.2, F4.4.1, F4.4.2, F4.5.1, F5.5.1, F5.6.1): review of existing UI, usability and visual problems against named principles, professional coherent UI when design is delegated, accessibility, states, responsive behavior, rendered-result verification as required checks in TESTING (kept apart from code tests; unavailable visual evidence is Not Verified or Blocked), messages to designers, backend, product owners, QA, DevOps and security.
+4. Option A: expanded events, hash-chained event log and generalized corruption recovery (F2.1.2, F2.4.1, F2.4.2) are deferred. The MVP does **not** detect tampering with the event history. Phase 6 and Phase 9 still depend on them.
+5. A multi-component repository is detected and reported only; silently omitting a required check is never success (TD-03; F1.1.3 and F1.4.1 own the full fix).
+6. UXR-6 limitation: a check needed for a mandatory criterion must be required, run with its full invocation and declare its inputs; optional or supplemental checks alone never establish it.
 
-**None is authorized.** The owner must explicitly instruct the start of F2.7.2 integration rehearsal and Bundle 1. Then follow the engine's own stages (`new`, `discover`, spec, plan, approvals, `preflight`, `step`, `run`, `outcome`, `close`) under the installed engine.
+## 3. Bundles and mandatory dependencies
+
+Order: completed work, then **B1 Discovery (13)**, **B2 Decisions (12)**, **B3 Trust (8)**, **B4 Release (7)**. Security and correctness prerequisites override the order; the supervised practical evaluation may start in B2 once F2.3.2, F2.6.2, F2.5.1 and F2.5.2 are in place. Exact feature lists and the dependency changes: D-047 and [phases/](phases/); `roadmap-data.js` is the single source of statuses.
+
+- B1: F2.7.2, F1.1.2, F1.7.1, F1.7.2, F3.1.3, F3.2.2, F4.1.2, F4.1.3, F4.1.4, F4.2.2, F4.4.1, F4.4.2, F5.5.1
+- B2: F2.7.3, F4.2.1, F4.3.2, F4.3.4, F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.3.1, F5.3.2, F5.5.2
+- B3: F2.3.2, F2.3.3, F2.5.1, F2.5.2, F2.5.3, F2.6.2, F2.6.3, F2.2.2
+- B4: F1.6.1, F1.6.3, F3.4.2, F1.7.4, F4.5.1, F5.6.1, F5.6.2 (F1.6.3 docs precede F5.6.2, Gate A)
+
+## 4. Exact next action
+
+**Authorization status: none.** The owner must explicitly instruct the start. Then the first action is the **F2.7.2 integration rehearsal** (generic hash-bound approvals and decision-set approvals). Rehearse integration of the existing candidate; do not rebuild it.
+
+- Candidate: folder `formal-f272`, branch `phase-2/f2-7-2-ci-candidate`, commit `9bfc84a5af76c9bff9ee332e9359a0e01cddc2ef` (also on GitHub), source fingerprint `18b43afd3d552b1fb134958caeb3b36b88870939fe5c86b62d5f2b0a15690dbe`.
+- Task `generic-approvals-f2-7-2` (records uncommitted in `formal-f272/.ai-dev-workflow/tasks/`): stage FINAL_REPORT, outcome Completed in isolation, "awaits integration and formal closure authorization". Spec v1 SHA-256 `c22620d78a6a2a35ed44999fef86c0ec298fc904b87986909f2945f6085e59ce`, plan v1 SHA-256 `00589a99e6bf02add51297c4dbd0c25f294cd3a5ff0c4ff7be0d9e7451e33baf`, both approved by the owner (recorded by Codex, 2026-12-04). Do not re-approve or recreate them.
+- Reusable evidence: CI run 47327057813 (7/7 on `9bfc84a`), `unit` and `privacy` passed, independent review with findings F-1 and F-2 (Important) and F-3 (Minor) all Fixed. Read the task's `report.md`, `audit.md`, `verification.md` instead of re-auditing.
+- The candidate was built before v1.0.3 and the roadmap reconciliation. Rehearse its integration on `phase-1/foundations` (rebase or replay, then `unit`, `privacy`, version check, CI) in a fresh worktree; expect conflicts only in roadmap docs and tests. Closing it still needs the owner's authorization for integration and for closure.
+- Then B1 in order; each feature needs its own specification and plan approved by the owner. Existing early-feature candidate specs: `MUR_Review/F5.5.1/`, `MUR_Review/F1.7.4/`, `MUR_Review/F2.3.1-*`, other `MUR_Review/*.md` notes (F1.7.1 baseline and review packages are in the `.zip` files).
+
+## 5. Technical debt, limitations, guarantees
+
+- Debt and risks: [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) (TD-19 approval authenticity, TD-29 multi-file persistence, TD-30 internal writers, **TD-31** event log and recovery), [RISK_REGISTER.md](RISK_REGISTER.md) (R-29), [docs/security.md](../security.md), [CHANGELOG.md](../../CHANGELOG.md) 1.0.3 entry for the owner-accepted UXR-6 limitations (F-9 to F-14, F-19 to F-21).
+- Not provided by the MVP: event-log tamper detection and generalized recovery; pattern-based secret detection only; Windows directory durability; mixed-engine concurrency; upgrade and rollback exercised on macOS with Python 3.13 only.
+- Guarantees that must never weaken: hash-bound approvals and frozen snapshots, approval channel provenance (A0/A1 labels), task and `ACTIVE` locks, state validation, durable per-file writes, revision-bound current evidence, profile minimum depth, no mandatory criterion from optional checks.
+
+## 6. Policies and roles
+
+- **Owner approval:** the owner approves specs, plans, integration into `phase-1/foundations`, tags, publication and installed-engine replacement, each separately and in their own words, quoted with `approve --evidence`. No agent, subagent report or notification counts as approval. Silence is not approval.
+- **Claude Code / Codex:** implement under the installed engine (`new`, `discover`, spec, plan, `preflight`, `step`, `run`, `outcome`, `close`); both may resume each other's tasks through the records. Commit records separately from source, never force-push, never commit task-specific config or templates.
+- **ChatGPT:** independent reviewer of artifacts, hashes, CI and diffs; has no repository access. Send review packages as zip files in `MUR_Review/` with full SHA-256 fingerprints.
+- **Independent audit:** a separate-context reviewer (subagent or other agent) before closing a task, with Critical and Important findings fixed or owner-accepted.
+- **Models, effort and cost:** no model or effort policy is recorded in this repository or by the owner in writing. Do not assume one: ask the owner at the start of the session. The audited work so far ran on Claude Sonnet 5.5 with separate-context subagents for audits; independent audits must not be run by the agent that wrote the change.
+- **Efficiency policy (owner):** deliver usable capabilities over infrastructure; group related work; reuse valid evidence; minimize rereading and reports; continue authorized work without avoidable interruptions; never trade correctness or security for usage; stop at each stated boundary.
+- **Git:** author commits with the project identity (`git log -1 --format='%an <%ae>' 82c5d79`, a GitHub noreply address); end messages with the `Co-Authored-By` line the session specifies. Push to `https://github.com/ahmedzein-dev/ai-dev-workflow` by explicit URL. `gh` and pushes need network access outside the Bash sandbox.
+- **Do not touch:** FlutterOps or any unrelated repository or session.
+
+## 7. Recovering context efficiently
+
+1. Read this file, then [PROGRESS.md](PROGRESS.md) "Now" and the newest log entries.
+2. For a feature: its row and acceptance criteria in `phases/PHASE_0N.md`, its decisions in [DECISIONS.md](DECISIONS.md), then `roadmap-data.js` for status. Do not read the whole roadmap.
+3. For an earlier task: `.ai-dev-workflow/tasks/<task>/report.md`, then `verification.md` and `audit.md` only if needed. Existing approvals and evidence stay valid; renew only what the engine reports stale.
+4. For the engine: `python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py status <task> --agent <name>` and its references under `~/.agents/skills/ai-dev-workflow/references/`.
+5. Checks: `cd tests && python3 -m unittest`, `python3 tools/prepublish_check.py`, `python3 tools/check_version_consistency.py`; ruff and mypy via `MUR_Review/.venv-f173-checks/bin/`.
+6. Memory outside the repository (per account) is a convenience only; this file and the linked documents are authoritative.
+
+## 8. Never in this repository
+
+No credentials, tokens, personal data or private notes. The privacy scan (`tools/prepublish_check.py`) runs in CI.
