@@ -1,0 +1,669 @@
+{
+  "schema": 1,
+  "id": "practical-mvp-roadmap",
+  "title": "Practical MVP roadmap reconciliation",
+  "type": "feature",
+  "created_at": "2026-12-06T06:50:08Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow reconcile the roadmap to the owner-approved 64-feature Practical MVP",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/roadmap-data.js,docs/roadmap/DECISIONS.md,docs/roadmap/PROGRESS.md,docs/roadmap/MASTER_ROADMAP.md,docs/roadmap/phases/PHASE_01.md,docs/roadmap/phases/PHASE_02.md,docs/roadmap/phases/PHASE_03.md,docs/roadmap/phases/PHASE_04.md,docs/roadmap/phases/PHASE_05.md,docs/roadmap/REQUIREMENTS_TRACEABILITY.md,docs/roadmap/TECHNICAL_DEBT.md,CHANGELOG.md",
+      "docs/roadmap/roadmap-data.js",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/PROGRESS.md",
+      "docs/roadmap/MASTER_ROADMAP.md",
+      "docs/roadmap/phases/PHASE_01.md",
+      "docs/roadmap/phases/PHASE_02.md",
+      "docs/roadmap/phases/PHASE_03.md",
+      "docs/roadmap/phases/PHASE_04.md",
+      "docs/roadmap/phases/PHASE_05.md",
+      "docs/roadmap/REQUIREMENTS_TRACEABILITY.md",
+      "docs/roadmap/TECHNICAL_DEBT.md",
+      "CHANGELOG.md"
+    ],
+    "summary": "Roadmap data flags 84 MVP features (24 done). Owner approved 64: 24 done + bundles B1-B4 (40, adds F4.1.3), 21 deferred, Option A for events/chain. Six epic-level dependency conflicts (C-1..C-6) and no UI/UX/design coverage in any acceptance criteria were found by computing the data file."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "ce041facedad53965f85cfda10b965f9a381383af056424667b44fbeb6fe0ede",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner 2026-12-06: I explicitly approve the specification with SHA-256 ce041facedad53965f85cfda10b965f9a381383af056424667b44fbeb6fe0ede",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-06T07:17:56Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "b1d57377795db9aaf8905dc12ddecb99783db1b95475ba35dc8a0737047a30fb",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner 2026-12-06: I explicitly approve the implementation plan with SHA-256 b1d57377795db9aaf8905dc12ddecb99783db1b95475ba35dc8a0737047a30fb",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-06T07:17:57Z",
+      "spec_sha256": "ce041facedad53965f85cfda10b965f9a381383af056424667b44fbeb6fe0ede",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "ce041facedad53965f85cfda10b965f9a381383af056424667b44fbeb6fe0ede",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-06T07:10:25Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-06T07:10:25Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Proposals rest on the computed roadmap-data.js, phase tables and epic ranges inspected in discovery; no new code structures.",
+        "agent": "claude-code",
+        "at": "2026-12-06T07:10:25Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-06T07:10:25Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1"
+      ],
+      "FR-2": [
+        "AC-5"
+      ],
+      "FR-3": [
+        "AC-5"
+      ],
+      "FR-4": [
+        "AC-3"
+      ],
+      "FR-5": [
+        "AC-4"
+      ],
+      "FR-6": [
+        "AC-6"
+      ],
+      "FR-7": [
+        "AC-2"
+      ],
+      "FR-8": [
+        "EC-6"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:documentation and data change, no user interaction",
+      "offline": "n/a:documentation and data change, no user interaction",
+      "server-error": "n/a:documentation and data change, no user interaction",
+      "empty-result": "n/a:documentation and data change, no user interaction",
+      "app-killed": "n/a:documentation and data change, no user interaction",
+      "concurrent-change": "n/a:documentation and data change, no user interaction",
+      "stale-data": "n/a:documentation and data change, no user interaction",
+      "lost-response": "n/a:documentation and data change, no user interaction"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "tests/test_roadmap_data.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:18:42Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "docs/roadmap/roadmap-data.js",
+        "docs/roadmap/phases/PHASE_01.md",
+        "docs/roadmap/phases/PHASE_02.md",
+        "docs/roadmap/phases/PHASE_03.md",
+        "docs/roadmap/phases/PHASE_04.md",
+        "docs/roadmap/phases/PHASE_05.md"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:19:31Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "docs/roadmap/phases/PHASE_01.md",
+        "docs/roadmap/phases/PHASE_02.md",
+        "docs/roadmap/phases/PHASE_05.md"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:20:09Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "docs/roadmap/phases/PHASE_03.md",
+        "docs/roadmap/phases/PHASE_04.md"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:20:10Z",
+      "generation": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        "docs/roadmap/DECISIONS.md",
+        "docs/roadmap/MASTER_ROADMAP.md",
+        "docs/roadmap/PROGRESS.md",
+        "docs/roadmap/HANDOVER.md"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:21:24Z",
+      "generation": 1
+    },
+    "S6": {
+      "status": "done",
+      "files": [
+        "docs/roadmap/TECHNICAL_DEBT.md",
+        "docs/roadmap/RISK_REGISTER.md",
+        "docs/security.md",
+        "CHANGELOG.md"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:21:24Z",
+      "generation": 1
+    },
+    "S7": {
+      "status": "done",
+      "files": [
+        "tests/test_roadmap_data.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:21:30Z",
+      "generation": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:21:31Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "912ddecc4355c212fb0f5425edbd087342d286e91812111f455b1721653fef55",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 314.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "d53db3064ef1e1c2bbc2ff030a91dabbd525795718a7e12ce32cb7f4c8af260f"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:26:45Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "60fd7f576601cdd2ef950209b80267e5aacad4c136e753be9a62ebd3d85db637",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 473 files: no findings.",
+      "fingerprint": "d53db3064ef1e1c2bbc2ff030a91dabbd525795718a7e12ce32cb7f4c8af260f"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:29:36Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "912ddecc4355c212fb0f5425edbd087342d286e91812111f455b1721653fef55",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 296.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "b5acd913b51fa4705057ddc59beb79379f3d19b6e7369a103a4d871664493e87"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-06T07:34:33Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "60fd7f576601cdd2ef950209b80267e5aacad4c136e753be9a62ebd3d85db637",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 474 files: no findings.",
+      "fingerprint": "b5acd913b51fa4705057ddc59beb79379f3d19b6e7369a103a4d871664493e87"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-06T07:17:57Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-06T07:17:57Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5",
+      "valid": true,
+      "changed_files": 0,
+      "session": "63568f36-4912-48a6-88f8-1d1eca44bdb6"
+    },
+    {
+      "at": "2026-12-06T07:18:42Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "d41ba5b3ace51ef6517b920c7972da38f1d49d0187857c08d571d2dadf96067f",
+      "valid": true,
+      "changed_files": 1,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-06T07:19:31Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "9124ae298fe4d5ff94d9ec8696fd28dc9d44b0bb13588d3564fe53cb8d95d579",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-06T07:20:09Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "f31174918c0f17eba7ed0e21ec6efed76c7b20a64b70acca6748febba02d2f3c",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-06T07:20:10Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "f31174918c0f17eba7ed0e21ec6efed76c7b20a64b70acca6748febba02d2f3c",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-06T07:21:24Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "d53db3064ef1e1c2bbc2ff030a91dabbd525795718a7e12ce32cb7f4c8af260f",
+      "valid": true,
+      "changed_files": 15,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-06T07:21:24Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "d53db3064ef1e1c2bbc2ff030a91dabbd525795718a7e12ce32cb7f4c8af260f",
+      "valid": true,
+      "changed_files": 15,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-06T07:21:30Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "d53db3064ef1e1c2bbc2ff030a91dabbd525795718a7e12ce32cb7f4c8af260f",
+      "valid": true,
+      "changed_files": 15,
+      "step": "S7"
+    },
+    {
+      "at": "2026-12-06T07:29:36Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "b5acd913b51fa4705057ddc59beb79379f3d19b6e7369a103a4d871664493e87",
+      "valid": true,
+      "changed_files": 15,
+      "session": "63568f36-4912-48a6-88f8-1d1eca44bdb6",
+      "unattributed": [
+        "docs/roadmap/phases/PHASE_02.md",
+        "docs/roadmap/phases/PHASE_03.md",
+        "docs/roadmap/phases/PHASE_04.md",
+        "docs/roadmap/phases/PHASE_05.md",
+        "docs/roadmap/roadmap-data.js",
+        "tests/test_roadmap_data.py"
+      ]
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-06T06:50:08Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow reconcile the roadmap to the owner-approved 64-feature Practical MVP"
+    },
+    {
+      "at": "2026-12-06T06:50:13Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 1
+    },
+    {
+      "at": "2026-12-06T06:50:14Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-06T06:50:26Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 13
+    },
+    {
+      "at": "2026-12-06T06:50:32Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-06T06:51:49Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "c1dfb011"
+    },
+    {
+      "at": "2026-12-06T06:51:57Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-06T07:10:25Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "ce041fac"
+    },
+    {
+      "at": "2026-12-06T07:17:56Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "ce041fac",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-06T07:17:56Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-06T07:17:57Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-06T07:17:57Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 1,
+      "sha256": "b1d57377",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-06T07:17:57Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-06T07:17:57Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-06T07:18:42Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-06T07:19:31Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-06T07:20:09Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-06T07:20:10Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-06T07:21:24Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-06T07:21:24Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-06T07:21:30Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S7",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-06T07:21:31Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-06T07:26:45Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-06T07:26:46Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-06T07:27:12Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-06T07:29:30Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FIXING",
+      "reason": "Audit minor findings 1,3,4,5,6 and 2"
+    },
+    {
+      "at": "2026-12-06T07:29:36Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-06T07:29:36Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-verify after audit minor fixes"
+    },
+    {
+      "at": "2026-12-06T07:34:33Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-06T07:34:33Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-06T07:34:59Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-06T07:34:59Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-06T07:35:08Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "593b29532ab5606d97e577f02c48252ebc952d9c",
+      "dirty": {},
+      "captured_at": "2026-12-06T06:50:08Z"
+    },
+    "implementation": {
+      "head": "593b29532ab5606d97e577f02c48252ebc952d9c",
+      "dirty": {},
+      "captured_at": "2026-12-06T07:17:57Z"
+    }
+  },
+  "updated_at": "2026-12-06T07:35:08Z",
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "ce041facedad53965f85cfda10b965f9a381383af056424667b44fbeb6fe0ede",
+      "b1d57377795db9aaf8905dc12ddecb99783db1b95475ba35dc8a0737047a30fb"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-06T07:29:36Z",
+    "fingerprint": "b5acd913b51fa4705057ddc59beb79379f3d19b6e7369a103a4d871664493e87",
+    "changes": {
+      "CHANGELOG.md": "810da25433dfb3e2f20e712c545adc2a1e11ce42",
+      "docs/roadmap/DECISIONS.md": "cc6b76e5c8d588e1f4106a82dc3900cfe961f80a",
+      "docs/roadmap/HANDOVER.md": "60f0a87a176a62c20240782482317653efe0dd3d",
+      "docs/roadmap/MASTER_ROADMAP.md": "e27445af268b9581b4f3aba6104caec14b07f339",
+      "docs/roadmap/PROGRESS.md": "6898f80a845dcfd984e6004fcb7a0f85d3b21306",
+      "docs/roadmap/RISK_REGISTER.md": "2b440417f6bf5e310b63b334c300215dfb57e5b9",
+      "docs/roadmap/TECHNICAL_DEBT.md": "c86c2196b94ecc1c7ea22a6b1e000cd0a51ef4b9",
+      "docs/roadmap/phases/PHASE_01.md": "1a73c1c30dbe6e8bf6b50b78dd516d3a43206032",
+      "docs/roadmap/phases/PHASE_02.md": "4ecfa789423be66d323949cc8b5d287a80f87fe4",
+      "docs/roadmap/phases/PHASE_03.md": "b3a288cb70b3754e4531294df2ed8a006f5c3784",
+      "docs/roadmap/phases/PHASE_04.md": "96b2315d1c4bec2ee3e183f1defdcb157b40cf10",
+      "docs/roadmap/phases/PHASE_05.md": "7dcc881707b2e4a87c1a08dbdef074acff736f11",
+      "docs/roadmap/roadmap-data.js": "493f27e5be0d737acccbe56a53de8ddb59c81ae5",
+      "docs/security.md": "bf12ca3c930d5e16b2f043fbe055eec2c2acc9bc",
+      "tests/test_roadmap_data.py": "cf6b15828d5eb2e90c63529e36f9e3a5c3450aaf"
+    }
+  },
+  "matrix_context": "fa706bc466135bef349ef25c87ead67638fd8baad1c41f01e0fe613a1791f865",
+  "unresolved_evidence_findings": {},
+  "audit_context": "563c6ef10b1a08c3756020d00761575fa7c62b30409798115cf1a1f45597f0c9",
+  "report_context": "156ed72c6e92c20485c5260790f09a8023fa1687852d91c198903935b5ddcae0",
+  "closed_at": "2026-12-06T07:35:08Z"
+}
