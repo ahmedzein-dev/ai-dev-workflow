@@ -65,9 +65,18 @@ Order: completed work, then **B1 Discovery (13)**, **B2 Decisions (12)**, **B3 T
 
 - **Owner approval:** the owner approves specs, plans, integration into `phase-1/foundations`, tags, publication and installed-engine replacement, each separately and in their own words, quoted with `approve --evidence`. No agent, subagent report or notification counts as approval. Silence is not approval.
 - **Claude Code / Codex:** implement under the installed engine (`new`, `discover`, spec, plan, `preflight`, `step`, `run`, `outcome`, `close`); both may resume each other's tasks through the records. Commit records separately from source, never force-push, never commit task-specific config or templates.
-- **ChatGPT:** independent reviewer of artifacts, hashes, CI and diffs; has no repository access. Send review packages as zip files in `MUR_Review/` with full SHA-256 fingerprints.
+- **ChatGPT role:** independent, read-only access to the GitHub repository, commits, source code and CI results. No direct access to the local machine or to uncommitted files. Its reviews rely on committed artifacts, full SHA-256 fingerprints and zip review packages in `MUR_Review/`.
 - **Independent audit:** a separate-context reviewer (subagent or other agent) before closing a task, with Critical and Important findings fixed or owner-accepted.
-- **Models, effort and cost:** no model or effort policy is recorded in this repository or by the owner in writing. Do not assume one: ask the owner at the start of the session. The audited work so far ran on Claude Sonnet 5.5 with separate-context subagents for audits; independent audits must not be run by the agent that wrote the change.
+- **Model and effort policy (owner, 2026-12-06):**
+  - Haiku 5.5: simple operations, file extraction and administrative tasks.
+  - Sonnet 5.5 Medium: default for routine engineering, implementation and planning.
+  - Sonnet 5.5 High: genuinely complex engineering tasks that need deeper reasoning.
+  - Opus 5.5: complex architecture, security and critical engineering decisions, only when justified.
+  - Ultracode: OFF by default.
+  - One execution agent by default. Additional agents only for independent verification or when their benefit justifies the usage.
+  - Before each execution task, recommend exactly one model, one fixed effort level, Ultracode status, agent count and a brief justification.
+  - Optimize engineering quality, execution speed and usage consumption without compromising correctness, security or mandatory verification.
+  - Independent audits must not be run by the agent that wrote the change.
 - **Efficiency policy (owner):** deliver usable capabilities over infrastructure; group related work; reuse valid evidence; minimize rereading and reports; continue authorized work without avoidable interruptions; never trade correctness or security for usage; stop at each stated boundary.
 - **Git:** author commits with the project identity (`git log -1 --format='%an <%ae>' 82c5d79`, a GitHub noreply address); end messages with the `Co-Authored-By` line the session specifies. Push to `https://github.com/ahmedzein-dev/ai-dev-workflow` by explicit URL. `gh` and pushes need network access outside the Bash sandbox.
 - **Do not touch:** FlutterOps or any unrelated repository or session.
