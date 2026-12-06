@@ -6,9 +6,9 @@
   "created_at": "2026-12-04T19:40:19Z",
   "created_by": "codex",
   "invocation": "Owner approved the exact UXR-6 AIDevWorkflow specification and requested official planning.",
-  "stage": "AUDIT",
-  "status": "active",
-  "outcome": null,
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed with Limitations",
   "template": {
     "path": ".ai-dev-workflow/templates/uxr-6-approved-structure.md",
     "sha256": "19c0ab39d19d1a2847399e325a482ec6cfcaecb39ae10b228b7ae825c50b442c",
@@ -658,6 +658,19 @@
       "agent": "claude-code",
       "from": "TESTING",
       "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-05T20:05:40Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-06T06:23:11Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed with Limitations"
     }
   ],
   "baseline": {
@@ -672,7 +685,7 @@
       "captured_at": "2026-12-05T05:55:51Z"
     }
   },
-  "updated_at": "2026-12-05T19:47:11Z",
+  "updated_at": "2026-12-06T06:23:11Z",
   "last_checkpoint": {
     "at": "2026-12-05T19:37:10Z",
     "fingerprint": "a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5",
@@ -692,5 +705,6 @@
       "tests/test_scenarios.py": "89ab461572d4d787baeda6825f3907af574c3a1e",
       "tests/test_state_store.py": "7b76f7e49a7f738fb4b8fa7088c7f229690bc046"
     }
-  }
+  },
+  "closed_at": "2026-12-06T06:23:11Z"
 }

@@ -43,6 +43,15 @@ The first corrected commit 31b4def failed release CI run 47546715811 on both Win
 an archived record; the other five jobs passed). The failure was reproduced on macOS with a CRLF record and the test was
 fixed to compare the preserved bytes. Engine code is unchanged from 31b4def.
 
+Exact corrected candidate 7586112250955600cb6440e91ca771d2c78a3c58 (code fingerprint a7a9cefc236d8719f7b79a4b0c5c6ade365791ea35c16357decd40ee5e3a87d5),
+branch phase-1/v1.0.3-uxr6-ci-candidate:
+- Release CI run 47561844139 (attempt 1): lint and all six OS/Python test jobs succeeded.
+- On an archive of that commit: privacy scan 462 files, no findings; version check 1.0.3 passed.
+- Disposable macOS project: install of v1.0.2, upgrade dry-run, upgrade to 1.0.3 (77 files per copy identical to source,
+  doctor clean), legacy closed task outcome Completed and byte-identical, legacy active task fails closed then recovers through
+  supported commands with its analyzer baseline kept, rollback to 1.0.2 with 25 record files byte-identical to the backup.
+- The test-only commit 7586112 was verified by the local suites and release CI; it did not get a separate independent review.
+
 ## Limitations
 
 Windows and Linux are covered only by release CI; installation, upgrade and rollback were exercised on macOS with Python 3.13 only. Rollback of records newly written by 1.0.3 relies on restoring the backup. Concurrent writers were not exercised.
