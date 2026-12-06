@@ -1,16 +1,16 @@
 /* AIDevWorkflow roadmap data: the single source of feature statuses for roadmap.html.
  * Generated on 2026-11-22 from the phase files, DECISIONS.md and REQUIREMENTS_TRACEABILITY.md; afterwards, update a
  * status only from recorded evidence (a closed AIDevWorkflow task, a test run, CI) and log it in PROGRESS.md.
- * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of v1.5 (D-030).
+ * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of the Practical MVP of 64 features (D-047; D-030 defined the earlier 84).
  */
 window.ROADMAP = {
- "updated": "2026-12-04",
+ "updated": "2026-12-06",
  "baselineCommit": "6849eca",
  "current": {
   "phase": 1,
   "next": {
-   "en": "The engineering record store, declarative gate table and threat model are Completed. Approval Channel and Identity is Completed. Next under D-046: Engineering Profiles and Adaptive Depth. TD-19 remains open.",
-   "ar": "اكتمل مخزن السجلات الهندسية وجدول البوابات ونموذج التهديدات. اكتملت قناة الموافقة والهوية. التالي وفق D-046 هو ملفات التعريف الهندسية والعمق التكيّفي. تظل TD-19 مفتوحة."
+   "en": "Roadmap reconciled to the Practical MVP of 64 features (D-047, D-048). No feature work is authorized until the owner instructs the start of F2.7.2 integration rehearsal and Bundle 1. See HANDOVER.md.",
+   "ar": "تمت تسوية خارطة الطريق على الحد الأدنى العملي للمنتج بـ 64 ميزة (D-047 وD-048). لا يُصرَّح بأي عمل على الميزات حتى يوجّه المالك ببدء مراجعة دمج F2.7.2 والحزمة الأولى. انظر HANDOVER.md."
   }
  },
  "phases": [
@@ -284,14 +284,13 @@ window.ROADMAP = {
       },
       {
        "id": "F1.1.3",
-       "t": "Component-scoped check IDs (web:test), fixing the silent de-duplication (TD-03)",
+       "t": "Component-scoped check IDs (web:test), fixing the silent de-duplication (TD-03) Also removes the multi-component limitation tested in F1.6.1.",
        "pri": "P0",
        "eff": "S",
        "st": "planned",
        "dep": [
         "F1.1.1"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -320,19 +319,17 @@ window.ROADMAP = {
        "dep": [
         "F1.2.1",
         "F1.1.1"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.2.3",
-       "t": "New built-in adapters: PHP/Composer/Laravel, Docker, Terraform, GitHub Actions, Xcode projects, React Native/Expo and Next.js/Angular/Vue/Svelte framework detection",
+       "t": "New built-in adapters: PHP/Composer/Laravel, Docker, Terraform, GitHub Actions, Xcode projects, React Native/Expo and Next.js/Angular/Vue/Svelte framework detection Also the Terraform and Docker fixtures moved from F1.6.1.",
        "pri": "P1",
        "eff": "M",
        "st": "planned",
        "dep": [
         "F1.2.2"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.2.4",
@@ -342,19 +339,17 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.2.1"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.2.5",
-       "t": "Project-local adapters in .ai-dev-workflow/adapters/.json (the generic custom adapter), validated, never executing code",
+       "t": "Project-local adapters in .ai-dev-workflow/adapters/.json (the generic custom adapter), validated, never executing code Also the project-local-adapter fixture moved from F1.6.1.",
        "pri": "P0",
        "eff": "S",
        "st": "planned",
        "dep": [
         "F1.2.1"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -370,8 +365,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.0.3"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.3.2",
@@ -381,8 +375,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.3.1"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.3.3",
@@ -392,8 +385,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.3.1"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -403,15 +395,14 @@ window.ROADMAP = {
      "features": [
       {
        "id": "F1.4.1",
-       "t": "config.json schema 2 (components, cwd, adapter references, task types); migrate from schema 1; schema 1 still read",
+       "t": "config.json schema 2 (components, cwd, adapter references, task types); migrate from schema 1; schema 1 still read Also the multi-component configuration for the F1.6.1 monorepo fixture.",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
        "dep": [
         "F1.0.5",
         "F1.1.1"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.4.2",
@@ -421,8 +412,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.4.1"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -438,8 +428,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.4.1"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.5.2",
@@ -449,8 +438,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.5.1"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.5.3",
@@ -460,8 +448,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.5.2"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -471,13 +458,14 @@ window.ROADMAP = {
      "features": [
       {
        "id": "F1.6.1",
-       "t": "Fixture repositories: Flutter, Node/React, Python/FastAPI, Go CLI, Terraform, full-stack monorepo (Flutter + React + Node + Postgres + Docker), unsupported technology with a project-local adapter",
+       "t": "Fixture repositories: Flutter, Node/React, Python/FastAPI and Go CLI (single component each), plus one multi-component fixture (Flutter, React, Node) that tests detection reporting and the TD-03 duplicate-check-ID behavior only; Terraform, Docker and project-local adapter fixtures move to F1.2.3 and F1.2.5",
        "pri": "P0",
        "eff": "L",
        "st": "planned",
        "dep": [
-        "E1.1",
-        "E1.4"
+        "F1.1.1",
+        "F1.1.2",
+        "F1.2.1"
        ],
        "mvp": true
       },
@@ -489,16 +477,55 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F1.2.5"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F1.6.3",
-       "t": "Docs: adapters guide, configuration and templates updates, migration notes, compatibility and validation reports, both languages of the guide where user-facing",
+       "t": "Docs for every MVP feature: configuration and templates updates, migration notes, compatibility and validation reports, profiles guide, both languages of the guide where user-facing (docs of deferred features ship with them)",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
-       "mvp": true
+       "mvp": true,
+       "dep": [
+        "F1.1.2",
+        "F1.6.1",
+        "F1.7.1",
+        "F1.7.2",
+        "F1.7.4",
+        "F2.2.2",
+        "F2.3.2",
+        "F2.3.3",
+        "F2.5.1",
+        "F2.5.2",
+        "F2.5.3",
+        "F2.6.2",
+        "F2.6.3",
+        "F2.7.2",
+        "F2.7.3",
+        "F3.1.3",
+        "F3.2.2",
+        "F3.4.2",
+        "F4.1.2",
+        "F4.1.3",
+        "F4.1.4",
+        "F4.2.1",
+        "F4.2.2",
+        "F4.3.2",
+        "F4.3.4",
+        "F4.4.1",
+        "F4.4.2",
+        "F4.5.1",
+        "F5.1.1",
+        "F5.1.2",
+        "F5.2.1",
+        "F5.2.2",
+        "F5.2.3",
+        "F5.3.1",
+        "F5.3.2",
+        "F5.5.1",
+        "F5.5.2",
+        "F5.6.1"
+       ]
       }
      ]
     },
@@ -596,8 +623,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F2.1.1"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -613,17 +639,16 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "E1.0"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F2.2.2",
-       "t": "CI recipe: GitHub Actions workflow running check and outcome on task records, failing on inconsistencies",
+       "t": "CI recipe: GitHub Actions workflow running check and outcome on task records, failing on inconsistencies (event-chain verification moves to F2.4.1)",
        "pri": "P1",
        "eff": "S",
        "st": "planned",
        "dep": [
-        "F2.4.1"
+        "F1.0.4"
        ],
        "mvp": true
       },
@@ -632,8 +657,7 @@ window.ROADMAP = {
        "t": "Agent hooks review: native Windows Claude hook (TD-18); scoped hooks for other agents only where the vendor offers them, otherwise documented as not available",
        "pri": "P1",
        "eff": "M",
-       "st": "planned",
-       "mvp": true
+       "st": "planned"
       },
       {
        "id": "F2.2.4",
@@ -643,8 +667,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "E1.4"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -693,25 +716,23 @@ window.ROADMAP = {
      "features": [
       {
        "id": "F2.4.1",
-       "t": "events.jsonl append-only log with a hash chain; check verifies it; history migrated on next write",
+       "t": "events.jsonl append-only log with a hash chain; check verifies it; history migrated on next write Also verifies the event chain in the CI recipe and includes the broken-chain security test (D-048).",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
        "dep": [
         "F2.1.2"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F2.4.2",
-       "t": "Corruption detection and guided recovery (from git history or migration backups)",
+       "t": "Corruption detection and guided recovery (from git history or migration backups) Also includes guided recovery in the security suite (D-048).",
        "pri": "P1",
        "eff": "M",
        "st": "planned",
        "dep": [
         "F2.4.1"
-       ],
-       "mvp": true
+       ]
       }
      ]
     },
@@ -721,12 +742,12 @@ window.ROADMAP = {
      "features": [
       {
        "id": "F2.5.1",
-       "t": "Evidence v2: HEAD commit, OS, tool versions (from adapters), output SHA-256, optional redacted log file",
+       "t": "Evidence v2: HEAD commit, OS, tool versions (from the adapter registry), output SHA-256, optional redacted log file",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
        "dep": [
-        "E1.2"
+        "F1.2.1"
        ],
        "mvp": true
       },
@@ -779,13 +800,18 @@ window.ROADMAP = {
       },
       {
        "id": "F2.6.3",
-       "t": "Security test suite: forged approval, edited state, broken chain, stale-evidence replay, unconfirmed command, path traversal, ReDoS limits",
+       "t": "Security test suite: forged approval, edited state, stale-evidence replay, unconfirmed command, path traversal, ReDoS limits (broken-chain and recovery cases belong to F2.4.1 and F2.4.2)",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
        "dep": [
-        "E2.3",
-        "E2.6"
+        "F2.3.2",
+        "F2.3.3",
+        "F2.5.1",
+        "F2.5.2",
+        "F2.5.3",
+        "F2.6.1",
+        "F2.6.2"
        ],
        "mvp": true
       }
@@ -881,7 +907,7 @@ window.ROADMAP = {
       },
       {
        "id": "F3.1.3",
-       "t": "Topic applicability records (applied / not applicable with reason)",
+       "t": "Topic applicability records (applied / not applicable with reason) Design topics apply to UI work unless a reason is recorded.",
        "pri": "P1",
        "eff": "S",
        "st": "planned",
@@ -909,7 +935,7 @@ window.ROADMAP = {
       },
       {
        "id": "F3.2.2",
-       "t": "backend, mobile, frontend profiles (brief 2 §7 contents)",
+       "t": "backend, mobile, frontend profiles (brief 2 §7 contents) Includes UI/UX, visual and interaction design, accessibility, states and responsive topics; delegated design yields a coherent, usable interface verified by rendered checks in TESTING (D-047).",
        "pri": "P0",
        "eff": "L",
        "st": "planned",
@@ -1073,7 +1099,8 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F4.1.1"
-       ]
+       ],
+       "mvp": true
       },
       {
        "id": "F4.1.4",
@@ -1106,7 +1133,7 @@ window.ROADMAP = {
       },
       {
        "id": "F4.2.2",
-       "t": "Business and technical context topics in the generic profile; instructions for discovery interviews",
+       "t": "Business and technical context topics in the generic profile; instructions for discovery interviews Includes design review and design interview for UI work.",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
@@ -1185,7 +1212,7 @@ window.ROADMAP = {
       },
       {
        "id": "F4.4.2",
-       "t": "Unknown-answer protocol in instructions and records (options, effects, recommendation, assume/defer)",
+       "t": "Unknown-answer protocol in instructions and records (options, effects, recommendation, assume/defer) Also ready-to-forward messages to designers, backend, product owners, QA, DevOps and security.",
        "pri": "P0",
        "eff": "S",
        "st": "planned",
@@ -1331,7 +1358,7 @@ window.ROADMAP = {
       },
       {
        "id": "F5.3.3",
-       "t": "Reconsider-when triggers and supersede chains",
+       "t": "Reconsider-when triggers and supersede chains Also supersede chains keep full history for Scenario G.",
        "pri": "P1",
        "eff": "S",
        "st": "planned",
@@ -1353,8 +1380,7 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F2.1.1"
-       ],
-       "mvp": true
+       ]
       },
       {
        "id": "F5.4.2",
@@ -1374,7 +1400,7 @@ window.ROADMAP = {
      "features": [
       {
        "id": "F5.5.1",
-       "t": "Instructions: challenge, expose risks, offer better alternatives, explain future impact, no sycophancy; mentor overlay (brief / standard / deep)",
+       "t": "Instructions: challenge, expose risks, offer better alternatives, explain future impact, no sycophancy; mentor overlay (brief / standard / deep) Also honest reporting of unavailable visual evidence when design is delegated.",
        "pri": "P0",
        "eff": "S",
        "st": "planned",
@@ -1399,13 +1425,18 @@ window.ROADMAP = {
      "features": [
       {
        "id": "F5.6.1",
-       "t": "Eval fixtures: Scenario B (booking concurrency — decision part), G (changed business requirement), H (decision conflict)",
+       "t": "Eval fixtures: Scenario B (booking concurrency — decision part), G (changed business requirement), H (decision conflict), and a UI fixture exercising delegated design with rendered-result checks kept apart from code tests",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
        "dep": [
-        "E5.1",
-        "E5.3"
+        "F5.1.1",
+        "F5.1.2",
+        "F5.2.1",
+        "F5.2.2",
+        "F5.2.3",
+        "F5.3.1",
+        "F5.3.2"
        ],
        "mvp": true
       },
@@ -1417,7 +1448,8 @@ window.ROADMAP = {
        "st": "planned",
        "dep": [
         "F5.6.1",
-        "F1.7.4"
+        "F1.7.4",
+        "F1.6.3"
        ],
        "mvp": true
       }
@@ -3403,6 +3435,16 @@ window.ROADMAP = {
   {
    "id": "D-046",
    "t": "Engineering Intelligence sequencing exception",
+   "st": "accepted"
+  },
+  {
+   "id": "D-047",
+   "t": "Practical MVP (64 features)",
+   "st": "accepted"
+  },
+  {
+   "id": "D-048",
+   "t": "Event-log integrity and generalized recovery deferred (Option A)",
    "st": "accepted"
   }
  ],

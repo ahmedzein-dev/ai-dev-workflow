@@ -20,7 +20,7 @@ Research & Optimization Engine (B3), and product simplicity with competitive val
 |---|---|
 | Current phase | **Phase 1 — Foundations & universal technology support: in progress** (F1.0.1–F1.0.6, F1.1.1, F1.2.1 and F1.7.3 done; 9 / 29 Phase 1 features) |
 | Approved | The complete revised Master Roadmap and D-041–D-045 (owner, 2026-11-23), including the proportional validation framework. Approval of an evaluation plan is not a claim of demonstrated benefit; ORE integration (D-031–D-040) remains approved |
-| Managing engine | Verified user-level AIDevWorkflow v1.0.2 from the published tag on `phase-1/foundations`; `main` contains the TD-25 security fix |
+| Managing engine | Verified user-level AIDevWorkflow v1.0.3 from the published tag (v1.0.2 before 2026-12-06); `main` contains the TD-25 security fix |
 | Remaining TD-25 limits | F-9 detection limitation remains Deferred; TD-29 (multi-file persistence) and TD-30 (internal writer boundary) remain open separately. See TECHNICAL_DEBT and the closed task report |
 | Early Phase 2 work under D-046 | F2.7.1, F2.1.1, F2.6.1 and F2.3.1 Completed (4 / 20 Phase 2 features) |
 | Early Phase 3 under D-046 | F3.1.1, F3.1.2, F3.2.1, F3.3.1, F3.3.2, F3.3.3, F3.3.4 and F3.4.1 Completed (8 / 13 Phase 3 features) |
@@ -57,7 +57,7 @@ Research & Optimization Engine (B3), and product simplicity with competitive val
 
 ## 3. Phases at a glance
 
-MVP = the first usable version of the engineering-intelligence vision (v1.5, D-030). ORE's first usable version is
+MVP = the first usable version of the engineering-intelligence vision (v1.5, D-030). Since 2026-12-06 it is the Practical MVP of **64 features** (D-047; 84 before), inside a master roadmap that keeps all 239 features. Order: completed work, then four bundles — B1 Discovery (13), B2 Decisions (12), B3 Trust (8), B4 Release (7); security and correctness prerequisites override the order. Resume notes: [HANDOVER.md](HANDOVER.md). ORE's first usable version is
 v1.6 (D-040). Effort is rough (one developer with an AI agent).
 
 | Phase | Name | Target | Status | Effort |

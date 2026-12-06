@@ -13,6 +13,9 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
+| MVP progress | **24 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
+| Release | v1.0.3 published 2026-12-06 (tag on `7586112`); installed managing engine v1.0.3. UXR-6 closed Completed with Limitations |
+| Authorization boundary | Roadmap reconciliation only. No MVP feature work (F2.7.2 integration rehearsal, Bundle 1) starts without a new owner instruction. See [HANDOVER.md](HANDOVER.md) |
 | Blockers | TD-19 remains open |
 
 ## Phase progress
@@ -20,30 +23,38 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 Counted in features (F-IDs); `done` only with recorded evidence. Numbering after the ORE integration (D-031);
 history in MASTER_ROADMAP §9.
 
-| Phase | Features done / total | Status |
-|---|---|---|
-| 0 | 15 / 15 | Done |
-| 1 | 9 / 29 | In progress |
-| 2 | 4 / 20 | In progress under D-046 |
-| 3 | 8 / 13 | In progress under D-046 |
-| 4 | 3 / 13 | In progress under D-046 |
-| 5 | 0 / 14 | Planned (MVP complete) |
-| 6 | 1 / 20 | Planned (ORE v1); F6.0.2 done early for D-037 |
-| 7 | 0 / 15 | Planned |
-| 8 | 0 / 8 | Planned |
-| 9 | 0 / 8 | Planned |
-| 10 | 0 / 11 | Planned (ORE advanced) |
-| 11 | 0 / 18 | Planned |
-| 12 | 0 / 10 | Planned |
-| 13 | 0 / 6 | Planned |
-| 14 | 0 / 10 | Planned |
-| 15 | 0 / 5 | Planned |
-| 16 | 0 / 7 | Planned |
-| 17 | 0 / 6 | Planned |
-| 18 | 0 / 3 | Future (study) |
-| 19 | 0 / 8 | Planned (checklist from v1.1) |
+| Phase | Features done / total | MVP done / total | Status |
+|---|---|---|---|
+| 0 | 15 / 15 | — | Done |
+| 1 | 9 / 29 | 9 / 15 | In progress |
+| 2 | 4 / 20 | 4 / 14 | In progress under D-046 |
+| 3 | 8 / 13 | 8 / 11 | In progress under D-046 |
+| 4 | 3 / 13 | 3 / 13 | In progress under D-046 |
+| 5 | 0 / 14 | 0 / 11 | Planned (MVP complete) |
+| 6 | 1 / 20 | — | Planned (ORE v1); F6.0.2 done early for D-037 |
+| 7 | 0 / 15 | — | Planned |
+| 8 | 0 / 8 | — | Planned |
+| 9 | 0 / 8 | — | Planned |
+| 10 | 0 / 11 | — | Planned (ORE advanced) |
+| 11 | 0 / 18 | — | Planned |
+| 12 | 0 / 10 | — | Planned |
+| 13 | 0 / 6 | — | Planned |
+| 14 | 0 / 10 | — | Planned |
+| 15 | 0 / 5 | — | Planned |
+| 16 | 0 / 7 | — | Planned |
+| 17 | 0 / 6 | — | Planned |
+| 18 | 0 / 3 | — | Future (study) |
+| 19 | 0 / 8 | — | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-06 — Practical MVP reconciled (D-047, D-048)
+
+- The owner approved a **Practical MVP of 64 features** (24 completed, 40 planned in four bundles), the deferral of 21 features, F4.1.3 into the MVP and Option A for events. The master roadmap keeps all **239** features; no status or priority changed. Earlier entries below that say 84 MVP features are history and stay as written.
+- Six dependency conflicts were resolved by narrowing MVP features to verified prerequisites and moving the dropped cases to the deferred features that own them. The Phase 6 and Phase 9 dependencies on deferred features are unchanged.
+- UI/UX, visual and interaction design, accessibility, rendered-result verification and cross-disciplinary messages became acceptance criteria of existing features (F3.1.3, F3.2.2, F3.4.2, F4.2.2, F4.4.1, F4.4.2, F4.5.1, F5.5.1, F5.6.1); no new feature, engine, mode or approval stage.
+- Not provided by the MVP: event-log tampering detection and generalized corruption recovery (D-048, TD-31, R-29).
+- `tests/test_roadmap_data.py` derives the counts and dependency order from the feature statuses. v1.0.3 is published and installed. No feature implementation is authorized yet; see [HANDOVER.md](HANDOVER.md).
 
 ### 2026-12-04 — Practical depth and generic profile evaluation completed
 

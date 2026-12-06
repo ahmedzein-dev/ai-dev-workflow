@@ -42,6 +42,7 @@ Status: Open · Mitigating · Closed.
 | R-26 | Application data (prices, demand, capacity, evals) too thin to support conclusions | H | M | `INSUFFICIENT_DATA` and conditional labels; calibration against measurements; sample sizes shown | P10, P14 | Open |
 | R-27 | Product-market fit: AIDevWorkflow solves problems that alternatives (Spec Kit, BMad, OpenSpec, Kiro, Claude Code, Copilot coding agent) already solve as well or better, so engineers keep using them directly | M | H | Competitive desk study (F1.7.4); validation gates A, B and C before v1.5, v1.6 and the dashboard or automatic orchestration (D-044); findings drive recorded resequencing | P1, P5, P6, P11 | Open |
 | R-28 | Usability regression: each feature adds commands, questions, records or approvals faster than it adds value; interaction cost grows unnoticed | M | H | Proportional complexity review (D-045), baselines (F1.7.1), applicable UX measures in the eval harness (F9.2.1), usability register; release checklist blocks material regressions unless the owner records rationale, risks and follow-up without waiving mandatory guarantees (F19.1.1) | All | Open |
+| R-29 | Users or reviewers assume the MVP detects tampering with the event history or recovers from general corruption (D-048) | L | M | State the limitation in the release notes, `docs/security.md` and TD-31; keep approvals, snapshots, locks, validation and revision-bound evidence; deliver F2.4.1 and F2.4.2 after the MVP | 2 | Open |
 
 ## 3. Security risks and threat model (initial)
 

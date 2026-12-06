@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.0.3
+## 1.0.3 — 2026-12-06
 
 - Preserve implementation attribution across renewed approvals. Revision-bound progress, acceptance,
   verification and audit evidence prevent obsolete results from satisfying current gates (UXR-6).
@@ -10,6 +10,8 @@
 - Choose Quick, Standard or Deep on the L0–L3 scale. Confirmed profile minimums and the existing approval and verification gates still apply.
 - Record project engineering knowledge, including questions, requirements, constraints and assumptions. The interactive approval channel records an unverified operator.
 - Document the observed Claude Remote Control recovery: send the slash command alone before sending task details. Combined mobile invocation and hook registration remain unverified in the reported incident.
+- Optional or supplemental checks alone do not establish a mandatory acceptance criterion: a check needed for one must be required, run with its full invocation, and declare its known inputs. A current optional result that is failed, blocked or not applicable does not limit the outcome; with only partial optional runs a different subset can refresh the evidence.
+- A decision recorded during AUDIT with a required manifest-diff resets the audit record. An engine upgrade requires the acceptance matrix again. A distrusted legacy analyzer baseline cannot be re-established and fails closed under `new`. Plain command checks are not bound to engine code; checks that write non-ignored files are not recorded. Concurrent writers and platform-specific installation were exercised only by CI and a macOS rehearsal. Owner-accepted 2026-12-06.
 - Intended for supervised use. TD-19, TD-29 and TD-30 remain open. Pattern-based secret detection, Windows directory durability and mixed-engine concurrency limitations still apply.
 
 ## 1.0.2 — 2026-12-02

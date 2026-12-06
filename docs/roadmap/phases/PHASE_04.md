@@ -51,21 +51,21 @@ D-021 record model (questions JSONL + views), D-022 approval types (requirement 
 | E4.1 | **Question ledger** | | | | |
 | F4.1.1 | `questions.jsonl` + commands `ask`, `answer`, `derive`, `assume`, `defer` + generated `questions.md` view | P0 | M | F2.7.1 | ✔ |
 | F4.1.2 | `questions next`: open, needed by the next gate, highest impact, grouped, excluding answered/deferred keys | P0 | M | F4.1.1, F3.1.2 | ✔ |
-| F4.1.3 | Structured contradiction detection; re-ask triggers when a related record changes | P1 | S | F4.1.1 | |
+| F4.1.3 | Structured contradiction detection; re-ask triggers when a related record changes | P1 | S | F4.1.1 | ✔ |
 | F4.1.4 | Qualitative question budget per experience (Quick: ask only high-impact questions needed for the next gate); detect derivable or unjustifiably repeated questions in the ledger, allowing a documented re-ask when evidence changed | P0 | S | F4.1.2, F3.3.4 | ✔ |
 | E4.2 | **Business context** | | | | |
 | F4.2.1 | Objectives (`OBJ`) with stakeholders, success metrics (baseline, target, expected/measured), MVP vs future scope, failure impact | P0 | M | F2.7.1 | ✔ |
-| F4.2.2 | Business and technical context topics in the generic profile; instructions for discovery interviews | P0 | M | F3.2.1 | ✔ |
+| F4.2.2 | Business and technical context topics in the generic profile; instructions for discovery interviews Discovery for UI work reviews supplied designs or existing screens before implementation and runs a design interview; each problem is recorded with the principle broken, severity and proposed fix. | P0 | M | F3.2.1 | ✔ |
 | E4.3 | **Requirements engineering** | | | | |
 | F4.3.1 | Requirement records (`REQ`, functional / non-functional, priority, source, verification refs) | P0 | M | F2.7.1 | ✔ |
 | F4.3.2 | Measurable NFR targets with proposed values, basis and status (proposed / approved) | P0 | M | F4.3.1 | ✔ |
 | F4.3.3 | Constraints (`CON`) and assumptions (`ASM`) with confidence, validation plan and review trigger | P0 | S | F2.7.1 | ✔ |
 | F4.3.4 | Requirement-baseline approval (with the spec in feature mode) | P0 | S | F2.7.2 | ✔ |
 | E4.4 | **Discovery in the feature workflow** | | | | |
-| F4.4.1 | Feature-mode discovery uses the ledger and active profiles, scaled by depth; spec `FR` map to `REQ` | P0 | M | F4.1.2, F3.3.2 | ✔ |
-| F4.4.2 | Unknown-answer protocol in instructions and records (options, effects, recommendation, assume/defer) | P0 | S | F4.1.1 | ✔ |
+| F4.4.1 | Feature-mode discovery uses the ledger and active profiles, scaled by depth; spec `FR` map to `REQ` For UI work only questions that code, design files or records cannot answer are asked. | P0 | M | F4.1.2, F3.3.2 | ✔ |
+| F4.4.2 | Unknown-answer protocol in instructions and records (options, effects, recommendation, assume/defer) Missing information owned by a designer, backend developer, product owner, QA, DevOps or security becomes a ready-to-forward message (context, exact missing items, why it matters, options with effects, recommendation), following the backend-message pattern. | P0 | S | F4.1.1 | ✔ |
 | E4.5 | **Validation** | | | | |
-| F4.5.1 | Eval fixture Scenario A (mobile offline/sync): right questions asked, derivable ones not asked, no imposed architecture. Its UX-B result measures outcome and user effort against the F1.7.1 baseline; repeated questions are defects unless changed evidence justifies asking again | P0 | M | F4.4.1, F1.7.1 | ✔ |
+| F4.5.1 | Eval fixture Scenario A (mobile offline/sync): right questions asked, derivable ones not asked, no imposed architecture. Its UX-B result measures outcome and user effort against the F1.7.1 baseline; repeated questions are defects unless changed evidence justifies asking again. A UI variant shows missing states found in a supplied design, a designer message and a backend message produced, and no derivable question asked. | P0 | M | F4.4.1, F1.7.1 | ✔ |
 
 ## Acceptance criteria
 
@@ -75,6 +75,8 @@ D-021 record model (questions JSONL + views), D-022 approval types (requirement 
 - AC-4: An NFR with a proposed target stays "proposed" until the requirement baseline is approved.
 - AC-5: A second agent resumes the discussion from the ledger without repeating answered questions.
 - AC-6: Scenario A's UX-B records outcome and effort against the F1.7.1 baseline; it identifies derivable or unjustifiably repeated questions (F4.1.4, F4.5.1).
+
+- AC-7 (D-047): For UI work, discovery reviews supplied designs or screens, records each problem with its principle, severity and fix, asks only underivable questions, and produces ready-to-forward messages for the owning discipline (F4.2.2, F4.4.1, F4.4.2, F4.5.1).
 
 ## Testing strategy
 

@@ -80,3 +80,7 @@ Use disposable repositories and synthetic identities. These are design cases and
 Keep direct review of the owner's actual message for supervised use now. F2.3.1 next adds bounded channel metadata and a clearer local confirmation experience with the operator labelled unverified. Evaluate F2.3.2 receipts only with custody that can separate human authority from agent access, and include artifact context and recovery. Establish F2.3.3 minimum trust rules after deciding how lost credentials, offline work and cross-agent use recover without silent downgrades. Use F2.6.3 for the mature security suite after the existing dependency chain. An external approval service would add availability, privacy and provider dependencies; it is outside this local-first package.
 
 Refresh this document when those controls ship. Date each update and link its exact source and tests. Report unavailable or private evidence as such.
+
+## Event history and recovery (D-048)
+
+The Practical MVP does **not** provide event-log tampering detection or generalized corruption recovery. The expanded event system, the hash-chained event log and guided recovery (F2.1.2, F2.4.1, F2.4.2) are deferred and tracked as TD-31 and R-29 in `docs/roadmap/`. These guarantees stay in force: hash-bound approvals and frozen approved snapshots, approval channel provenance, task and `ACTIVE` locks, state validation, per-file durable writes and revision-bound current evidence. Recovery relies on git history and the migration backups. Updated 2026-12-06.
