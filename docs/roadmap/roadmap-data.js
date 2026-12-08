@@ -4,13 +4,13 @@
  * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of the Practical MVP of 64 features (D-047; D-030 defined the earlier 84).
  */
 window.ROADMAP = {
- "updated": "2026-12-06",
+ "updated": "2026-12-08",
  "baselineCommit": "6849eca",
  "current": {
   "phase": 1,
   "next": {
-   "en": "Roadmap reconciled to the Practical MVP of 64 features (D-047, D-048). No feature work is authorized until the owner instructs the start of F2.7.2 integration rehearsal and Bundle 1. See HANDOVER.md.",
-   "ar": "تمت تسوية خارطة الطريق على الحد الأدنى العملي للمنتج بـ 64 ميزة (D-047 وD-048). لا يُصرَّح بأي عمل على الميزات حتى يوجّه المالك ببدء مراجعة دمج F2.7.2 والحزمة الأولى. انظر HANDOVER.md."
+   "en": "F2.7.2 is complete (MVP 25 / 64). Bundle 1 continues with its question, profile and usability features; each needs its own approved specification and plan. See HANDOVER.md.",
+   "ar": "اكتملت F2.7.2 (الحد الأدنى العملي 25 / 64). تستمر الحزمة الأولى بميزات الأسئلة والملفات والاستخدام؛ وتحتاج كل ميزة مواصفاتها وخطتها المعتمدتين. انظر HANDOVER.md."
   }
  },
  "phases": [
@@ -837,7 +837,7 @@ window.ROADMAP = {
        "t": "Generic hash-bound approvals for any approvable document (decisions, requirement baselines, design packages) and decision-set approvals (one user approval covering a listed set, each item hashed)",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.1",
         "F2.3.1"

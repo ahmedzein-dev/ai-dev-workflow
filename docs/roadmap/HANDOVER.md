@@ -7,11 +7,11 @@ Verified 2026-12-06 against `phase-1/foundations` at `de4d1ca97f25dbcaf5d7fb19b3
 | Item | Value |
 |---|---|
 | Repository | https://github.com/ahmedzein-dev/ai-dev-workflow (MIT, Python standard library only) |
-| Development branch | `phase-1/foundations` = `de4d1ca` (roadmap reconciliation records on top of `809e1c3`; engine source identical to `7586112`) |
-| Release | `v1.0.3` (annotated tag on `7586112`, GitHub release published 2026-12-06). `main` = `a964cad`, `release/1.0.x` = `6a7cba0` (older security line) |
-| Installed managing engine | **v1.0.3**, user-level copy `~/.agents/skills/ai-dev-workflow`, symlinked from `~/.claude/skills/` and `~/.gemini/config/skills/`. Backup of v1.0.2: `MUR_Review/installed-engine-1.0.2-backup/` |
+| Development branch | `phase-1/foundations` (v1.0.4 plus F2.7.2 and its records; see `git log`) |
+| Release | `v1.0.4` (annotated tag on `0f1e8aa`, GitHub release published 2026-12-08). Earlier: `v1.0.3` on `7586112` |
+| Installed managing engine | **v1.0.4**, user-level copy `~/.agents/skills/ai-dev-workflow`, symlinked from `~/.claude/skills/` and `~/.gemini/config/skills/`. Backup of v1.0.3: `~/.aidw-backups/ai-dev-workflow-v1.0.3-20261208` |
 | Engine rule | The installed stable engine manages every task (self-hosting). Never replace it with a development copy without separate owner authorization |
-| Roadmap | 20 phases, **239** features; **Practical MVP 64** (24 completed, 40 planned); 21 deferred; progress 24 / 64. Verified by `tests/test_roadmap_data.py` |
+| Roadmap | 20 phases, **239** features; **Practical MVP 64** (25 completed, 39 planned); 21 deferred; progress 25 / 64. Verified by `tests/test_roadmap_data.py` |
 | Closed tasks | UXR-6 (Completed with Limitations), `practical-mvp-roadmap` (Completed) |
 | Last CI | run 47623898099 on `de4d1ca`: success. Release candidate `7586112`: 7/7 |
 
@@ -47,13 +47,7 @@ Order: completed work, then **B1 Discovery (13)**, **B2 Decisions (12)**, **B3 T
 
 ## 4. Exact next action
 
-**Authorization status: none.** The owner must explicitly instruct the start. Then the first action is the **F2.7.2 integration rehearsal** (generic hash-bound approvals and decision-set approvals). Rehearse integration of the existing candidate; do not rebuild it.
-
-- Candidate: folder `formal-f272`, branch `phase-2/f2-7-2-ci-candidate`, commit `9bfc84a5af76c9bff9ee332e9359a0e01cddc2ef` (also on GitHub), source fingerprint `18b43afd3d552b1fb134958caeb3b36b88870939fe5c86b62d5f2b0a15690dbe`.
-- Task `generic-approvals-f2-7-2` (records uncommitted in `formal-f272/.ai-dev-workflow/tasks/`): stage FINAL_REPORT, outcome Completed in isolation, "awaits integration and formal closure authorization". Spec v1 SHA-256 `c22620d78a6a2a35ed44999fef86c0ec298fc904b87986909f2945f6085e59ce`, plan v1 SHA-256 `00589a99e6bf02add51297c4dbd0c25f294cd3a5ff0c4ff7be0d9e7451e33baf`, both approved by the owner (recorded by Codex, 2026-12-04). Do not re-approve or recreate them.
-- Reusable evidence: CI run 47327057813 (7/7 on `9bfc84a`), `unit` and `privacy` passed, independent review with findings F-1 and F-2 (Important) and F-3 (Minor) all Fixed. Read the task's `report.md`, `audit.md`, `verification.md` instead of re-auditing.
-- The candidate was built before v1.0.3 and the roadmap reconciliation. Rehearse its integration on `phase-1/foundations` (rebase or replay, then `unit`, `privacy`, version check, CI) in a fresh worktree; expect conflicts only in roadmap docs and tests. Closing it still needs the owner's authorization for integration and for closure.
-- Then B1 in order; each feature needs its own specification and plan approved by the owner. Existing early-feature candidate specs: `MUR_Review/F5.5.1/`, `MUR_Review/F1.7.4/`, `MUR_Review/F2.3.1-*`, other `MUR_Review/*.md` notes (F1.7.1 baseline and review packages are in the `.zip` files).
+**Authorization status:** the owner authorized Bundle 1 on 2026-12-08. F2.7.2 is complete (task `generic-approvals-f2-7-2`, Completed). Remaining B1 features, in dependency order: F4.1.2, F4.1.3, F4.1.4, F4.4.1, F4.4.2 (questions), F3.1.3, F3.2.2, F4.2.2, F5.5.1 (profiles and discovery content), F1.1.2, F1.7.1, F1.7.2 (detection and usability). Each package needs its own owner-approved specification and plan. No release after v1.0.4 is authorized.
 
 ## 5. Technical debt, limitations, guarantees
 

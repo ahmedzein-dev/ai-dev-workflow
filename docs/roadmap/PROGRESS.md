@@ -13,9 +13,9 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
-| MVP progress | **24 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
-| Release | v1.0.3 published 2026-12-06 (tag on `7586112`); installed managing engine v1.0.3. UXR-6 closed Completed with Limitations |
-| Authorization boundary | Roadmap reconciliation only. No MVP feature work (F2.7.2 integration rehearsal, Bundle 1) starts without a new owner instruction. See [HANDOVER.md](HANDOVER.md) |
+| MVP progress | **25 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
+| Release | v1.0.4 published 2026-12-08 (tag on `0f1e8aa`); installed managing engine v1.0.4. v1.0.3 was published 2026-12-06 |
+| Authorization boundary | Bundle 1 is authorized by the owner (2026-12-08); each feature still needs its own approved specification and plan. No release after v1.0.4 is authorized. See [HANDOVER.md](HANDOVER.md) |
 | Blockers | TD-19 remains open |
 
 ## Phase progress
@@ -27,7 +27,7 @@ history in MASTER_ROADMAP §9.
 |---|---|---|---|
 | 0 | 15 / 15 | — | Done |
 | 1 | 9 / 29 | 9 / 15 | In progress |
-| 2 | 4 / 20 | 4 / 14 | In progress under D-046 |
+| 2 | 5 / 20 | 5 / 14 | In progress under D-046 |
 | 3 | 8 / 13 | 8 / 11 | In progress under D-046 |
 | 4 | 3 / 13 | 3 / 13 | In progress under D-046 |
 | 5 | 0 / 14 | 0 / 11 | Planned (MVP complete) |
@@ -47,6 +47,12 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | — | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-08 — v1.0.4 released; F2.7.2 completed (MVP 25 / 64)
+
+- v1.0.4 (TD-32 and TD-33 correctness fixes) was published from `0f1e8aa` and installed as the managing engine; the v1.0.3 installation is backed up outside the skills directory.
+- F2.7.2 (generic hash-bound approvals and decision-set approvals) was replayed unchanged onto v1.0.4, passed the full suite (442 tests), privacy and cross-platform CI (7/7), and its task `generic-approvals-f2-7-2` closed as Completed. MVP progress moved from 24 to 25 of 64.
+- **Observation for F2.5.3 (freshness):** a task whose records were written by an older engine can read as "unbound" under a newer engine (plan evidence, audit and check freshness), and then needs the plan approval renewed with the owner's quoted approval and the checks re-run. The F2.7.2 plan was renewed once (v2, unchanged SHA-256) for this reason. Consider an explicit compatibility path under F2.5.3. No separate task was opened.
 
 ### 2026-12-06 — Practical MVP reconciled (D-047, D-048)
 
