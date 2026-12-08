@@ -5,6 +5,7 @@ import os
 import re
 import shlex
 import shutil
+from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
 
@@ -58,8 +59,21 @@ def _base_name(token: str) -> str:
     return name[:-4] if name.endswith(".exe") else name
 
 
-def _shell_syntax(command: str, windows: bool) -> Optional[str]:
-    """The kind of shell syntax outside quotes in the command text, or None."""
+WRAPPERS = {"env", "nice", "nohup", "time", "exec"}
+
+
+def resolve_executable(first: str, repo: Optional[Path] = None) -> Optional[str]:
+    """The file a command's first word starts, resolved as execution does: on PATH, or relative to the repository
+    (the command runs with the repository as its working directory)."""
+    found = shutil.which(first)
+    if not found and repo is not None and ("/" in first or os.sep in first) and not os.path.isabs(first):
+        found = shutil.which(str(repo / first))
+    return found
+
+
+def _shell_syntax(command: str, windows: bool, inner_shell: bool = False) -> Optional[str]:
+    """The kind of shell syntax outside quotes in the command text, or None. With `inner_shell` (the first word is an
+    explicit shell) a `$` or backtick inside double quotes is left for that shell to expand."""
     i, n = 0, len(command)
     word_start = True
     while i < n:
@@ -79,9 +93,10 @@ def _shell_syntax(command: str, windows: bool) -> Optional[str]:
                 if not windows and command[i] == "\\" and i + 1 < n and command[i + 1] in '"\\$`':
                     i += 2
                     continue
-                if not windows and command[i] == "`":
+                if not windows and not inner_shell and command[i] == "`":
                     return "command substitution"
-                if not windows and command[i] == "$" and i + 1 < n and command[i + 1] in _EXPANSION_START:
+                if (not windows and not inner_shell and command[i] == "$" and i + 1 < n
+                        and command[i + 1] in _EXPANSION_START):
                     return "variable expansion or command substitution"
                 i += 1
             i += 1
@@ -104,9 +119,9 @@ def _shell_syntax(command: str, windows: bool) -> Optional[str]:
     return None
 
 
-def _batch_problem(tokens: Sequence[str]) -> Optional[str]:
+def _batch_problem(tokens: Sequence[str], repo: Optional[Path] = None) -> Optional[str]:
     first = tokens[0]
-    resolved = first if first.lower().endswith((".bat", ".cmd")) else (shutil.which(first) or "")
+    resolved = first if first.lower().endswith((".bat", ".cmd")) else (resolve_executable(first, repo) or "")
     if not resolved.lower().endswith((".bat", ".cmd")):
         return None
     if any(set(token) & BATCH_UNSAFE for token in tokens[1:]):
@@ -115,9 +130,12 @@ def _batch_problem(tokens: Sequence[str]) -> Optional[str]:
     return None
 
 
-def command_problem(command: str, windows: Optional[bool] = None, extra: Sequence[str] = ()) -> Optional[str]:
+def command_problem(command: str, windows: Optional[bool] = None, extra: Sequence[str] = (),
+                    repo: Optional[Path] = None) -> Optional[str]:
     """Why a configured check command cannot run as written, or None. The engine runs commands without a shell,
     so shell syntax would be passed to the program as plain arguments. Messages never contain the command text."""
+    if not isinstance(command, str):
+        return "The command must be a string."
     win = _is_windows(windows)
     try:
         tokens = split_command(command, win)
@@ -125,19 +143,29 @@ def command_problem(command: str, windows: Optional[bool] = None, extra: Sequenc
         return "The command has an unterminated quotation mark."
     if not tokens:
         return "The command is empty."
-    if _base_name(tokens[0]) in SHELL_NAMES:
-        return None
     remedy = (" The engine runs the command without a shell. Start a shell explicitly, for example "
               "/bin/sh -c \"...\", or split the command into separate checks.")
-    syntax = _shell_syntax(command, win)
+    explicit_shell = _base_name(tokens[0]) in SHELL_NAMES
+    # An explicit shell still receives its operators as plain arguments when they are not quoted, so the
+    # `&& flutter test` of `sh run.sh && flutter test` would never run: only quoted text is left to the shell.
+    syntax = _shell_syntax(command, win, inner_shell=explicit_shell)
     if syntax:
-        return f"The command uses shell syntax ({syntax})." + remedy
-    if _base_name(tokens[0]) in SHELL_BUILTINS:
+        return f"The command uses shell syntax ({syntax}) outside quotes." + remedy
+    if explicit_shell:
+        return _batch_problem(list(tokens) + list(extra), repo) if win else None
+    command_word = tokens[0]
+    index = 0
+    while _base_name(command_word) in WRAPPERS and index + 1 < len(tokens):  # `env cd x` starts the same stand-alone cd
+        index += 1
+        while index < len(tokens) - 1 and (tokens[index].startswith("-") or ASSIGNMENT_RE.match(tokens[index])):
+            index += 1
+        command_word = tokens[index]
+    if _base_name(command_word) in SHELL_BUILTINS:
         return ("The command starts with a shell builtin name. A stand-alone program of that name may exist and "
                 "would ignore its arguments." + remedy)
     if ASSIGNMENT_RE.match(tokens[0]):
         return "The command starts with a NAME=value assignment, which only a shell understands." + remedy
-    return _batch_problem(list(tokens) + list(extra)) if win else None
+    return _batch_problem(list(tokens) + list(extra), repo) if win else None
 
 
 def failure_kind(code: Optional[int], error: Optional[str], output: str) -> Tuple[str, Optional[str]]:

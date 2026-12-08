@@ -438,7 +438,7 @@ def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[st
     recommended_checks = [{k: v for k, v in c.items() if k not in DISCOVERY_ONLY_KEYS}
                           for c in proposal["suggested_checks"]]
     for configured in base.get("checks") or []:
-        problem = definition_problem(configured)
+        problem = definition_problem(configured, root)
         if problem:
             raise WorkflowError(f"Check '{configured.get('id')}' in --config cannot run as written. {problem}")
     checks = change_checks(base["checks"] if "checks" in base else recommended_checks, without_check, add_check)
@@ -1179,8 +1179,8 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         extra_args = list(extra or [])
         if extra_args and not chosen.get("accepts_args"):
             raise WorkflowError(f"Check '{chosen['id']}' does not take extra arguments.")
-    if configured and chosen.get("command") and not chosen.get("builtin") and not (blocked or not_applicable):
-        problem = command_problem(chosen["command"], extra=extra_args)
+    if chosen.get("command") and not chosen.get("builtin") and not (blocked or not_applicable):
+        problem = command_problem(chosen["command"], extra=extra_args, repo=root)
         if problem:
             raise WorkflowError(f"Check '{chosen['id']}' was not run and nothing was recorded. {problem}")
     entry: Dict[str, Any] = {"id": chosen["id"], "name": chosen.get("name", chosen["id"]), "kind": "result",
@@ -1227,7 +1227,7 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 output_tail = [redact(line) for line in output.splitlines()[-120:]]
                 if chosen.get("parser") == "dart-analyzer":
                     fail_on = chosen.get("fail_on", ["error", "warning"])
-                    verdict = analyzer_verdict(output, code, fail_on, chosen["command"])
+                    verdict = analyzer_verdict(output, code, fail_on, " ".join([chosen["command"], *extra_args]))
                     issues, counts = verdict["issues"], verdict["counts"]
                     entry["counts"] = counts
                     if baseline:
@@ -1372,7 +1372,7 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
     template_path(root, cfg)
     load_rules(root, cfg)
     for configured in cfg.get("checks", []):
-        problem = definition_problem(configured)
+        problem = definition_problem(configured, root)
         if problem:
             errors.append(f"config.json: check '{configured.get('id')}': {problem}")
     slugs = [task] if task else list_tasks(root)

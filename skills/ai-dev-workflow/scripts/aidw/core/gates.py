@@ -98,7 +98,7 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
     latest = _latest_results(state, full_only=state["status"] != "closed")
     rows: List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]] = []
     for check in cfg.get("checks", []):
-        if state["status"] != "closed" and definition_problem(check) and (check.get("required") or latest.get(check["id"])):
+        if state["status"] != "closed" and definition_problem(check, repo) and (check.get("required") or latest.get(check["id"])):
             rows.append((check, latest.get(check["id"]), "invalid"))
             continue
         if not check.get("required"):
@@ -117,10 +117,10 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
 
 
 
-def definition_problem(check: Dict[str, Any]) -> Optional[str]:
+def definition_problem(check: Dict[str, Any], repo: Optional[Path] = None) -> Optional[str]:
     """Why the configured command of a check cannot run as written, or None (built-in checks have no command)."""
     command = check.get("command")
-    return command_problem(command) if command and not check.get("builtin") else None
+    return command_problem(command, repo=repo) if command and not check.get("builtin") else None
 
 
 def freshness_problem(check: Dict[str, Any], freshness: str) -> str:

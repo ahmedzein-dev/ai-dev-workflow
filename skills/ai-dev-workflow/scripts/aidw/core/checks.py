@@ -5,12 +5,11 @@ import json
 import locale
 import os
 import re
-import shutil
 import subprocess
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
-from aidw.core.command import command_problem, failure_kind, split_command  # noqa: F401
+from aidw.core.command import command_problem, failure_kind, resolve_executable, split_command  # noqa: F401
 from aidw.core.gates import latest_results
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import change_set, file_at
@@ -27,12 +26,15 @@ NO_ISSUES_RE = re.compile(r"^\s*No issues found!?(?:\s*\(ran in [\d.]+m?s\))?\s*
 ISSUE_COUNT_RE = re.compile(r"^\s*(\d+) issues? found\.?(?:\s*\(ran in [\d.]+m?s\))?\s*$", re.I)
 OPTION_RE = re.compile(r"(?<![\w-])--(no-)?fatal-(infos|warnings)(?![\w-])")
 SEVERITY_ORDER = ("error", "warning", "info")
+MAX_DIAGNOSTIC_LINE = 2000
 
 
 def _parse_lines(output: str) -> List[Tuple[str, Dict[str, Any]]]:
     """(format, issue) for each diagnostic line; format is 'flutter' (message first) or 'dart' (path first)."""
     found: List[Tuple[str, Dict[str, Any]]] = []
     for line in output.splitlines():
+        if len(line) > MAX_DIAGNOSTIC_LINE:  # a diagnostic is never this long; bounds the regex cost of hostile output
+            continue
         match = ANALYZER_RE.match(line)
         if match:
             severity, message, path, line_no, _, code = match.groups()
@@ -156,10 +158,8 @@ def execute(repo: Path, command: str, extra: Sequence[str], timeout: int) -> Tup
         return None, "", 0.0, f"the command could not be parsed: {exc}"
     if not tokens:
         return None, "", 0.0, "the command is empty"
-    executable = shutil.which(tokens[0])
+    executable = resolve_executable(tokens[0], repo)
     has_path = "/" in tokens[0] or os.sep in tokens[0]
-    if not executable and has_path and not os.path.isabs(tokens[0]):  # the command runs with the repository as cwd
-        executable = shutil.which(str(repo / tokens[0]))
     if not executable:
         if has_path and (os.path.exists(tokens[0]) or os.path.exists(repo / tokens[0])):
             return None, "", 0.0, f"'{tokens[0]}' exists but is not executable"

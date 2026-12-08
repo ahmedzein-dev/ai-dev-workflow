@@ -127,6 +127,21 @@ class VerdictRefusalTest(unittest.TestCase):
         self.assertIn("expected 0", self.reason(warn, 2, "dart analyze --no-fatal-warnings") or "")
 
 
+class HostileOutputTest(unittest.TestCase):
+    def test_very_long_lines_are_skipped_quickly_and_fail_closed(self) -> None:
+        import time
+        for line in ("  error • " + " • x" * 20000, "error • a • " + "a:1:2 • " * 20000 + "!"):
+            started = time.time()
+            verdict = analyzer_verdict(line + "\n1 issue found.\n", 1, ["error", "warning"],
+                                       "flutter analyze")
+            self.assertLess(time.time() - started, 1.0)
+            self.assertFalse(verdict["accepted"])
+
+    def test_extra_arguments_are_part_of_the_command_the_options_are_read_from(self) -> None:
+        text = "Analyzing probe...\n\n  info - lib/a.dart:1:1 - msg - some_lint\n\n1 issue found.\n"
+        self.assertTrue(analyzer_verdict(text, 0, ["error", "warning"], "dart analyze --no-fatal-infos")["accepted"])
+
+
 class AnalyzerRunTest(WorkflowTestCase):
     """Through run_check, with the analyzer output supplied by the real fixtures."""
 

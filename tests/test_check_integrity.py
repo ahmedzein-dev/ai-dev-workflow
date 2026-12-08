@@ -13,7 +13,7 @@ from helpers import FILLED_PLAN, FILLED_SPEC, MATRIX_ROWS, PY, WorkflowTestCase
 from aidw import api
 from aidw.core import gates
 from aidw.core.checks import execute
-from aidw.core.command import command_problem, failure_kind, join_command, split_command
+from aidw.core.command import command_problem, failure_kind, join_command, resolve_executable, split_command
 
 NT = os.name == "nt"
 # Passes without a shell: Python ignores the extra arguments, exactly like /usr/bin/cd or `true` do.
@@ -26,12 +26,18 @@ class CommandSyntaxTest(unittest.TestCase):
         "a | b", "a & b", "2>&1", "echo $HOME", 'echo "$(date)"', 'echo "${HOME}"', "echo `date`", "FOO=1 make",
         "cd app", "/usr/bin/cd app", "command -v flutter", "# comment", "echo ok # trailing", "(a)", "a\nb",
         "wait", "read x",
+        # an explicit shell does not receive an unquoted operator as shell syntax (audit C1)
+        "sh run.sh && flutter test", "bash run.sh && false", "sh -c true && false", "bash -c 'true' || exit 3",
+        '"sh" run.sh && false', "sh run.sh > out.txt", "sh -c 'a' ; b",
+        # a wrapper starts the same stand-alone builtin
+        "env cd x", "nice cd x", "time cd x", "env FOO=1 cd x", "command -v x", "nohup read y",
     ]
     ACCEPTED = [
         "python3 -c 'print(1 && 2)'", 'grep "a|b" file', "flutter test --filter='x;y'", "true", "diff -r a b",
         "git diff --exit-code", "echo '$HOME'", 'echo "a#b"', "flutter test --name '#1'",
         '/bin/sh -c "cd app && flutter analyze"', "bash -c 'a | b'", "dash -c 'x; y'", "zsh -c 'x > y'",
         'cmd /c "a && b"', 'PowerShell -Command "a; b"', "dart analyze lib", "echo a\\&b",
+        'sh -c "echo $HOME"', 'bash -c "echo `date`"', "env FOO=1 python3 -V", "nice python3 -V",
     ]
 
     def test_shell_syntax_and_builtins_are_refused_without_echoing_the_command(self) -> None:
@@ -67,7 +73,23 @@ class CommandSyntaxTest(unittest.TestCase):
             self.assertNotIn(argument, problem or "")
         self.assertIsNone(command_problem(r"C:\t\x.cmd safe-arg 1.2", windows=True))
         self.assertIsNotNone(command_problem(r"C:\t\x.bat go", windows=True, extra=["a&b"]))
-        self.assertIsNone(command_problem(r"C:\t\x.exe a&b".replace("&", "-"), windows=True))
+        self.assertIsNone(command_problem(r"C:\t\x.exe a-b", windows=True))
+        self.assertIsNotNone(command_problem(r"cmd /c x.bat a & b", windows=True))  # an explicit shell is scanned too
+
+    def test_a_non_string_command_is_a_problem_not_a_crash(self) -> None:
+        for value in (123, ["a", "b"], {"x": 1}):
+            self.assertEqual("The command must be a string.", command_problem(value))  # type: ignore[arg-type]
+            self.assertEqual("The command must be a string.", gates.definition_problem({"command": value}))
+
+    def test_relative_batch_files_are_resolved_against_the_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            (repo / "tools").mkdir()
+            script = repo / "tools" / "run"
+            script.write_text("x", encoding="utf-8")
+            script.chmod(0o755)
+            self.assertIsNone(resolve_executable("tools/run"))
+            self.assertEqual(str(script), resolve_executable("tools/run", repo))
 
     def test_join_command_round_trips(self) -> None:
         for windows in (False, True):
@@ -159,6 +181,12 @@ class CheckLifecycleTest(WorkflowTestCase):
         self.to_testing()
         self.set_command(SHELL_STYLE)
         text = self.wf("run", "favorites", "unit", expect=1)
+        self.assertIn("nothing was recorded", text)
+        self.assertEqual([], self.state()["checks"])
+
+    def test_an_ad_hoc_builtin_command_is_refused_too(self) -> None:
+        self.to_testing()
+        text = self.wf("run", "favorites", "adhoc", "--", "cd", "app", expect=1)
         self.assertIn("nothing was recorded", text)
         self.assertEqual([], self.state()["checks"])
 
