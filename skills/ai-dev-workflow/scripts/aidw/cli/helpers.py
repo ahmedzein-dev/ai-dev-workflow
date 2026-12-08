@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 from typing import Any, Dict, Tuple
+from aidw.core import guidance
 from aidw.core.depth import EXPERIENCES
 from aidw.infra.gitutil import find_repo
 from aidw.store.config import load_config
@@ -18,6 +19,21 @@ def require_task(args: argparse.Namespace) -> Tuple[Path, Dict[str, Any], Dict[s
 
 
 def print_summary(info: Dict[str, Any]) -> None:
+    _print_summary_lines(info, "Next")
+
+
+def print_task_view(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], info: Dict[str, Any], *,
+                    details: bool = False) -> None:
+    """Compact recommendation first (F1.7.2); with `details` the full prior status block follows."""
+    for line in guidance.render(guidance.build(repo, cfg, state, info), info):
+        print(line)
+    if details:
+        print("")
+        print("Details:")
+        _print_summary_lines(info, "Stage guidance")
+
+
+def _print_summary_lines(info: Dict[str, Any], next_label: str) -> None:
     print(f"AIDevWorkflow task '{info['task']}' ({info.get('type')}): {info.get('title')}")
     print(f"Status: {info['status_line']}  ·  stage {info['stage_number']}/11  ·  {info['status']}"
           + ("  ·  active in this checkout" if info.get("active_here") else ""))
@@ -32,7 +48,7 @@ def print_summary(info: Dict[str, Any]) -> None:
         print("Progress: " + ", ".join(f"{s} {st}" for s, st in info["progress"].items()))
     for warning in info.get("warnings", []):
         print(f"Warning: {warning}")
-    print(f"Next: {info['next']}")
+    print(f"{next_label}: {info['next']}")
     print(f"Read: {info['read']}")
 
 

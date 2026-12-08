@@ -13,6 +13,7 @@ from aidw.cli.constraints import register as register_constraints
 from aidw.cli.generic_approvals import register as register_engineering_approvals
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
 from aidw.core.depth import EXPERIENCE_OPTIONS
+from aidw.core.guidance import refusal_text
 from aidw.errors import WorkflowError
 
 
@@ -54,6 +55,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("status", parents=[common], help="List tasks, or show one task with its next step.")
     p.add_argument("task", nargs="?")
+    p.add_argument("--details", action="store_true",
+                   help="With a task: show the full approval, progress and warning details after the next action.")
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("depth", parents=[common], help="Review or resolve the task's engineering depth.")
@@ -202,5 +205,5 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         return int(args.func(args) or 0)
     except WorkflowError as exc:
-        print(f"AIDevWorkflow: {exc}", file=sys.stderr)
+        print(refusal_text(exc), file=sys.stderr)
         return exc.code

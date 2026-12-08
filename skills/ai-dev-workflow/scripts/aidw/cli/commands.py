@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
-from aidw.cli.helpers import print_depth, print_summary, require_task
+from aidw.cli.helpers import print_depth, print_task_view, require_task
 from aidw.errors import ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
@@ -196,7 +196,8 @@ def cmd_status(args: argparse.Namespace) -> int:
         if args.json:
             print(json.dumps(result, indent=2, ensure_ascii=False))
         else:
-            print_summary(result)
+            repo, cfg, state = require_task(args)
+            print_task_view(repo, cfg, state, result, details=bool(getattr(args, "details", False)))
         return 0
     if args.json:
         print(json.dumps(result, indent=2))
@@ -367,11 +368,13 @@ def cmd_stage(args: argparse.Namespace) -> int:
 
 def cmd_resume(args: argparse.Namespace) -> int:
     result = api.resume(repo=repo_arg(args), task=args.task, agent=agent_name(args), session=args.session)
+    repo, cfg, state = require_task(args)
+    print_task_view(repo, cfg, state, result["summary"])
     if result["paused"]:
         print(f"Task '{result['paused']}' was active and is now paused.")
-    print_summary(result["summary"])
     if result["code_stage"]:
-        print("Before editing any code in this session, run `workflow.py preflight` for this task.")
+        print("Before editing any code in this session, run `workflow.py preflight` for this task; "
+              "resume does not run it.")
     return 0
 
 
