@@ -40,7 +40,8 @@ class CommandSyntaxTest(unittest.TestCase):
         # review round: wrapper words with a positional argument, odd durations and assignment names
         "flock f sh -c exit 3", "flock /tmp/l cd app", "chroot /r sh -c exit 3", "taskset 0x1 sh -c exit 3",
         "script out.txt sh -c exit 3", "ionice 3 cd x", "doas sh -c exit", "timeout inf sh -c exit 3",
-        "timeout 1e1 cd x", "timeout .5 cd x", "env 1A=x sh -c exit 3", "env A-B=1 cd x", "builtin cd x", "eval x",
+        "timeout 1e1 cd x", "timeout .5 cd x", "/usr/bin/env sh -c exit 3", "/usr/bin/env cd x", "/usr/bin/timeout 5 cd x",
+        "/usr/bin/env -u X sh -c exit 3", "env /usr/bin/env sh -c exit 3", "/usr/bin/flock f cd x", "env 1A=x sh -c exit 3", "env A-B=1 cd x", "builtin cd x", "eval x",
         # an unquoted `-c` script runs only its first word; a quoted `$` outside the script is not expanded
         "sh -c cd app", "bash -lc cd app", "sh -c exit 3", 'bash run.sh --out "$BUILD_DIR/out"',
         'sh run.sh "$(git rev-parse HEAD)"', 'bash run.sh "$HOME"',

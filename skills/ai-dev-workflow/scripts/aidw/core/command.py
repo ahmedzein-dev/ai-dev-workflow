@@ -140,8 +140,10 @@ def _batch_problem(tokens: Sequence[str], repo: Optional[Path] = None) -> Option
 
 
 def _is_wrapper(token: str) -> bool:
-    """A bare word (no directory part) naming a wrapper; `./script` or `scripts/watch` are ordinary programs."""
-    return "/" not in token and "\\" not in token and _base_name(token) in WRAPPERS | UNSUPPORTED_WRAPPERS
+    """A word naming a wrapper: bare (`env`) or an absolute path (`/usr/bin/env`, `C:\\tools\\env.exe`). A relative path
+    such as `./script` or `scripts/watch` is an ordinary project program."""
+    relative_path = ("/" in token or "\\" in token) and not (token.startswith(("/", "\\")) or re.match(r"[A-Za-z]:[\\/]", token))
+    return not relative_path and _base_name(token) in WRAPPERS | UNSUPPORTED_WRAPPERS
 
 
 def _unwrap(tokens: Sequence[str]) -> Tuple[int, Optional[str]]:
