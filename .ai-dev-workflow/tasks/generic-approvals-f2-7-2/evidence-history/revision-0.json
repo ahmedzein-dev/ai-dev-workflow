@@ -1,0 +1,84 @@
+{
+  "pair": [
+    "c22620d78a6a2a35ed44999fef86c0ec298fc904b87986909f2945f6085e59ce",
+    "00589a99e6bf02add51297c4dbd0c25f294cd3a5ff0c4ff7be0d9e7451e33baf"
+  ],
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py"
+      ],
+      "note": "Verified against approved scope and exact candidate.",
+      "agent": "codex",
+      "at": "2026-12-04T11:51:25Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py"
+      ],
+      "note": "Verified against approved scope and exact candidate.",
+      "agent": "codex",
+      "at": "2026-12-04T11:51:26Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py",
+        "docs/engineering-records.md"
+      ],
+      "note": "Verified against approved scope and exact candidate.",
+      "agent": "codex",
+      "at": "2026-12-04T11:51:26Z"
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "tests/test_generic_approvals.py",
+        "tests/golden/workflow-help.txt"
+      ],
+      "note": "Verified against approved scope and exact candidate.",
+      "agent": "codex",
+      "at": "2026-12-04T11:51:26Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-04T11:38:40Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 307.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=1)",
+      "fingerprint": "18b43afd3d552b1fb134958caeb3b36b88870939fe5c86b62d5f2b0a15690dbe"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-04T11:43:48Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 430 files: no findings.",
+      "fingerprint": "18b43afd3d552b1fb134958caeb3b36b88870939fe5c86b62d5f2b0a15690dbe"
+    }
+  ],
+  "records": {
+    "verification.md": "# Verification: F2.7.2 Generic Hash-Bound Approvals and Decision-Set Approvals\n\n## Check runs\n\nWritten by `workflow.py run`; do not edit between the markers.\n\n<!-- aidw:checks:start -->\n| Check | Status | Summary | Code fingerprint | When | Agent |\n|---|---|---|---|---|---|\n| privacy | passed | Scanned 430 files: no findings. | `18b43afd3d` | 2026-12-04T11:43:48Z | codex |\n| unit | passed | OK (skipped=1) | `18b43afd3d` | 2026-12-04T11:38:40Z | codex |\n<!-- aidw:checks:end -->\n\n## Acceptance matrix\n\n| Item | Status | Evidence |\n|---|---|---|\n| AC-1 | Passed | Scoped baseline fixture retrieves exact reviewed snapshots and SHA-256. |\n| AC-2 | Passed | Deterministic set ordering and membership, distinct independent approval and stale-member refusal have targeted tests. |\n| AC-3 | Passed | Cancellation, wrong confirmation, stale context and pre/post-write failures are distinguished. A1 always uses unverified operator output. |\n| AC-4 | Passed | Legacy no-receipt read returns draft. Changed or invalid inputs and corrupted receipts cannot supply coverage. Prior versions survive a new approval. |\n| EC-1 | Passed | Changed decision yields stale set and refuses an old confirmation. |\n| EC-2 | Passed | Scope binder restricts set members to distinct supported decision identities. |\n| EC-3 | Passed | Cancellation creates no coverage. Simulated write and lock cleanup errors direct inspection when outcome may be durable. |\n| EC-4 | Passed | Terminal fixture reports observed A1 with unverified operator. |\n| EC-5 | Passed | Prior records without receipts remain draft and undergo no conversion. |\n| DW-1 | Passed | Deterministic set receipts, revision/lock checks, privacy, independent review and exact final CI passed. |\n\n## Exact candidate\n\nCommit `9bfc84a5af76c9bff9ee332e9359a0e01cddc2ef`, source fingerprint `18b43afd3d552b1fb134958caeb3b36b88870939fe5c86b62d5f2b0a15690dbe`. [CI run](https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/47327057813) passed 7/7. Final local unit/privacy and focused independent review passed.\n\n## Limitations\n\nTD-19, TD-29 and TD-30 remain open. A1 describes an observed interactive channel with an unverified operator. Per-scope publication uses one guarded file. Scope coverage reports an observation made under the cooperative lock, and cannot bind future writes to other files. The engine refuses a new approval on exceeding bounded history rather than discarding earlier evidence.\n",
+    "audit.md": "# Audit: generic-approvals-f2-7-2\n\n**Review independence:** independent agent\n**Reviewer:** Dedicated Codex reviewer with focused recheck\n**Reviewed scope:** Exact approved changes against 05e101e, at 9bfc84a5af76c9bff9ee332e9359a0e01cddc2ef.\n\n## Dimensions\n\nGeneric single-target and set approvals use one authoritative receipt per scope, preserving bounded historical versions. Set member coverage is computed only after verification of the whole scope. A0 and A1 remain separately described. Independent recheck returned GO for the corrected source.\n\n## Project standards checklist\n\nChecked compatibility, guarded changes and evidence scope.\n\n## Findings\n\n| ID | Severity | Dimension | Finding | Location | Disposition | Notes |\n|---|---|---|---|---|---|---|\n| F-1 | Important | Correctness | A public recording helper could label A1 outside the CLI. | Scoped implementation | Fixed | Public confirmation only records A0. The interactive CLI checks the local terminal and exact review confirmation. |\n| F-2 | Important | Correctness | Current coverage could be computed across cooperative mutations. | Scoped implementation | Fixed | Verify the receipt and its live inputs under the same engineering-store guard. |\n| F-3 | Minor | Correctness | Lock cleanup after publication could obscure the actual outcome. | Scoped implementation | Fixed | Give a safe inspection instruction whenever lock/persistence exit is uncertain. Label the manifest hash accurately. |\n\n## Remediation log\n\nCorrections were independently reviewed, and the exact-source checks are recorded in verification.md.\n",
+    "report.md": "# Final Report: generic-approvals-f2-7-2\n\n## 1. Overall Status\n\n**Status:** Completed\n\nThe candidate meets the isolated Completed outcome and awaits integration and formal closure authorization.\n\n## 2. What Was Implemented\n\nGeneric single-target and set approvals use one authoritative receipt per scope, preserving bounded historical versions. Set member coverage is computed only after verification of the whole scope. A0 and A1 remain separately described.\n\n## 3. Specification Compliance\n\nVerification matrix records all criteria.\n\n## 4. Testing Results\n\nCommit `9bfc84a5af76c9bff9ee332e9359a0e01cddc2ef`, source fingerprint `18b43afd3d552b1fb134958caeb3b36b88870939fe5c86b62d5f2b0a15690dbe`. [CI run](https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/47327057813) passed 7/7. Final local unit/privacy and focused independent review passed.\n\n## 5. Code Audit\n\nIndependent focused review GO after corrections.\n\n## 6. Edge Cases and Regression Risks\n\nTD-19, TD-29 and TD-30 remain open. A1 describes an observed interactive channel with an unverified operator. Per-scope publication uses one guarded file. Scope coverage reports an observation made under the cooperative lock, and cannot bind future writes to other files. The engine refuses a new approval on exceeding bounded history rather than discarding earlier evidence.\n\n## 7. Pending Dependencies\n\nOwner integration and closure authorization.\n\n## 8. Next Actions\n\nReview the exact source and its evidence.\n"
+  }
+}
