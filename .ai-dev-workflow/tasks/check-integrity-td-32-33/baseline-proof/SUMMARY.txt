@@ -1,0 +1,12 @@
+Baseline proof (S7, AC-12). Command: sh run_baseline.sh (exports commit 3c7a12c, copies the four new test modules and
+their fixtures, adds shims that model v1.0.3: no command validation, recognized analyzer output accepted whatever the
+exit code, no check references). Full output of the first run: baseline-run.txt (filtered to the failing lines).
+
+Original baseline 3c7a12c:   test_check_integrity 14 of 24 fail (5 skipped: Windows-only or POSIX-only)
+                             test_analyzer_verdict 17 of 19 fail (1 skipped: live SDK)
+                             test_evidence_references 9 of 12 fail
+                             test_enumerated_conditions 6 of 6 fail
+Failure types (second run, 46 failing tests with a classified exception): AssertionError 35, KeyError 4 (the recorded
+entry or outcome lacks failure_kind / notes), IndexError 1 (the old parser parses no `dart analyze` line), unsupported
+detector 6 (WorkflowError). No ImportError or AttributeError: the shims make every new name resolvable, so each failure
+is the v1.0.3 behavior contradicting an assertion.
