@@ -31,6 +31,11 @@ class CommandSyntaxTest(unittest.TestCase):
         '"sh" run.sh && false', "sh run.sh > out.txt", "sh -c 'a' ; b",
         # a wrapper starts the same stand-alone builtin
         "env cd x", "nice cd x", "time cd x", "env FOO=1 cd x", "command -v x", "nohup read y",
+        "env -u X cd app", "nice -n 5 cd app", "env -C app cd x", "exec -a name cd x", "timeout 5 cd app",
+        "sudo cd x", "xargs cd", "env -i cd x",
+        # an unquoted `-c` script runs only its first word; a quoted `$` outside the script is not expanded
+        "sh -c cd app", "bash -lc cd app", "sh -c exit 3", 'bash run.sh --out "$BUILD_DIR/out"',
+        'sh run.sh "$(git rev-parse HEAD)"', 'bash run.sh "$HOME"',
     ]
     ACCEPTED = [
         "python3 -c 'print(1 && 2)'", 'grep "a|b" file', "flutter test --filter='x;y'", "true", "diff -r a b",
@@ -38,6 +43,9 @@ class CommandSyntaxTest(unittest.TestCase):
         '/bin/sh -c "cd app && flutter analyze"', "bash -c 'a | b'", "dash -c 'x; y'", "zsh -c 'x > y'",
         'cmd /c "a && b"', 'PowerShell -Command "a; b"', "dart analyze lib", "echo a\\&b",
         'sh -c "echo $HOME"', 'bash -c "echo `date`"', "env FOO=1 python3 -V", "nice python3 -V",
+        'bash -lc "cd app && flutter test"', 'bash --login -c "echo $HOME"', 'env bash -c "echo $HOME"',
+        "env -i python3 -V", "timeout 5 flutter test", "nice -n 5 flutter test", "sh -c true",
+        "sh -c 'echo $0' name",
     ]
 
     def test_shell_syntax_and_builtins_are_refused_without_echoing_the_command(self) -> None:
@@ -77,7 +85,7 @@ class CommandSyntaxTest(unittest.TestCase):
         self.assertIsNotNone(command_problem(r"cmd /c x.bat a & b", windows=True))  # an explicit shell is scanned too
 
     def test_a_non_string_command_is_a_problem_not_a_crash(self) -> None:
-        for value in (123, ["a", "b"], {"x": 1}):
+        for value in (123, ["a", "b"], {"x": 1}, 0, [], False, None):
             self.assertEqual("The command must be a string.", command_problem(value))  # type: ignore[arg-type]
             self.assertEqual("The command must be a string.", gates.definition_problem({"command": value}))
 

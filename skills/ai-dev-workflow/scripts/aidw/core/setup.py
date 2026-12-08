@@ -135,8 +135,9 @@ def existing_setup(repo: Path) -> Optional[Dict[str, Any]]:
     if not checks:
         problems.append("No checks are configured.")
     for check in checks:
-        if check.get("command") and not _tool_found(repo, check["command"]):
-            notes.append(f"Check '{check['id']}': '{check['command'].split()[0]}' was not found on this computer.")
+        command = check.get("command")
+        if isinstance(command, str) and command.split() and not _tool_found(repo, command):
+            notes.append(f"Check '{check['id']}': '{command.split()[0]}' was not found on this computer.")
     return {"valid": not problems, "template": cfg.get("template_source"), "commit": mode,
             "standards": cfg.get("standards") or [], "checks": [c.get("id") for c in checks],
             "confirmed": bool(cfg.get("setup")), "problems": problems, "notes": notes}

@@ -59,7 +59,8 @@ def _base_name(token: str) -> str:
     return name[:-4] if name.endswith(".exe") else name
 
 
-WRAPPERS = {"env", "nice", "nohup", "time", "exec"}
+WRAPPERS = {"env", "nice", "nohup", "time", "exec", "timeout", "sudo", "xargs", "caffeinate", "setsid", "stdbuf", "arch"}
+POSIX_SHELLS = {"sh", "bash", "dash", "zsh", "ksh"}
 
 
 def resolve_executable(first: str, repo: Optional[Path] = None) -> Optional[str]:
@@ -71,13 +72,17 @@ def resolve_executable(first: str, repo: Optional[Path] = None) -> Optional[str]
     return found
 
 
-def _shell_syntax(command: str, windows: bool, inner_shell: bool = False) -> Optional[str]:
-    """The kind of shell syntax outside quotes in the command text, or None. With `inner_shell` (the first word is an
-    explicit shell) a `$` or backtick inside double quotes is left for that shell to expand."""
+def _shell_syntax(command: str, windows: bool, inner_word: int = -1) -> Optional[str]:
+    """The kind of shell syntax outside quotes in the command text, or None. A `$` or backtick inside double quotes
+    in the word numbered `inner_word` (the script of `sh -c`) is left for that shell to expand."""
     i, n = 0, len(command)
     word_start = True
+    word = -1
     while i < n:
         char = command[i]
+        if word_start and not char.isspace():
+            word += 1
+        inner_shell = word == inner_word
         if not windows and char == "\\":
             i += 2
             word_start = False
@@ -130,6 +135,44 @@ def _batch_problem(tokens: Sequence[str], repo: Optional[Path] = None) -> Option
     return None
 
 
+def _command_index(tokens: Sequence[str]) -> int:
+    """Index of the word that is an explicit shell behind wrapper words (`env bash -c ...`), else 0."""
+    if _base_name(tokens[0]) not in WRAPPERS:
+        return 0
+    for i in range(1, len(tokens)):
+        if tokens[i].startswith("-") or ASSIGNMENT_RE.match(tokens[i]):
+            continue
+        return i if _base_name(tokens[i]) in SHELL_NAMES else 0
+    return 0
+
+
+def _script_index(tokens: Sequence[str], shell: int) -> int:
+    """Index of the script word of a POSIX shell started with -c (-lc, -ec, ...), or -1."""
+    if _base_name(tokens[shell]) not in POSIX_SHELLS:
+        return -1
+    for i in range(shell + 1, len(tokens)):
+        word = tokens[i]
+        if not word.startswith("-") or word == "--":
+            return -1
+        if not word.startswith("--") and "c" in word[1:]:
+            return i + 1 if i + 1 < len(tokens) else -1
+    return -1
+
+
+def _wrapped_builtin(tokens: Sequence[str]) -> bool:
+    """A builtin name in the first two words behind wrappers like `env -u X cd`, `nice -n 5 cd`, `timeout 5 cd`."""
+    seen = 0
+    for token in tokens[1:]:
+        if token.startswith("-") or ASSIGNMENT_RE.match(token):
+            continue
+        if _base_name(token) in SHELL_BUILTINS:
+            return True
+        seen += 1
+        if seen >= 2:
+            break
+    return False
+
+
 def command_problem(command: str, windows: Optional[bool] = None, extra: Sequence[str] = (),
                     repo: Optional[Path] = None) -> Optional[str]:
     """Why a configured check command cannot run as written, or None. The engine runs commands without a shell,
@@ -144,23 +187,25 @@ def command_problem(command: str, windows: Optional[bool] = None, extra: Sequenc
     if not tokens:
         return "The command is empty."
     remedy = (" The engine runs the command without a shell. Start a shell explicitly, for example "
-              "/bin/sh -c \"...\", or split the command into separate checks.")
-    explicit_shell = _base_name(tokens[0]) in SHELL_NAMES
+              + ("cmd /c \"...\"" if win else "/bin/sh -c \"...\"") + ", or split the command into separate checks.")
+    index = _command_index(tokens)
+    explicit_shell = _base_name(tokens[index]) in SHELL_NAMES
+    script = _script_index(tokens, index) if explicit_shell and not win else -1
     # An explicit shell still receives its operators as plain arguments when they are not quoted, so the
-    # `&& flutter test` of `sh run.sh && flutter test` would never run: only quoted text is left to the shell.
-    syntax = _shell_syntax(command, win, inner_shell=explicit_shell)
+    # `&& flutter test` of `sh run.sh && flutter test` would never run: only the quoted `-c` script is the
+    # inner shell's to expand.
+    syntax = _shell_syntax(command, win, inner_word=script)
     if syntax:
         return f"The command uses shell syntax ({syntax}) outside quotes." + remedy
+    if script >= 0 and script + 1 < len(tokens) and not any(c.isspace() for c in tokens[script]):
+        return ("The script of `-c` must be one quoted string; a bare word followed by more words would run only the "
+                "first word and pass the rest to it as arguments." + remedy)
     if explicit_shell:
         return _batch_problem(list(tokens) + list(extra), repo) if win else None
-    command_word = tokens[0]
-    index = 0
-    while _base_name(command_word) in WRAPPERS and index + 1 < len(tokens):  # `env cd x` starts the same stand-alone cd
-        index += 1
-        while index < len(tokens) - 1 and (tokens[index].startswith("-") or ASSIGNMENT_RE.match(tokens[index])):
-            index += 1
-        command_word = tokens[index]
-    if _base_name(command_word) in SHELL_BUILTINS:
+    if _base_name(tokens[0]) in WRAPPERS and _wrapped_builtin(tokens):
+        return ("The command starts a shell builtin name behind a wrapper. A stand-alone program of that name may "
+                "exist and would ignore its arguments." + remedy)
+    if _base_name(tokens[0]) in SHELL_BUILTINS:
         return ("The command starts with a shell builtin name. A stand-alone program of that name may exist and "
                 "would ignore its arguments." + remedy)
     if ASSIGNMENT_RE.match(tokens[0]):

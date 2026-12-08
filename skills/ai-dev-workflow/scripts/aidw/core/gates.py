@@ -119,8 +119,9 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
 
 def definition_problem(check: Dict[str, Any], repo: Optional[Path] = None) -> Optional[str]:
     """Why the configured command of a check cannot run as written, or None (built-in checks have no command)."""
-    command = check.get("command")
-    return command_problem(command, repo=repo) if command and not check.get("builtin") else None
+    if check.get("builtin") or "command" not in check:
+        return None
+    return command_problem(check["command"], repo=repo)
 
 
 def freshness_problem(check: Dict[str, Any], freshness: str) -> str:

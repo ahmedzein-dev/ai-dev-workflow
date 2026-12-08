@@ -85,6 +85,8 @@ def analyzer_verdict(output: str, exit_code: Optional[int], fail_on: Sequence[st
         result["reason"] = reason
         return result
 
+    if any(len(line) > MAX_DIAGNOSTIC_LINE for line in summaries):
+        return reject(f"output has a line longer than {MAX_DIAGNOSTIC_LINE} characters that cannot be parsed")
     if exit_code is None:
         return reject("run cut short: no exit code")
     if exit_code < 0:

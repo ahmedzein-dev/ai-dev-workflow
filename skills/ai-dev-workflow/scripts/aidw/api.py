@@ -1179,7 +1179,7 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         extra_args = list(extra or [])
         if extra_args and not chosen.get("accepts_args"):
             raise WorkflowError(f"Check '{chosen['id']}' does not take extra arguments.")
-    if chosen.get("command") and not chosen.get("builtin") and not (blocked or not_applicable):
+    if "command" in chosen and not chosen.get("builtin") and not (blocked or not_applicable):
         problem = command_problem(chosen["command"], extra=extra_args, repo=root)
         if problem:
             raise WorkflowError(f"Check '{chosen['id']}' was not run and nothing was recorded. {problem}")

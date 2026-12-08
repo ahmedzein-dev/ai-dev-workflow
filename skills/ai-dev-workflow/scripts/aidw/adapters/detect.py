@@ -42,7 +42,10 @@ def _safe_root_manifest(repo: Path, name: str) -> bool:
 
 
 def _tool_found(repo: Path, command: str) -> bool:
-    first = command.split()[0]
+    words = command.split() if isinstance(command, str) else []
+    if not words:
+        return False
+    first = words[0]
     if first.startswith(("./", ".\\")):
         return (repo / first[2:]).is_file()
     return shutil.which(first) is not None

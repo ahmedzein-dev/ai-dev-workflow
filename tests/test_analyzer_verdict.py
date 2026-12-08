@@ -136,6 +136,10 @@ class HostileOutputTest(unittest.TestCase):
                                        "flutter analyze")
             self.assertLess(time.time() - started, 1.0)
             self.assertFalse(verdict["accepted"])
+            self.assertIn("cannot be parsed", verdict["reason"])
+        long_error = "  error • " + "x" * 3000 + " • lib/a.dart:1:1 • some_error"
+        contradictory = analyzer_verdict(long_error + "\nNo issues found!\n", 0, ["error", "warning"], "flutter analyze")
+        self.assertFalse(contradictory["accepted"])
 
     def test_extra_arguments_are_part_of_the_command_the_options_are_read_from(self) -> None:
         text = "Analyzing probe...\n\n  info - lib/a.dart:1:1 - msg - some_lint\n\n1 issue found.\n"
