@@ -28,6 +28,15 @@ code. Keep questions short, group related ones, never repeat a question the user
 invent requirements, business rules, UI behavior or backend behavior; if something is unclear, clarify it before
 relying on it.
 
+Use the ledger: `workflow.py questions next --task <task>` shows what is worth asking before the next approval,
+`questions discover --task <task>` proposes profile topics you have not asked, and `questions check` finds
+repeats, contradictions and answers that need a second look after a record changed. Record what the code
+answers with `derive` and show it to the user for correction. When the user does not know, offer an assumption
+or a deferral. When the answer belongs to a designer, backend developer, product owner, QA, DevOps or security,
+run `questions unknown` to produce a ready-to-forward message with the context, the exact missing items, why
+it matters, the options with effects and a recommendation. Ask again only when a record the answer depended on
+has changed, and name it with `--because`.
+
 Record the result:
 
 ```

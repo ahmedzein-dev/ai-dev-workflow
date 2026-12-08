@@ -1,6 +1,8 @@
 """Typed edits over the existing engineering record families."""
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Any, Optional
 
 from aidw.errors import WorkflowError
@@ -46,3 +48,25 @@ def write(store: EngineeringStore, family: str, changes: dict[str, Any], *,
     if prior and record_id and revision:
         return view(store.update(record_id, revision, merged, refs=prior["refs"], body=prior["body"]))
     return view(store.create(family, merged))
+
+
+def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
+    """Read-only report: which spec FR items are cited by REQ sources as `spec:<task>#FR-n`."""
+    from aidw.infra.text import read_text
+    from aidw.constants import SLUG_RE
+    from aidw.store.config import task_dir
+    if not SLUG_RE.fullmatch(task):
+        raise WorkflowError("Task names use lowercase letters, digits and hyphens.")
+    path = task_dir(Path(repo), task) / "spec.md"
+    if not path.is_file():
+        raise WorkflowError("The task has no spec.md to map.")
+    items = sorted(set(re.findall(r"\*\*(FR-\d+)", read_text(path))), key=lambda f: int(f[3:]))
+    mapped: dict[str, list[str]] = {item: [] for item in items}
+    for record in store.list_records("REQ"):
+        source = str(record["fields"].get("source") or "")
+        for item in items:
+            if re.search(r"spec:%s#%s(?!\d)" % (re.escape(task), item), source):
+                mapped[item].append(record["id"])
+    return {"task": task, "mapped": {k: v for k, v in mapped.items() if v},
+            "unmapped": [k for k, v in mapped.items() if not v],
+            "note": "Report only; no gate depends on this mapping."}

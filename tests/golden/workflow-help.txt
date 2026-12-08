@@ -383,10 +383,14 @@ options:
   --confirm CONFIRM  Confirmation fingerprint printed by the review.
 
 === workflow.py questions --help ===
-usage: workflow.py questions [-h] [--repo REPO] [--agent AGENT] [--json] {list,rebuild,ask,answer,derive,assume,defer} ...
+usage: workflow.py questions [-h] [--repo REPO] [--agent AGENT] [--json] {list,rebuild,ask,next,check,discover,unknown,answer,derive,assume,defer} ...
 
 positional arguments:
-  {list,rebuild,ask,answer,derive,assume,defer}
+  {list,rebuild,ask,next,check,discover,unknown,answer,derive,assume,defer}
+    next                Open questions needed by the next approval gate.
+    check               Report contradictions, re-ask triggers, repeats.
+    discover            Propose profile topics not yet asked, scaled by depth.
+    unknown             Forward an unknown to its owner as a ready-to-send message.
 
 options:
   -h, --help            show this help message and exit
@@ -395,10 +399,10 @@ options:
   --json                Machine-readable output where supported.
 
 === workflow.py requirements --help ===
-usage: workflow.py requirements [-h] [--repo REPO] [--agent AGENT] [--json] {list,show,create,edit} ...
+usage: workflow.py requirements [-h] [--repo REPO] [--agent AGENT] [--json] {list,show,create,edit,map} ...
 
 positional arguments:
-  {list,show,create,edit}
+  {list,show,create,edit,map}
 
 options:
   -h, --help            show this help message and exit

@@ -15,6 +15,8 @@ def run(args: argparse.Namespace) -> int:
     result: object
     if args.action == "list":
         result = [model.view(record) for record in store.list_records(family)]
+    elif args.action == "map":
+        result = model.spec_map(store, repo_arg(args), args.task)
     elif args.action == "show":
         result = model.view(store.read(args.id))
     else:
@@ -30,11 +32,13 @@ def run(args: argparse.Namespace) -> int:
 def register(sub, common):
     commands = sub.add_parser('requirements', parents=[common], help="Manage existing engineering records.")
     actions = commands.add_subparsers(dest="action", required=True)
-    for name in ("list", "show", "create", "edit"):
+    for name in ("list", "show", "create", "edit", "map"):
         p = actions.add_parser(name)
         p.set_defaults(func=run)
         if name in ("list", "create") and len(model.FIELDS) > 1:
             p.add_argument("family", choices=tuple(model.FIELDS))
+        if name == "map":
+            p.add_argument("--task", required=True)
         if name in ("show", "edit"):
             p.add_argument("id")
         if name == "edit":

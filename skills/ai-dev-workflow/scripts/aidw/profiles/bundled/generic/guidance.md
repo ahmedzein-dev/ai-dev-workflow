@@ -9,3 +9,7 @@ Example: correct a label. Confirm the affected text and location, preserve exist
 ## Unfamiliar domain
 
 Identify who needs the result, the expected behavior, constraints and relevant failure paths. Check the stack, public interfaces, data and dependencies before proposing a change. Turn applicable reliability, privacy or safety requirements into observable checks. Keep examples and assumptions separate from approved requirements.
+
+## Questions and unknowns
+
+Run `questions next` before asking, and ask only what it lists. Record answers found in the code as derived and show them for correction. When the user does not know, offer an assumption or deferral, and when someone else owns the answer use `questions unknown` to prepare a message with context, missing items, why it matters, options with effects and a recommendation.

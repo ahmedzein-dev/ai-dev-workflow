@@ -242,6 +242,25 @@ Unavailable tooling does not satisfy an applicable requirement. When a depth
 change requires new content in an approved document, revise it and obtain fresh
 approval. A short spec and plan still require approval at L0.
 
+### Questions: next, check, discover and unknowns
+
+`workflow.py questions next [--task TASK]` lists the open questions needed by the task's next approval
+gate (SPEC_APPROVAL or PLAN_APPROVAL), highest impact first, grouped by gate. It leaves out any key that is
+already answered, derived, assumed or deferred. With a task it applies a qualitative budget from the resolved
+depth: Quick shows high impact, Standard adds medium, Deep shows all. High-impact questions for the next gate
+are always shown, the hidden count is reported, and `--all` lists them. `questions check` reports
+contradictions (one key settled in different ways), questions to ask again because a record they depend on
+changed, repeated questions, and questions whose answer was already derived. It never edits a record.
+
+Attach dependencies when asking with `--ref RECORD_ID`; disposing the question records those records'
+revisions. A settled key or text can be asked again only with `--because RECORD_ID` naming a changed record.
+`questions discover --task TASK` proposes profile topics that the ledger has not asked, scaled by depth
+(none for L0, four core topics for L1, all topics for L2 and L3); `--record` records them as open
+questions. `requirements map --task TASK` reports which spec FR items are cited by a REQ source of the form
+`spec:TASK#FR-n`. When an answer belongs to someone else, `questions unknown ID --owner OWNER --option
+"LABEL=EFFECT" --recommendation TEXT --revision REVISION` stores the options and prints a ready-to-forward
+message; the question stays open until it is answered, assumed or deferred.
+
 ### Profile minimums
 
 Use `workflow.py depth TASK --affected-path PATH --topic TOPIC --expect-revision REVISION`
