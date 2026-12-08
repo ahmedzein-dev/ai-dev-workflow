@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Any, Dict, List, cast
 from aidw.constants import DEP_GATES, OUTCOME_RANK
 from aidw.core import evidence as ev
-from aidw.core.gates import approval_status, audit_is_current, check_freshness, check_label, current_steps, expected_items, plan_steps, report_context
+from aidw.core.gates import (approval_status, audit_is_current, check_freshness, check_label, current_steps, expected_items,
+                             freshness_problem, plan_steps, reference_problems, report_context)
 from aidw.infra.gitutil import code_fingerprint
 from aidw.records.parsers import blocking_deps, parse_audit, parse_matrix
 from aidw.store.config import task_dir
@@ -14,6 +15,7 @@ from aidw.store.config import task_dir
 def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[str, Any]:
     level = 0
     reasons: List[str] = []
+    notes: List[str] = []
 
     def cap(new_level: int, why: str) -> None:
         nonlocal level
@@ -46,10 +48,18 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
                 cap(2, f"{item} failed verification.")
             elif row["status"] in ("Blocked", "Not Verified"):
                 cap(1, f"{item} is {row['status']}: {row['evidence']}")
+        ref_problems, _, unvalidated = reference_problems(repo, state, cfg, rows)
+        for problem in ref_problems:
+            cap(2, problem)
+        if unvalidated:
+            notes.append(f"{len(unvalidated)} Passed rows cite no check:<id> reference; the engine did not validate "
+                         f"their evidence: {', '.join(unvalidated)}.")
     fingerprint = code_fingerprint(repo)
     for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
         res = cast(Dict[str, Any], result)  # None only when freshness is "missing"; not read in that branch
-        if freshness == "missing":
+        if freshness == "invalid":
+            cap(2, freshness_problem(check, freshness))
+        elif freshness == "missing":
             cap(2, f"Required check '{check['id']}' was never run.")
         elif freshness == "stale":
             cap(2, f"{check_label(check)} ran on older code or inputs; re-run it.")
@@ -80,4 +90,4 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
     allowed = [o for o, rank in OUTCOME_RANK.items() if rank >= level]
     if blockers:
         allowed.append("Blocked")
-    return {"max": maximum, "allowed": allowed, "blocked": bool(blockers), "reasons": reasons, "fingerprint": fingerprint}
+    return {"max": maximum, "allowed": allowed, "blocked": bool(blockers), "reasons": reasons, "notes": notes, "fingerprint": fingerprint}

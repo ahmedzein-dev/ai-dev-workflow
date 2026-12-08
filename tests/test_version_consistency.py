@@ -21,7 +21,12 @@ class VersionConsistencyTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.skill = self.root / "skills" / "ai-dev-workflow"
         shutil.copytree(SKILL, self.skill, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        shutil.copy2(ROOT / "CHANGELOG.md", self.root / "CHANGELOG.md")
+        # The checker is exercised on a copy whose Unreleased section is empty: the repository's own
+        # development branch may legitimately list unreleased changes, which the release gate refuses.
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        head, _, rest = changelog.partition("## Unreleased\n")
+        _, marker, tail = rest.partition("\n## ")
+        (self.root / "CHANGELOG.md").write_text(head + "## Unreleased\n" + marker + tail, encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temp.cleanup()

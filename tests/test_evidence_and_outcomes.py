@@ -63,7 +63,7 @@ class EvidenceTest(WorkflowTestCase):
         self.assertIn("blocked", self.wf("run", "favorites", "unit", expect=1))
 
     def test_analyzer_counts_by_severity_and_separates_preexisting_issues(self) -> None:
-        self.write("analyzer.py", "import sys\nprint(open('issues.txt').read())\nsys.exit(1 if open('issues.txt').read().strip() else 0)\n")
+        self.write("analyzer.py", "import sys\ntext = open('issues.txt').read()\nn = len([x for x in text.splitlines() if x.strip()])\nprint(text)\nprint(f'{n} issues found.' if n else 'No issues found!')\nsys.exit(1 if n else 0)\n")
         self.write("issues.txt", "warning • Old problem • lib/a.dart:1:1 • old_code\n")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "analyzer fixture")
@@ -81,7 +81,7 @@ class EvidenceTest(WorkflowTestCase):
         self.assertIn("failed", self.wf("run", "favorites", "analyze", expect=1))
 
     def test_infos_alone_do_not_fail_when_only_errors_and_warnings_count(self) -> None:
-        self.write("analyzer.py", "import sys\nprint('   info • Style hint • lib/a.dart:3:3 • style')\nsys.exit(1)\n")
+        self.write("analyzer.py", "import sys\nprint('   info • Style hint • lib/a.dart:3:3 • style')\nprint('1 issue found.')\nsys.exit(1)\n")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "fixture")
         self.init(checks=[{"id": "analyze", "command": f'"{PY}" analyzer.py', "parser": "dart-analyzer",
@@ -102,7 +102,7 @@ class EvidenceTest(WorkflowTestCase):
         with mock.patch.object(api, "execute", return_value=(66, "Error: fetch packages first", 0, None)):
             self.assertIn("no baseline was recorded", self.wf("run", "favorites", "analyze", "--baseline", expect=1))
         self.assertNotIn("analyzer", self.state()["baseline"])
-        old = "warning \u2022 Old problem \u2022 lib/a.dart:1:1 \u2022 old_code"
+        old = "warning \u2022 Old problem \u2022 lib/a.dart:1:1 \u2022 old_code\n1 issue found."
         with mock.patch.object(api, "execute", return_value=(1, old, 0, None)):
             self.wf("run", "favorites", "analyze", "--baseline")
             self.assertIn("preexisting", self.wf("run", "favorites", "analyze"))
@@ -115,7 +115,7 @@ class EvidenceTest(WorkflowTestCase):
         self.init(checks=[{"id": "analyze", "command": f'"{PY}" -c "print(1)"', "parser": "dart-analyzer",
                            "fail_on": ["new"], "required": True}])
         self._advance_to_implementation()
-        old = "warning \u2022 Old problem \u2022 lib/a.dart:1:1 \u2022 old_code"
+        old = "warning \u2022 Old problem \u2022 lib/a.dart:1:1 \u2022 old_code\n1 issue found."
         with mock.patch.object(api, "execute", return_value=(1, old, 0, None)):
             self.assertIn("no baseline captured", self.wf("run", "favorites", "analyze", expect=1))
         self.write("app.py", "FAVORITES = set()\n")
@@ -474,7 +474,7 @@ class RevisionEvidenceTest(WorkflowTestCase):
 
     def test_analyzer_baseline_survives_definition_changes_and_legacy_records(self):
         self.write("analyzer.py", "print('warning \u2022 Old problem \u2022 lib/a.dart:1:1 \u2022 old_code')\n"
-                                  "raise SystemExit(1)\n")
+                                  "print('1 issue found.')\nraise SystemExit(1)\n")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-qm", "analyzer fixture")
         self.init(checks=[{"id": "analyze", "command": f'"{PY}" analyzer.py', "parser": "dart-analyzer",

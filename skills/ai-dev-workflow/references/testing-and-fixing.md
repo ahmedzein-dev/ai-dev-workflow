@@ -67,4 +67,9 @@ DW-1, DW-2, … in order:
 ```
 
 Status is Passed, Failed, Blocked or Not Verified; evidence names the test, command or inspection, or the reason.
+For a newly authored row that rests on a check, write the explicit token `check:<id>` (for example
+`check:test`). The engine then verifies that the check is configured, required and freshly passed with its full
+invocation; it does not verify that the check proves the criterion. Manual evidence stays allowed. A Passed row
+without a token is accepted and `outcome` lists it as not mechanically verified. Do not cite `check:<id>` for a check
+that failed, is stale, ran only with extra arguments or is optional.
 Then move to AUDIT, or to FIXING if anything failed.

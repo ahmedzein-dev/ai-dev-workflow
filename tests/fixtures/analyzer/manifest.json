@@ -1,0 +1,117 @@
+{
+ "sdk": {
+  "dart": "3.14.0",
+  "flutter": "3.50.0"
+ },
+ "source": "controlled throwaway projects, see versions.txt",
+ "files": {
+  "dart-bad-option.txt": {
+   "command": "dart analyze --no-such-flag",
+   "exit": 64
+  },
+  "dart-clean.txt": {
+   "command": "dart analyze",
+   "exit": 0
+  },
+  "dart-err.txt": {
+   "command": "dart analyze",
+   "exit": 3
+  },
+  "dart-info-fatal-infos.txt": {
+   "command": "dart analyze --fatal-infos",
+   "exit": 1
+  },
+  "dart-info.txt": {
+   "command": "dart analyze",
+   "exit": 0
+  },
+  "dart-iw-default.txt": {
+   "command": "dart analyze",
+   "exit": 2
+  },
+  "dart-iw-nfw-fi.txt": {
+   "command": "dart analyze --no-fatal-warnings --fatal-infos",
+   "exit": 1
+  },
+  "dart-iw-nfw.txt": {
+   "command": "dart analyze --no-fatal-warnings",
+   "exit": 0
+  },
+  "dart-machine.txt": {
+   "command": "dart analyze --format=machine",
+   "exit": 2
+  },
+  "dart-missing-target.txt": {
+   "command": "dart analyze does_not_exist",
+   "exit": 64
+  },
+  "dart-mixed.txt": {
+   "command": "dart analyze",
+   "exit": 3
+  },
+  "dart-spaced-relative.txt": {
+   "command": "dart analyze",
+   "exit": 2
+  },
+  "dart-w-nfw-fi.txt": {
+   "command": "dart analyze --no-fatal-warnings --fatal-infos",
+   "exit": 0
+  },
+  "dart-warn-no-fatal-warnings.txt": {
+   "command": "dart analyze --no-fatal-warnings",
+   "exit": 0
+  },
+  "dart-warn.txt": {
+   "command": "dart analyze",
+   "exit": 2
+  },
+  "flutter-bad-option.txt": {
+   "command": "flutter analyze --no-such-flag",
+   "exit": 64
+  },
+  "flutter-clean.txt": {
+   "command": "flutter analyze",
+   "exit": 0
+  },
+  "flutter-err.txt": {
+   "command": "flutter analyze",
+   "exit": 1
+  },
+  "flutter-info-no-fatal-infos.txt": {
+   "command": "flutter analyze --no-fatal-infos",
+   "exit": 0
+  },
+  "flutter-info.txt": {
+   "command": "flutter analyze",
+   "exit": 1
+  },
+  "flutter-iw-nfw-nfi.txt": {
+   "command": "flutter analyze --no-fatal-warnings --no-fatal-infos",
+   "exit": 0
+  },
+  "flutter-iw-nfw.txt": {
+   "command": "flutter analyze --no-fatal-warnings",
+   "exit": 1
+  },
+  "flutter-missing-target.txt": {
+   "command": "flutter analyze does_not_exist",
+   "exit": 1
+  },
+  "flutter-mixed.txt": {
+   "command": "flutter analyze",
+   "exit": 1
+  },
+  "flutter-spaced-absolute.txt": {
+   "command": "flutter analyze \"/probe/work/sp ace\"",
+   "exit": 1
+  },
+  "flutter-w-nfw.txt": {
+   "command": "flutter analyze --no-fatal-warnings",
+   "exit": 0
+  },
+  "flutter-warn.txt": {
+   "command": "flutter analyze",
+   "exit": 1
+  }
+ }
+}

@@ -1,0 +1,6 @@
+Analyzing err...
+
+  error - lib/a.dart:1:15 - The function 'undefinedThing' isn't defined. Try importing the library that defines 'undefinedThing', correcting the name to the name of an existing function, or defining a function named 'undefinedThing'. - undefined_function
+
+1 issue found.
+exit=3

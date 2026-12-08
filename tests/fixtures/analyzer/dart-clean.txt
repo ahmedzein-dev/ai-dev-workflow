@@ -1,0 +1,3 @@
+Analyzing clean...
+No issues found!
+exit=0

@@ -2,3 +2,5 @@ Highest status the evidence allows: Partially Completed
 Allowed in report.md: Partially Completed
 Why not higher:
   - The audit is not complete.
+Notes (do not change the status):
+  - 4 Passed rows cite no check:<id> reference; the engine did not validate their evidence: AC-1, EC-1, DW-1, DW-2.

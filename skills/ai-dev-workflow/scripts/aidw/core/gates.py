@@ -1,11 +1,13 @@
 """Approvals, check freshness and stage transitions."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from aidw.constants import FEATURE_GATES, FEATURE_MODE, STAGES
 from aidw.core import evidence as ev
 from aidw.core import minimum_depth
+from aidw.core.command import command_problem
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
 from aidw.errors import WorkflowError
@@ -89,12 +91,16 @@ def latest_results(state: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
 
 def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
                     fingerprint: Optional[str] = None) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
-    """(check, latest result, state) for each required check; state is fresh, stale or missing. An optional check is
-    listed only when it has a result that is no longer current, because acceptance rows may rest on it."""
+    """(check, latest result, state) for each required check; state is fresh, stale, missing or invalid (the current
+    command definition cannot run as written, so no stored result counts). An optional check is listed only when it
+    has a result that is no longer current or whose definition is invalid, because acceptance rows may rest on it."""
     fingerprint = fingerprint or code_fingerprint(repo)
     latest = _latest_results(state, full_only=state["status"] != "closed")
     rows: List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]] = []
     for check in cfg.get("checks", []):
+        if state["status"] != "closed" and definition_problem(check) and (check.get("required") or latest.get(check["id"])):
+            rows.append((check, latest.get(check["id"]), "invalid"))
+            continue
         if not check.get("required"):
             outdated = _outdated_optional(repo, state, cfg, check, fingerprint)
             if outdated:
@@ -109,6 +115,70 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
             rows.append((check, _later_failure(state, result, fingerprint), "fresh"))
     return rows
 
+
+
+def definition_problem(check: Dict[str, Any]) -> Optional[str]:
+    """Why the configured command of a check cannot run as written, or None (built-in checks have no command)."""
+    command = check.get("command")
+    return command_problem(command) if command and not check.get("builtin") else None
+
+
+def freshness_problem(check: Dict[str, Any], freshness: str) -> str:
+    if freshness == "invalid":
+        return f"{check_label(check)} has an invalid command definition: {definition_problem(check)} Rewrite it and run it again."
+    return f"{check_label(check)} is {freshness}; run it on the current code."
+
+
+CHECK_TOKEN_RE = re.compile(r"(?<![\w:-])check:([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)")
+
+
+def check_references(evidence: str) -> Tuple[List[str], int]:
+    """(valid check ids, malformed token count) in an evidence cell. Only the explicit `check:<id>` token counts."""
+    ids = CHECK_TOKEN_RE.findall(evidence)
+    tokens = len(re.findall(r"(?<![\w:-])check:", evidence))
+    return ids, tokens - len(ids)
+
+
+def reference_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
+                       rows: Dict[str, Dict[str, str]]) -> Tuple[List[str], List[str], List[str]]:
+    """(problems, validated row ids, unvalidated Passed row ids). A Passed row that cites `check:<id>` must cite a
+    configured required check whose current full-invocation result passed. Mechanical only: it does not judge whether
+    the check covers the criterion."""
+    problems: List[str] = []
+    validated: List[str] = []
+    unvalidated: List[str] = []
+    if state.get("status") == "closed":
+        return problems, validated, unvalidated
+    fresh = {c["id"]: (result, freshness) for c, result, freshness in check_freshness(repo, state, cfg)}
+    configured = {c["id"]: c for c in cfg.get("checks", [])}
+    for item, row in rows.items():
+        if row["status"] != "Passed":
+            continue
+        ids, malformed = check_references(row["evidence"])
+        if malformed:
+            problems.append(f"{item}: a 'check:' reference must be check:<id> with an id such as check:unit.")
+        if not ids and not malformed:
+            unvalidated.append(item)
+            continue
+        ok = not malformed
+        for cid in dict.fromkeys(ids):
+            check = configured.get(cid)
+            if check is None:
+                problems.append(f"{item}: check:{cid} is not a configured check.")
+            elif not check.get("required"):
+                problems.append(f"{item}: check:{cid} is optional and cannot establish a mandatory criterion.")
+            elif cid not in fresh or fresh[cid][1] != "fresh":
+                state_name = fresh[cid][1] if cid in fresh else "missing"
+                problems.append(f"{item}: check:{cid} is {state_name}; it must have a current passing result.")
+            elif (fresh[cid][0] or {}).get("status") != "passed":
+                status = (fresh[cid][0] or {}).get("status")
+                problems.append(f"{item}: check:{cid} has status {status}, not passed, on the current code.")
+            else:
+                continue
+            ok = False
+        if ok:
+            validated.append(item)
+    return problems, validated, unvalidated
 
 
 def _outdated_optional(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], check: Dict[str, Any],
@@ -278,11 +348,12 @@ def _verified(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[st
     fingerprint = code_fingerprint(repo)
     for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
         if freshness != "fresh":
-            problems.append(f"{check_label(check)} is {freshness}; run it on the current code.")
+            problems.append(freshness_problem(check, freshness))
         elif result and result["status"] == "failed":
             problems.append(f"Required check '{check['id']}' failed; move to FIXING.")
     rows, matrix_problems = parse_matrix(repo, slug)
     problems += matrix_problems
+    problems += reference_problems(repo, state, cfg, rows)[0]
     missing = [i for i in expected_items(repo, state, cfg) if i not in rows]
     if missing:
         problems.append(f"No verification result for: {', '.join(missing)}.")

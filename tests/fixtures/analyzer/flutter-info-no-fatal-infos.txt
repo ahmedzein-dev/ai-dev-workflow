@@ -1,0 +1,6 @@
+Analyzing info...                                               
+
+   info • Unnecessary use of double quotes. Try using single quotes unless the string contains single quotes • lib/a.dart:1:21 • prefer_single_quotes
+
+1 issue found. (ran in 0.4s)
+exit=0

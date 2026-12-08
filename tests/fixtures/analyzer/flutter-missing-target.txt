@@ -1,0 +1,2 @@
+You provided the path '/probe/work2/w/does_not_exist', however it does not exist on disk
+exit=1

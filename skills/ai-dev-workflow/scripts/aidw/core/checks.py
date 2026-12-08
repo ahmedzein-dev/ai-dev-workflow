@@ -5,12 +5,12 @@ import json
 import locale
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from aidw.core.command import command_problem, failure_kind, split_command  # noqa: F401
 from aidw.core.gates import latest_results
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import change_set, file_at
@@ -20,19 +20,97 @@ from aidw.store.config import task_dir
 
 
 ANALYZER_RE = re.compile(
-    r"^\s*(error|warning|info)\s+[•?\-]\s+(.+?)\s+[•?\-]\s+(\S+?):(\d+):(\d+)\s+[•?\-]\s+([\w.\-]+)\s*$", re.I)
+    r"^\s*(error|warning|info)\s+[•?\-]\s+(.+?)\s+[•?\-]\s+(.+?):(\d+):(\d+)\s+[•?\-]\s+([\w.\-]+)\s*$", re.I)
+DART_ANALYZER_RE = re.compile(
+    r"^\s*(error|warning|info)\s+-\s+(.+?):(\d+):(\d+)\s+-\s+(.+)\s+-\s+([\w.\-]+)\s*$", re.I)
+NO_ISSUES_RE = re.compile(r"^\s*No issues found!?(?:\s*\(ran in [\d.]+m?s\))?\s*$", re.I)
+ISSUE_COUNT_RE = re.compile(r"^\s*(\d+) issues? found\.?(?:\s*\(ran in [\d.]+m?s\))?\s*$", re.I)
+OPTION_RE = re.compile(r"(?<![\w-])--(no-)?fatal-(infos|warnings)(?![\w-])")
+SEVERITY_ORDER = ("error", "warning", "info")
 
 
-def parse_analyzer(output: str) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
-    issues = []
+def _parse_lines(output: str) -> List[Tuple[str, Dict[str, Any]]]:
+    """(format, issue) for each diagnostic line; format is 'flutter' (message first) or 'dart' (path first)."""
+    found: List[Tuple[str, Dict[str, Any]]] = []
     for line in output.splitlines():
         match = ANALYZER_RE.match(line)
         if match:
             severity, message, path, line_no, _, code = match.groups()
-            issues.append({"severity": severity.lower(), "message": message.strip(),
-                           "path": path.replace("\\", "/"), "line": int(line_no), "code": code})
+            found.append(("flutter", {"severity": severity.lower(), "message": message.strip(),
+                                      "path": path.replace("\\", "/"), "line": int(line_no), "code": code}))
+            continue
+        match = DART_ANALYZER_RE.match(line)
+        if match:
+            severity, path, line_no, _, message, code = match.groups()
+            found.append(("dart", {"severity": severity.lower(), "message": message.strip(),
+                                   "path": path.replace("\\", "/"), "line": int(line_no), "code": code}))
+    return found
+
+
+def parse_analyzer(output: str) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
+    issues = [issue for _, issue in _parse_lines(output)]
     counts = {s: sum(1 for i in issues if i["severity"] == s) for s in ("error", "warning", "info")}
     return issues, counts
+
+
+def _expected_exit(tool: str, severity: Optional[str], has_info: bool, fatal_warnings: bool, fatal_infos: bool) -> int:
+    """The exit code `dart analyze` or `flutter analyze` returns, measured on Dart 3.14.0 and Flutter 3.50.0."""
+    if severity is None:
+        return 0
+    if severity == "error":
+        return 3 if tool == "dart" else 1
+    if severity == "warning" and fatal_warnings:
+        return 2 if tool == "dart" else 1
+    return 1 if fatal_infos and has_info else 0
+
+
+def analyzer_verdict(output: str, exit_code: Optional[int], fail_on: Sequence[str], command: str) -> Dict[str, Any]:
+    """Decide whether analyzer output is recognized, complete and consistent with the exit code. `fail_on` is applied
+    by the caller to an accepted verdict. Returns `accepted`, `reason`, `issues`, `counts`, `tool` and `expected`."""
+    parsed = _parse_lines(output)
+    issues = [issue for _, issue in parsed]
+    counts = {s: sum(1 for i in issues if i["severity"] == s) for s in SEVERITY_ORDER}
+    formats = {fmt for fmt, _ in parsed}
+    summaries = [line for line in output.splitlines()]
+    clean = sum(1 for line in summaries if NO_ISSUES_RE.match(line))
+    totals = [int(m.group(1)) for m in (ISSUE_COUNT_RE.match(line) for line in summaries) if m]
+    flutter_run = bool(re.search(r"\(ran in ", output)) or "flutter" in formats
+    tool = "flutter" if flutter_run else ("dart" if "dart" in formats else "none")
+    result: Dict[str, Any] = {"accepted": False, "reason": None, "issues": issues, "counts": counts,
+                              "tool": tool, "expected": None}
+
+    def reject(reason: str) -> Dict[str, Any]:
+        result["reason"] = reason
+        return result
+
+    if exit_code is None:
+        return reject("run cut short: no exit code")
+    if exit_code < 0:
+        return reject(f"run cut short: signal {-exit_code}")
+    if not clean and not totals:
+        return reject("no summary line")
+    if len(formats) > 1 or (clean and (issues or sum(totals))):
+        return reject("contradictory summary")
+    if sum(totals) != len(issues):
+        return reject(f"{sum(totals)} issues reported but {len(issues)} parsed")
+    chosen: Dict[str, bool] = {}
+    seen: Dict[Tuple[str, str], Set[bool]] = {}
+    for negated, name in OPTION_RE.findall(command):
+        seen.setdefault(("fatal", name), set()).add(not negated)
+    if any(len(values) > 1 for values in seen.values()):
+        return reject("ambiguous analyzer options")
+    for (_, name), values in seen.items():
+        chosen[name] = next(iter(values))
+    fatal_warnings = chosen.get("warnings", True)
+    fatal_infos = chosen.get("infos", tool == "flutter")
+    severity = next((s for s in SEVERITY_ORDER if counts[s]), None)
+    expected = _expected_exit(tool, severity, counts["info"] > 0, fatal_warnings, fatal_infos)
+    result["expected"] = expected
+    if exit_code != expected:
+        label = f"{severity} output" if severity else "output without issues"
+        return reject(f"exit code {exit_code} is not expected for {label}; expected {expected}")
+    result["accepted"] = True
+    return result
 
 
 def analyzer_key(item: Dict[str, Any]) -> str:
@@ -73,15 +151,18 @@ def decode_command_output(data: bytes) -> str:
 
 def execute(repo: Path, command: str, extra: Sequence[str], timeout: int) -> Tuple[Optional[int], str, float, Optional[str]]:
     try:
-        tokens = shlex.split(command, posix=(os.name != "nt")) + list(extra)
+        tokens = split_command(command) + list(extra)
     except ValueError as exc:
         return None, "", 0.0, f"the command could not be parsed: {exc}"
-    if os.name == "nt":  # non-POSIX shlex keeps the quotes around tokens
-        tokens = [t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'" else t for t in tokens]
     if not tokens:
         return None, "", 0.0, "the command is empty"
     executable = shutil.which(tokens[0])
+    has_path = "/" in tokens[0] or os.sep in tokens[0]
+    if not executable and has_path and not os.path.isabs(tokens[0]):  # the command runs with the repository as cwd
+        executable = shutil.which(str(repo / tokens[0]))
     if not executable:
+        if has_path and (os.path.exists(tokens[0]) or os.path.exists(repo / tokens[0])):
+            return None, "", 0.0, f"'{tokens[0]}' exists but is not executable"
         return None, "", 0.0, f"'{tokens[0]}' was not found on PATH"
     tokens[0] = executable
     started = time.time()
@@ -245,6 +326,9 @@ def regenerate_check_block(repo: Path, state: Dict[str, Any]) -> None:
         summary = (entry.get("summary") or entry.get("reason") or "").replace("|", "\\|")
         if entry.get("supplemental") and entry.get("definition"):
             summary = "Supplemental result. " + summary
+        kind = entry.get("failure_kind")
+        if kind and kind != "exit-nonzero":
+            summary += f" [{kind}]"
         lines.append(f"| {check_id} | {entry['status']} | {summary} | `{short(entry.get('fingerprint'), 10)}` | "
                      f"{entry['at']} | {entry['agent']} |")
     baselines = [e for e in state.get("checks", []) if e.get("kind") == "baseline"]

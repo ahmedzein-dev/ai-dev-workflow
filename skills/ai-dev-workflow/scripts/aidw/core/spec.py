@@ -18,6 +18,34 @@ def spec_rules_and_template(repo: Path, cfg: Dict[str, Any]) -> Tuple[TemplateIn
     return TemplateInfo(read_text(path)), rules, cfg["spec_template"], rules_rel
 
 
+_LEADING_MARKER_RE = re.compile(r"^\s*(?:[-*+]\s+)?(?:(\d+)[.)]|\((\d+)\))\s+\S")
+_INLINE_MARKER_RE = re.compile(r"(?<![\w.])\(?(\d+)\)(?=\s)")
+
+
+def enumerated_conditions(doc: Doc, line: int) -> int:
+    """Length of the numbered run 1, 2, 3, … in a requirement: its own line and the indented continuation lines after
+    it. Markers are `N.` or `N)` or `(N)` at the start of a line, and `N)` or `(N)` inside a line."""
+    texts = [doc.lines[line]]
+    for i in range(line + 1, len(doc.lines)):
+        text = doc.lines[i]
+        if text.strip() and not text[0].isspace():
+            break
+        texts.append(text)
+    numbers: List[int] = []
+    for index, text in enumerate(texts):
+        body = text.split(":**", 1)[1] if index == 0 and ":**" in text else text
+        leading = _LEADING_MARKER_RE.match(body)
+        if leading:
+            numbers.append(int(leading.group(1) or leading.group(2)))
+            body = body[leading.end() - 1:]
+        numbers += [int(n) for n in _INLINE_MARKER_RE.findall(body)]
+    expected = 1
+    for number in numbers:
+        if number == expected:
+            expected += 1
+    return expected - 1
+
+
 def judgment_flags(doc: Doc, rules: Dict[str, Any], state: Dict[str, Any]) -> List[Dict[str, Any]]:
     flags: List[Dict[str, Any]] = []
     vague = rules.get("vague_words") or list(DEFAULT_VAGUE_WORDS)
@@ -52,6 +80,18 @@ def judgment_flags(doc: Doc, rules: Dict[str, Any], state: Dict[str, Any]) -> Li
                             "line": line + 1,
                             "message": f"{ident} is not mapped to an acceptance criterion, edge case, checklist item "
                                        f"or named test. Record it with `review <task> --map {ident}=AC-1`.",
+                        })
+            elif kind == "enumerated-conditions":
+                prefix, minimum = detector.get("of", "FR"), int(detector.get("min", 3))
+                for ident, _, line, _ in doc.items.get(prefix, []):
+                    count = enumerated_conditions(doc, line)
+                    if count >= minimum:
+                        flags.append({
+                            "id": f"{rule['id']}:{ident}:enumerated", "rule": rule["id"], "dismissable": True,
+                            "line": line + 1,
+                            "message": f"{ident} enumerates {count} conditions. Give each condition its own ID, or map each "
+                                       f"one with `review <task> --map {ident}=AC-1,AC-2`, so that every mandatory "
+                                       "release condition is individually identifiable and has acceptance coverage.",
                         })
             else:
                 raise WorkflowError(f"Unknown judgment detector '{kind}' in the template rules file.")

@@ -1,0 +1,9 @@
+Resolving dependencies...
+Downloading packages...
+Got dependencies!
+Analyzing err...                                                
+
+  error • The function 'undefinedThing' isn't defined. Try importing the library that defines 'undefinedThing', correcting the name to the name of an existing function, or defining a function named 'undefinedThing' • lib/a.dart:1:15 • undefined_function
+
+1 issue found. (ran in 0.4s)
+exit=1

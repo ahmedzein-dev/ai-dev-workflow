@@ -21,19 +21,19 @@ from contextlib import contextmanager
 from functools import wraps
 import os
 import re
-import shlex
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
 from aidw.core.approval_review import ApprovalReview, read_review_text
-from aidw.core.checks import analyzer_key, builtin_check, execute, last_line, parse_analyzer, regenerate_check_block
+from aidw.core.checks import analyzer_key, analyzer_verdict, builtin_check, execute, last_line, regenerate_check_block
+from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
 from aidw.core import minimum_depth
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.gates import (approval_status, audit_context, audit_is_current, check_freshness, check_label, current_steps,
-                             matrix_context, plan_steps, report_context, transition)
+                             definition_problem, freshness_problem, matrix_context, plan_steps, report_context, transition)
 from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
 from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
@@ -118,7 +118,8 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
         fingerprint = code_fingerprint(repo)
         for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
             if freshness != "fresh":
-                warnings.append(f"{check_label(check)} is {freshness}.")
+                warnings.append(freshness_problem(check, freshness) if freshness == "invalid"
+                                else f"{check_label(check)} is {freshness}.")
     active = read_active(repo)
     summary["active_here"] = bool(active and active.get("task") == slug)
     summary["warnings"] = warnings
@@ -185,6 +186,9 @@ def change_checks(checks: List[Dict[str, Any]], without: Sequence[str], add: Seq
         if not sep or not SLUG_RE.match(cid) or not command:
             raise WorkflowError(f"--add-check needs <id>=<command>, for example unit='python3 -m unittest'; got {spec!r}.")
         assert_no_secrets(command, "the check command")
+        problem = command_problem(command)
+        if problem:
+            raise WorkflowError(f"Check '{cid}' was not added. {problem}")
         result = [c for c in result if c.get("id") != cid]
         result.append({"id": cid, "name": cid, "command": command, "required": True, "explain": "Added by the user."})
     return result
@@ -250,7 +254,8 @@ def validate_task(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any]) -> Tup
         errors += [f"verification.md: {p}" for p in problems]
         for check, _, freshness in check_freshness(repo, state, cfg):
             if freshness != "fresh":
-                warnings.append(f"{check_label(check)} is {freshness}.")
+                warnings.append(freshness_problem(check, freshness) if freshness == "invalid"
+                                else f"{check_label(check)} is {freshness}.")
     if stage_i >= STAGES.index("FINAL_REPORT") and state["status"] != "closed":
         audit = parse_audit(repo, slug)
         if stage_i == STAGES.index("FINAL_REPORT") and state["history"] and \
@@ -432,6 +437,10 @@ def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[st
     proposal = discover_project(root)
     recommended_checks = [{k: v for k, v in c.items() if k not in DISCOVERY_ONLY_KEYS}
                           for c in proposal["suggested_checks"]]
+    for configured in base.get("checks") or []:
+        problem = definition_problem(configured)
+        if problem:
+            raise WorkflowError(f"Check '{configured.get('id')}' in --config cannot run as written. {problem}")
     checks = change_checks(base["checks"] if "checks" in base else recommended_checks, without_check, add_check)
     chosen_standards = [s.strip() for s in (standards or "").split(",") if s.strip()] or base.get("standards") or \
         [p for p in ("CLAUDE.md", "AGENTS.md", "GEMINI.md") if (root / p).exists()]
@@ -1164,12 +1173,16 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         if not extra:
             raise WorkflowError(f"Unknown check '{check}'. Configured: {', '.join(checks) or 'none'}. "
                                 "For an extra command use: run <task> <name> -- <command …>.")
-        chosen = {"id": check, "name": check, "command": " ".join(shlex.quote(a) for a in extra), "required": False}
+        chosen = {"id": check, "name": check, "command": join_command(extra), "required": False}
         extra_args: List[str] = []
     else:
         extra_args = list(extra or [])
         if extra_args and not chosen.get("accepts_args"):
             raise WorkflowError(f"Check '{chosen['id']}' does not take extra arguments.")
+    if configured and chosen.get("command") and not chosen.get("builtin") and not (blocked or not_applicable):
+        problem = command_problem(chosen["command"], extra=extra_args)
+        if problem:
+            raise WorkflowError(f"Check '{chosen['id']}' was not run and nothing was recorded. {problem}")
     entry: Dict[str, Any] = {"id": chosen["id"], "name": chosen.get("name", chosen["id"]), "kind": "result",
                              "agent": agent, "at": now_iso(), "counts": None, "reason": None}
     before = code_fingerprint(root)
@@ -1207,17 +1220,20 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             command_text = redact(" ".join([chosen["command"], *extra_args]))
             entry.update(command=command_text, duration_s=round(duration, 1), exit_code=code)
             if error:
+                if baseline:
+                    raise WorkflowError(f"The analyzer could not run ({error}); no baseline was recorded.")
                 entry.update(status="blocked", summary="", reason=f"Could not run: {error}.")
             else:
                 output_tail = [redact(line) for line in output.splitlines()[-120:]]
                 if chosen.get("parser") == "dart-analyzer":
-                    issues, counts = parse_analyzer(output)
+                    fail_on = chosen.get("fail_on", ["error", "warning"])
+                    verdict = analyzer_verdict(output, code, fail_on, chosen["command"])
+                    issues, counts = verdict["issues"], verdict["counts"]
                     entry["counts"] = counts
-                    recognized = bool(issues) or "no issues found" in output.lower()
                     if baseline:
-                        if not recognized and code != 0:
-                            raise WorkflowError(f"The analyzer exited {code} without analyzer output; no baseline was "
-                                                "recorded. Fix the command or environment, then capture it again.")
+                        if not verdict["accepted"]:
+                            raise WorkflowError(f"The analyzer result was not accepted ({verdict['reason']}); no baseline "
+                                                "was recorded. Fix the command or environment, then capture it again.")
                         state["baseline"].setdefault("analyzer", {})[chosen["id"]] = sorted({analyzer_key(i) for i in issues})
                         entry.update(kind="baseline", status="baseline",
                                      summary=f"{counts['error']} errors, {counts['warning']} warnings, {counts['info']} infos")
@@ -1230,7 +1246,6 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                             baseline_keys = None
                         has_baseline = baseline_keys is not None
                         baseline_set = set(baseline_keys or [])
-                        fail_on = chosen.get("fail_on", ["error", "warning"])
                         failing = [i for i in issues if i["severity"] in fail_on]
                         new = [i for i in issues if analyzer_key(i) not in baseline_set] if has_baseline else []
                         if has_baseline and "new" in fail_on:
@@ -1243,8 +1258,8 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                         else:
                             summary += "; no baseline captured"
                         uncomparable = "new" in fail_on and not has_baseline and bool(issues)
-                        if not recognized and code != 0:
-                            entry.update(status="failed", summary=f"exit {code}: {last_line(output)}")
+                        if not verdict["accepted"]:
+                            entry.update(status="failed", summary=f"{verdict['reason']}; {last_line(output)}"[:500])
                         elif uncomparable:  # the policy asks for a comparison that cannot be made
                             entry.update(status="failed", summary=summary + "; new issues cannot be ruled out")
                         elif not failing:
@@ -1256,6 +1271,14 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 else:
                     entry.update(status="passed" if code == 0 else "failed",
                                  summary=(f"exit {code}: " if code else "") + last_line(output))
+            status = entry.get("status")
+            if (status == "failed" and (error or code != 0)) or (status == "blocked" and error):
+                kind, hint = failure_kind(code, error, "" if error else output)
+                entry["failure_kind"] = kind
+                if hint:
+                    entry["hint"] = hint
+                if kind == "signal" and code is not None:
+                    entry["signal"] = -code
         if entry.get("reason"):
             assert_no_secrets(entry["reason"], "the reason")
         with locked_records(root, (task,)):
@@ -1348,6 +1371,10 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
             errors += [f"{name}:{line} looks like it contains a {kind}." for kind, line in find_secrets(read_text(path))]
     template_path(root, cfg)
     load_rules(root, cfg)
+    for configured in cfg.get("checks", []):
+        problem = definition_problem(configured)
+        if problem:
+            errors.append(f"config.json: check '{configured.get('id')}': {problem}")
     slugs = [task] if task else list_tasks(root)
     channels: List[str] = []
     for slug in slugs:

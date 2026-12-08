@@ -76,6 +76,11 @@ template's rules are a complete, working example:
 | `vague-words` | items containing words such as "fast", "properly", "handles the error" (configurable with `words` or top-level `vague_words`) | rewording, or dismissing with a reason |
 | `inspected-files` | no inspected files recorded for the task | `workflow.py discover <task> --inspected …` |
 | `coverage-map` | requirements not mapped to acceptance criteria, edge cases, checklist items or named tests | `workflow.py review <task> --map REQ-1=AC-1` |
+| `enumerated-conditions` | a requirement (default `of: FR`, `min: 3`) whose own line and indented continuation lines contain at least `min` consecutive numbered markers `1.`, `2)` or `(3)` from 1: one ID per condition is easier to verify | splitting it into one requirement per condition, or dismissing with a reason |
+
+`enumerated-conditions` is lightweight: it counts numbered markers, not prose such as "first… second…", and it only sees
+requirements whose prefix is listed in `verification.ids` (list `FR` there). Example rule:
+`{"id": "J5", "rule": "Enumerated conditions are itemized", "detectors": [{"type": "enumerated-conditions", "of": "FR", "min": 3}]}`.
 
 `requires_note: true` makes the agent state the basis when it marks the rule reviewed (for structures: the existing
 code each proposal follows).

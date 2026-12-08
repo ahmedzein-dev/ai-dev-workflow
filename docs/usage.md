@@ -183,6 +183,14 @@ implementation scope from the existing records, preserve those records and use t
 the remaining evidence permits. For remaining work, open a linked task with a known baseline.
 
 A `fail_on` policy that includes `new` cannot pass while analyzer issues are reported and no trusted baseline exists.
+A check whose configured command needs a shell is shown as invalid and must be corrected with `check` (for example
+`sh -c '…'`). A failed run shows its failure kind; "possible environment restriction" means the process was denied by
+the environment (sandbox, permissions), not that the code failed. In the acceptance matrix, write `check:<id>` in the
+Evidence column of a Passed row that rests on a check. The engine verifies that the check is required, configured and
+fresh; it does not judge whether the check proves the criterion, and rows without the token are accepted as before and
+listed by `outcome` as not mechanically verified. Documented limits: tokenizing is exact for the supported syntax only
+(no shell expansion, globbing or environment prefixes), and the analyzer verdict is verified for the two SDK versions
+named in the configuration reference.
 A configured optional check that has a recorded result must also be current before the task advances: run it again,
 or record it as not applicable or blocked. A run with extra arguments does not refresh an outdated full run; where
 only partial runs exist, the latest one is judged, whatever its arguments. A current optional result that is failed,

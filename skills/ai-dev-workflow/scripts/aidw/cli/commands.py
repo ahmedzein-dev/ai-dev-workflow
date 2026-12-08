@@ -424,6 +424,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     entry = result["entry"]
     shown = entry.get("summary") or entry.get("reason") or ""
     print(f"Check '{entry['id']}': {entry['status']}{' — ' + shown if shown else ''} (code {short(entry['fingerprint'], 10)})")
+    if entry.get("failure_kind"):
+        print(f"Failure kind: {entry['failure_kind']}" + (f" ({entry['hint']})" if entry.get("hint") else ""))
     return 0 if result["recorded_on_purpose"] or entry["status"] in ("passed", "preexisting", "baseline") else 1
 
 
@@ -481,6 +483,8 @@ def cmd_outcome(args: argparse.Namespace) -> int:
     print("Allowed in report.md: " + ", ".join(result["allowed"]))
     if result["reasons"]:
         print("Why not higher:\n" + bullet_list(result["reasons"]))
+    if result.get("notes"):
+        print("Notes (do not change the status):\n" + bullet_list(result["notes"]))
     return 0
 
 

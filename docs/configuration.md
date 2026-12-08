@@ -41,12 +41,12 @@ the one-line description shown during setup.
 | Field | Meaning |
 |---|---|
 | `id`, `name` | How the check is referred to (`workflow.py run <task> <id>`) |
-| `command` | Run from the repository root without a shell; the first word is looked up on PATH |
+| `command` | Run from the repository root without a shell; the first word is looked up on PATH. Shell syntax (`&&`, `\|`, `;`, `<`, `>`, `$VAR`, backticks, parentheses, line breaks), a shell builtin as first word (`cd`, `export`, `read`, …) and a leading `NAME=value` are refused, because they would not do what they appear to do. Use an explicit shell for those: `sh -c 'cd app && flutter test'`, `bash -c …`, `cmd /c …`. On Windows write paths with backslashes unquoted or in double quotes; a `.bat`/`.cmd` first word is refused when an argument contains `& \| < > ^ % !` or a double quote |
 | `required` | Must have a fresh result before the audit and for a Completed status |
 | `when` | Makes a required check conditional; the agent may then record it as not applicable, with a reason |
 | `accepts_args` | Allows extra arguments: `run <task> test -- path/to/test` |
 | `timeout_s` | Default 1800 |
-| `parser` | `dart-analyzer`: counts issues by severity (Dart/Flutter analyzer output) instead of trusting the exit code |
+| `parser` | `dart-analyzer`: counts issues by severity (Dart/Flutter analyzer output) and accepts the run only when the output is recognized, has a summary line, its issue count matches the parsed lines and the exit code is the one that output implies. Verified with Dart 3.14.0 and Flutter 3.50.0 default (human) format; `--format=machine` is not supported. If your SDK prints something different, the run fails closed: report the output and `--version` |
 | `fail_on` | For the analyzer parser: any of `error`, `warning`, `info`, and `new` (issues not in the baseline) |
 | `builtin` | Instead of a command: `json-key-parity` (with `files`), `rule-scan`, `manifest-diff` (with `files`) |
 

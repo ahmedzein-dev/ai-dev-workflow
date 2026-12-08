@@ -1,0 +1,6 @@
+Analyzing w...
+
+warning - lib/a.dart:1:19 - The value of the local variable 'unused' isn't used. Try removing the variable or using it. - unused_local_variable
+
+1 issue found.
+exit=0

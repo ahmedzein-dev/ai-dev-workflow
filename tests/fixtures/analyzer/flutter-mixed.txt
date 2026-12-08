@@ -1,0 +1,11 @@
+Resolving dependencies...
+Downloading packages...
+Got dependencies!
+Analyzing mixed...                                              
+
+  error • The function 'undefinedThing' isn't defined. Try importing the library that defines 'undefinedThing', correcting the name to the name of an existing function, or defining a function named 'undefinedThing' • lib/a.dart:1:15 • undefined_function
+warning • The value of the local variable 'unused' isn't used. Try removing the variable or using it • lib/a.dart:1:37 • unused_local_variable
+   info • Unnecessary use of double quotes. Try using single quotes unless the string contains single quotes • lib/a.dart:1:55 • prefer_single_quotes
+
+3 issues found. (ran in 0.4s)
+exit=1

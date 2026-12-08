@@ -764,7 +764,7 @@ window.ROADMAP = {
       },
       {
        "id": "F2.5.3",
-       "t": "Documented staleness rules; optional component-scoped staleness",
+       "t": "Documented staleness rules; optional component-scoped staleness (carry-over and revalidation after an upgrade or amendment stay fail-closed until a safe design exists)",
        "pri": "P2",
        "eff": "S",
        "st": "planned",
@@ -1425,7 +1425,7 @@ window.ROADMAP = {
      "features": [
       {
        "id": "F5.6.1",
-       "t": "Eval fixtures: Scenario B (booking concurrency — decision part), G (changed business requirement), H (decision conflict), and a UI fixture exercising delegated design with rendered-result checks kept apart from code tests",
+       "t": "Eval fixtures: Scenario B (booking concurrency — decision part), G (changed business requirement), H (decision conflict), and a UI fixture exercising delegated design with rendered-result checks kept apart from code tests and a release-gate completeness scenario (one ID per enumerated condition; failed, stale or supplemental evidence cannot satisfy a condition)",
        "pri": "P0",
        "eff": "M",
        "st": "planned",

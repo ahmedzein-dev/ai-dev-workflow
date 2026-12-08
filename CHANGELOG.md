@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fix TD-32: a check command that needs a shell (`cd app && flutter test`, pipes, redirects, `$VAR`, a leading `NAME=value`, or a shell builtin such as `cd`) is refused instead of being run as a stand-alone program that ignores its arguments and exits 0. The refusal happens at `init`, `check`, `run` and in the gates, and names the remedy (`sh -c '…'`, `bash -c`, `cmd /c`). A new leaf module `core/command.py` holds one tokenizer used by validation and execution. On Windows the command is split without POSIX backslash handling, and a `.bat`/`.cmd` first word is refused when an argument contains cmd.exe metacharacters. Configured checks that are now invalid report state `invalid` and cap the outcome.
+- Fix TD-33: `parser: dart-analyzer` accepts output only when it is recognized, complete and consistent with the exit code. It parses both Flutter and `dart analyze` line orders and paths with spaces, requires a summary line, compares the issue count with the parsed lines, and compares the exit code with the table measured on Dart 3.14.0 and Flutter 3.50.0 (the table follows `--[no-]fatal-infos` and `--[no-]fatal-warnings` in the command). A signal, timeout or missing exit code fails closed, and `--baseline` records nothing from output it does not accept.
+- Failed or could-not-run results carry a `failure_kind` (`exit-nonzero`, `not-executable-or-not-found`, `signal`, `timeout`, `could-not-start`) and a `possible-environment-restriction` hint; `run` prints it.
+- Acceptance-matrix evidence may cite `check:<id>`. A cited check must be a configured required check with a fresh full-invocation pass, or the row cannot support the outcome. Rows without the token, including legacy and manual rows, stay accepted and `outcome` lists them as not mechanically verified (a note that does not change the status).
+- New `enumerated-conditions` judgment detector flags a requirement that lists three or more numbered conditions so each gets its own ID (verified on the FlutterOps FR-50 text). It is lightweight and does not parse prose.
+- Tests: new fixtures of real analyzer output (`tests/fixtures/analyzer/`), Windows process tests (run on `windows-latest`), and baseline-proof tests that fail on the v1.0.3 behavior. In `test_evidence_and_outcomes.py` the fake analyzer outputs gained summary lines and `tests/golden/outcome.txt` gained the unvalidated-evidence note; no assertion was weakened.
+- Version strings stay 1.0.3; publication of v1.0.4 needs separate authorization.
+
 ## 1.0.3 — 2026-12-06
 
 - Preserve implementation attribution across renewed approvals. Revision-bound progress, acceptance,

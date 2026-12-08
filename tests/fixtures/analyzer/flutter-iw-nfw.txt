@@ -1,0 +1,7 @@
+Analyzing iw...                                                 
+
+warning • The value of the local variable 'unused' isn't used. Try removing the variable or using it • lib/a.dart:1:19 • unused_local_variable
+   info • Unnecessary use of double quotes. Try using single quotes unless the string contains single quotes • lib/a.dart:1:37 • prefer_single_quotes
+
+2 issues found. (ran in 0.4s)
+exit=1

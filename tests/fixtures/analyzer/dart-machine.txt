@@ -1,0 +1,2 @@
+WARNING|STATIC_WARNING|UNUSED_LOCAL_VARIABLE|/probe/work/warn/lib/a.dart|1|19|6|The value of the local variable 'unused' isn't used.
+exit=2

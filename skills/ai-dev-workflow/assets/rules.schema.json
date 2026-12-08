@@ -62,10 +62,11 @@
             "items": {
               "type": "object", "required": ["type"],
               "properties": {
-                "type": {"enum": ["vague-words", "inspected-files", "coverage-map"]},
+                "type": {"enum": ["vague-words", "inspected-files", "coverage-map", "enumerated-conditions"]},
                 "target": {"$ref": "#/$defs/target"},
                 "words": {"type": "array", "items": {"type": "string"}},
-                "of": {"type": "string"}
+                "of": {"type": "string"},
+                "min": {"type": "integer", "minimum": 2}
               }
             }
           }
