@@ -85,11 +85,12 @@ class CommandSyntaxTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
             (repo / "tools").mkdir()
-            script = repo / "tools" / "run"
+            script = repo / "tools" / "run.cmd"  # an extension Windows treats as executable; mode 755 for POSIX
             script.write_text("x", encoding="utf-8")
             script.chmod(0o755)
-            self.assertIsNone(resolve_executable("tools/run"))
-            self.assertEqual(str(script), resolve_executable("tools/run", repo))
+            self.assertIsNone(resolve_executable("tools/run.cmd"))
+            self.assertEqual(os.path.normcase(str(script)),
+                             os.path.normcase(resolve_executable("tools/run.cmd", repo) or ""))
 
     def test_join_command_round_trips(self) -> None:
         for windows in (False, True):
