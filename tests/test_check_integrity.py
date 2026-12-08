@@ -33,6 +33,10 @@ class CommandSyntaxTest(unittest.TestCase):
         "env cd x", "nice cd x", "time cd x", "env FOO=1 cd x", "command -v x", "nohup read y",
         "env -u X cd app", "nice -n 5 cd app", "env -C app cd x", "exec -a name cd x", "timeout 5 cd app",
         "sudo cd x", "xargs cd", "env -i cd x",
+        # a wrapper option that may consume a value, or a nested wrapper, must not hide a shell or a builtin
+        "env -u X sh -c exit 3", "env -u X -u Y sh -c exit 3", "env -S 'sh -c exit' x", "nice -n 5 env -u X cd app",
+        "env env sh -c exit 3", "timeout 5 sh -c exit 3", "sudo -u root sh run.sh", "env -- sh -c exit 3",
+        "nice -n 5 sh -c exit 3", "env -u X sh run.sh && y", "env -P /bin sh -c exit 3", "stdbuf -o0 cd app", "env",
         # an unquoted `-c` script runs only its first word; a quoted `$` outside the script is not expanded
         "sh -c cd app", "bash -lc cd app", "sh -c exit 3", 'bash run.sh --out "$BUILD_DIR/out"',
         'sh run.sh "$(git rev-parse HEAD)"', 'bash run.sh "$HOME"',
@@ -46,6 +50,7 @@ class CommandSyntaxTest(unittest.TestCase):
         'bash -lc "cd app && flutter test"', 'bash --login -c "echo $HOME"', 'env bash -c "echo $HOME"',
         "env -i python3 -V", "timeout 5 flutter test", "nice -n 5 flutter test", "sh -c true",
         "sh -c 'echo $0' name",
+        "env -u X sh -c 'a && b'", "nice -n 5 env -u X python3 -V", "env -u X -u Y python3 -V",
     ]
 
     def test_shell_syntax_and_builtins_are_refused_without_echoing_the_command(self) -> None:

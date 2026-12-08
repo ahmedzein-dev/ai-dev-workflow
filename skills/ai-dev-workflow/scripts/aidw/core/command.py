@@ -59,7 +59,8 @@ def _base_name(token: str) -> str:
     return name[:-4] if name.endswith(".exe") else name
 
 
-WRAPPERS = {"env", "nice", "nohup", "time", "exec", "timeout", "sudo", "xargs", "caffeinate", "setsid", "stdbuf", "arch"}
+WRAPPERS = {"env", "nice", "nohup", "time", "exec", "timeout", "sudo", "xargs", "caffeinate", "setsid", "stdbuf", "arch",
+            "command", "nohup", "doas", "chroot", "unbuffer", "ionice", "chrt", "taskset", "watch", "flock", "script"}
 POSIX_SHELLS = {"sh", "bash", "dash", "zsh", "ksh"}
 
 
@@ -135,15 +136,32 @@ def _batch_problem(tokens: Sequence[str], repo: Optional[Path] = None) -> Option
     return None
 
 
-def _command_index(tokens: Sequence[str]) -> int:
-    """Index of the word that is an explicit shell behind wrapper words (`env bash -c ...`), else 0."""
-    if _base_name(tokens[0]) not in WRAPPERS:
-        return 0
-    for i in range(1, len(tokens)):
-        if tokens[i].startswith("-") or ASSIGNMENT_RE.match(tokens[i]):
-            continue
-        return i if _base_name(tokens[i]) in SHELL_NAMES else 0
-    return 0
+def _unwrap(tokens: Sequence[str]) -> Tuple[int, Optional[str]]:
+    """Index of the word a wrapper chain finally starts, or a reason the chain is not understood. Only fixed, fully
+    understood wrapper forms are accepted (`env [-i] [-u NAME] [NAME=value]...`, `nice [-n N]`, `timeout DURATION`,
+    `nohup`, `time`, `exec`); anything else, including an option that may consume a value, is refused instead of
+    guessed at, because a guess could hide a shell or a builtin."""
+    i = 0
+    while i < len(tokens) and _base_name(tokens[i]) in WRAPPERS:
+        name = _base_name(tokens[i])
+        i += 1
+        if name == "env":
+            while i < len(tokens):
+                if tokens[i] == "-i" or ASSIGNMENT_RE.match(tokens[i]):
+                    i += 1
+                elif tokens[i] == "-u" and i + 1 < len(tokens):
+                    i += 2
+                else:
+                    break
+        elif name == "nice" and i + 1 < len(tokens) and tokens[i] == "-n" and tokens[i + 1].lstrip("+-").isdigit():
+            i += 2
+        elif name == "timeout" and i < len(tokens) and re.fullmatch(r"\d+(\.\d+)?[smhd]?", tokens[i]):
+            i += 1
+        if i >= len(tokens):
+            return i, "A wrapper word is not followed by a command."
+        if tokens[i].startswith("-") or (name != "env" and ASSIGNMENT_RE.match(tokens[i])):
+            return i, "A wrapper option is not supported; the engine cannot tell which word it would start."
+    return i, None
 
 
 def _script_index(tokens: Sequence[str], shell: int) -> int:
@@ -157,20 +175,6 @@ def _script_index(tokens: Sequence[str], shell: int) -> int:
         if not word.startswith("--") and "c" in word[1:]:
             return i + 1 if i + 1 < len(tokens) else -1
     return -1
-
-
-def _wrapped_builtin(tokens: Sequence[str]) -> bool:
-    """A builtin name in the first two words behind wrappers like `env -u X cd`, `nice -n 5 cd`, `timeout 5 cd`."""
-    seen = 0
-    for token in tokens[1:]:
-        if token.startswith("-") or ASSIGNMENT_RE.match(token):
-            continue
-        if _base_name(token) in SHELL_BUILTINS:
-            return True
-        seen += 1
-        if seen >= 2:
-            break
-    return False
 
 
 def command_problem(command: str, windows: Optional[bool] = None, extra: Sequence[str] = (),
@@ -188,7 +192,9 @@ def command_problem(command: str, windows: Optional[bool] = None, extra: Sequenc
         return "The command is empty."
     remedy = (" The engine runs the command without a shell. Start a shell explicitly, for example "
               + ("cmd /c \"...\"" if win else "/bin/sh -c \"...\"") + ", or split the command into separate checks.")
-    index = _command_index(tokens)
+    index, wrapper_problem = _unwrap(tokens)
+    if wrapper_problem:
+        return wrapper_problem + remedy
     explicit_shell = _base_name(tokens[index]) in SHELL_NAMES
     script = _script_index(tokens, index) if explicit_shell and not win else -1
     # An explicit shell still receives its operators as plain arguments when they are not quoted, so the
@@ -202,10 +208,7 @@ def command_problem(command: str, windows: Optional[bool] = None, extra: Sequenc
                 "first word and pass the rest to it as arguments." + remedy)
     if explicit_shell:
         return _batch_problem(list(tokens) + list(extra), repo) if win else None
-    if _base_name(tokens[0]) in WRAPPERS and _wrapped_builtin(tokens):
-        return ("The command starts a shell builtin name behind a wrapper. A stand-alone program of that name may "
-                "exist and would ignore its arguments." + remedy)
-    if _base_name(tokens[0]) in SHELL_BUILTINS:
+    if _base_name(tokens[index]) in SHELL_BUILTINS:
         return ("The command starts with a shell builtin name. A stand-alone program of that name may exist and "
                 "would ignore its arguments." + remedy)
     if ASSIGNMENT_RE.match(tokens[0]):
