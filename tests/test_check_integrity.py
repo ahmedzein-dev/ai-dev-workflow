@@ -37,6 +37,10 @@ class CommandSyntaxTest(unittest.TestCase):
         "env -u X sh -c exit 3", "env -u X -u Y sh -c exit 3", "env -S 'sh -c exit' x", "nice -n 5 env -u X cd app",
         "env env sh -c exit 3", "timeout 5 sh -c exit 3", "sudo -u root sh run.sh", "env -- sh -c exit 3",
         "nice -n 5 sh -c exit 3", "env -u X sh run.sh && y", "env -P /bin sh -c exit 3", "stdbuf -o0 cd app", "env",
+        # review round: wrapper words with a positional argument, odd durations and assignment names
+        "flock f sh -c exit 3", "flock /tmp/l cd app", "chroot /r sh -c exit 3", "taskset 0x1 sh -c exit 3",
+        "script out.txt sh -c exit 3", "ionice 3 cd x", "doas sh -c exit", "timeout inf sh -c exit 3",
+        "timeout 1e1 cd x", "timeout .5 cd x", "env 1A=x sh -c exit 3", "env A-B=1 cd x", "builtin cd x", "eval x",
         # an unquoted `-c` script runs only its first word; a quoted `$` outside the script is not expanded
         "sh -c cd app", "bash -lc cd app", "sh -c exit 3", 'bash run.sh --out "$BUILD_DIR/out"',
         'sh run.sh "$(git rev-parse HEAD)"', 'bash run.sh "$HOME"',
@@ -51,6 +55,7 @@ class CommandSyntaxTest(unittest.TestCase):
         "env -i python3 -V", "timeout 5 flutter test", "nice -n 5 flutter test", "sh -c true",
         "sh -c 'echo $0' name",
         "env -u X sh -c 'a && b'", "nice -n 5 env -u X python3 -V", "env -u X -u Y python3 -V",
+        "./script --foo", "scripts/watch --poll", "./flock x",
     ]
 
     def test_shell_syntax_and_builtins_are_refused_without_echoing_the_command(self) -> None:

@@ -59,8 +59,11 @@ def _base_name(token: str) -> str:
     return name[:-4] if name.endswith(".exe") else name
 
 
-WRAPPERS = {"env", "nice", "nohup", "time", "exec", "timeout", "sudo", "xargs", "caffeinate", "setsid", "stdbuf", "arch",
-            "command", "nohup", "doas", "chroot", "unbuffer", "ionice", "chrt", "taskset", "watch", "flock", "script"}
+WRAPPERS = {"env", "nice", "nohup", "time", "exec", "timeout", "sudo", "xargs", "caffeinate", "setsid", "stdbuf", "arch"}
+# Words that start another command after a positional argument (a lock file, a root, a mask) or evaluate text: the
+# word the chain starts cannot be found without modelling them, so they are refused instead of guessed.
+UNSUPPORTED_WRAPPERS = {"flock", "chroot", "taskset", "script", "ionice", "chrt", "doas", "watch", "unbuffer", "builtin",
+                        "eval", "command"}
 POSIX_SHELLS = {"sh", "bash", "dash", "zsh", "ksh"}
 
 
@@ -136,18 +139,25 @@ def _batch_problem(tokens: Sequence[str], repo: Optional[Path] = None) -> Option
     return None
 
 
+def _is_wrapper(token: str) -> bool:
+    """A bare word (no directory part) naming a wrapper; `./script` or `scripts/watch` are ordinary programs."""
+    return "/" not in token and "\\" not in token and _base_name(token) in WRAPPERS | UNSUPPORTED_WRAPPERS
+
+
 def _unwrap(tokens: Sequence[str]) -> Tuple[int, Optional[str]]:
     """Index of the word a wrapper chain finally starts, or a reason the chain is not understood. Only fixed, fully
     understood wrapper forms are accepted (`env [-i] [-u NAME] [NAME=value]...`, `nice [-n N]`, `timeout DURATION`,
     `nohup`, `time`, `exec`); anything else, including an option that may consume a value, is refused instead of
     guessed at, because a guess could hide a shell or a builtin."""
     i = 0
-    while i < len(tokens) and _base_name(tokens[i]) in WRAPPERS:
+    while i < len(tokens) and _is_wrapper(tokens[i]):
         name = _base_name(tokens[i])
+        if name in UNSUPPORTED_WRAPPERS:
+            return i, "A wrapper form that starts another command after its own argument is not supported."
         i += 1
         if name == "env":
             while i < len(tokens):
-                if tokens[i] == "-i" or ASSIGNMENT_RE.match(tokens[i]):
+                if tokens[i] == "-i" or (not tokens[i].startswith("-") and "=" in tokens[i]):
                     i += 1
                 elif tokens[i] == "-u" and i + 1 < len(tokens):
                     i += 2
@@ -155,7 +165,9 @@ def _unwrap(tokens: Sequence[str]) -> Tuple[int, Optional[str]]:
                     break
         elif name == "nice" and i + 1 < len(tokens) and tokens[i] == "-n" and tokens[i + 1].lstrip("+-").isdigit():
             i += 2
-        elif name == "timeout" and i < len(tokens) and re.fullmatch(r"\d+(\.\d+)?[smhd]?", tokens[i]):
+        elif name == "timeout" and i < len(tokens):
+            if not re.fullmatch(r"\d+(\.\d+)?[smhd]?", tokens[i]):
+                return i, "A timeout duration form is not supported."
             i += 1
         if i >= len(tokens):
             return i, "A wrapper word is not followed by a command."
