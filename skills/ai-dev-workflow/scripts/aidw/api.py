@@ -23,12 +23,13 @@ import os
 import re
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
-from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
+from aidw.constants import CODE_STAGES, DEP_GATES, FEATURE_MODE, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import analyzer_key, analyzer_verdict, builtin_check, execute, last_line, regenerate_check_block
 from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
+from aidw.core import baseline as requirement_baseline
 from aidw.core import minimum_depth
 from aidw.core import trace as engineering_trace
 from aidw.adapters.safe_manifest import valid_relative_path
@@ -797,12 +798,16 @@ def approve(*, repo: PathLike, task: str, document: str, evidence: Optional[str]
     if len(evidence) < 2:
         raise WorkflowError("--evidence must quote the user's explicit approval (their own words).")
     assert_no_secrets(evidence, "the approval evidence")
-    _approval_ready(root, cfg, state, doc_name)
+    bound = _approval_ready(root, cfg, state, doc_name)
     content = read_text(task_dir(root, task) / f"{doc_name}.md")
-    return _record_approval(root, state, doc_name, content, evidence, agent, (by or "user").strip(), "A0")
+    return _record_approval(root, state, doc_name, content, evidence, agent, (by or "user").strip(), "A0", bound)
 
 
 def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
+    return _review_with_baseline(repo, task, document)[0]
+
+
+def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[ApprovalReview, Optional[Dict[str, Any]]]:
     if document not in ("spec", "plan") or not SLUG_RE.fullmatch(task):
         raise WorkflowError("Invalid approval target.")
     assert_no_secrets(task, "the task ID")
@@ -830,25 +835,29 @@ def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
                 prior = old
             else:
                 context.extend([old, read_review_text(root, tdir / "spec.md")])
-    _approval_ready(root, cfg, state, document)
+    bound = _approval_ready(root, cfg, state, document)
+    if document == "spec":
+        # A baseline change between review and confirmation changes the context (EC-16).
+        context.append(bound)
     return ApprovalReview(task, document, _snapshot_version(tdir, state, document), raw, prior,
-                          hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest())
+                          hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()), bound
 
 
 @_locked_task_change()
 def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalReview) -> Dict[str, Any]:
     try:
-        fresh = _review_context(repo, task, review.document)
+        fresh, bound = _review_with_baseline(repo, task, review.document)
     except (WorkflowError, OSError, ValueError, KeyError, TypeError):
         raise ReviewChanged("Approval context cannot be revalidated. Review the current artifact again.") from None
     if fresh != review:
         raise ReviewChanged("Approval context changed. Review the current artifact again.")
     root, _, state = _task(repo, task)
     return _record_approval(root, state, review.document, norm(review.raw),
-                            review.confirmation, agent, "unverified operator", "A1")
+                            review.confirmation, agent, "unverified operator", "A1", bound)
 
 
-def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> None:
+def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> Optional[Dict[str, Any]]:
+    """Refuse an approval that is not ready; for the spec, return the requirement baseline it binds (or None)."""
     if doc_name == "spec":
         if state["stage"] != "SPEC_APPROVAL":
             raise WorkflowError(f"The spec can be approved only in SPEC_APPROVAL (current stage {state['stage']}).")
@@ -870,6 +879,9 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
     problems += depth_problems(root, state, doc_name)
     if problems:
         raise WorkflowError(bullet_list(problems))
+    if doc_name == "spec" and state.get("mode", FEATURE_MODE) == FEATURE_MODE:
+        return requirement_baseline.binding(root)
+    return None
 
 
 def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
@@ -883,7 +895,18 @@ def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
 
 
 def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
-                     agent: str, operator: str, channel: str) -> Dict[str, Any]:
+                     agent: str, operator: str, channel: str,
+                     bound: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE:
+        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None)
+    # Task lock (held by the caller), then the engineering lock for the whole write: the baseline that
+    # readiness validated cannot change before the approval is recorded.
+    with requirement_baseline.hold(root, bound) as current:
+        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, current)
+
+
+def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
+                    agent: str, operator: str, channel: str, bound: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     tdir = task_dir(root, state["id"])
     digest = sha256_text(content)
     if ev.baseline_uncertain(state):
@@ -895,6 +918,9 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
     make_readonly(tdir / snapshot_rel)
     record = {"version": version, "sha256": digest, "snapshot": snapshot_rel, "approved_by": operator,
               "evidence": evidence, "channel": channel, "recorded_by": agent, "recorded_at": now_iso()}
+    if bound is not None:
+        record.update(baseline_scope=bound["scope"], baseline_version=bound["version"],
+                      baseline_manifest_sha256=bound["manifest_sha256"])
     if doc_name == "plan":
         record["spec_sha256"] = state["approvals"]["spec"]["sha256"]
         record["spec_version"] = state["approvals"]["spec"]["version"]
@@ -905,6 +931,8 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
         add_history(state, "stage", agent, **{"from": "SPEC_APPROVAL", "to": "PLANNING", "reason": "spec approved"})
         state["stage"] = "PLANNING"
         message = f"Spec v{version} ({short(digest)}) approved; frozen as {snapshot_rel}. Stage: PLANNING."
+        if bound is not None:
+            message += f" Bound to requirement baseline v{bound['version']}."
     else:
         blockers = blocking_deps(root, state, ("spec", "plan", "implementation"))
         if blockers:

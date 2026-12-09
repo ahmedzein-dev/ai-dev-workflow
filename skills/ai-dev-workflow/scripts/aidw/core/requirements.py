@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
+from aidw.core import baseline
 from aidw.core.baseline import size_guard
 from aidw.errors import WorkflowError
 from aidw.records.engineering import identity
@@ -120,3 +121,40 @@ def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
     return {"task": task, "mapped": {k: v for k, v in mapped.items() if v},
             "unmapped": [k for k, v in mapped.items() if not v],
             "note": "Report only; no gate depends on this mapping."}
+
+
+def baseline_report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:
+    """Read-only requirement-baseline report; records no approval."""
+    store = EngineeringStore(repo)
+    status, over = baseline.context(repo)
+    info = baseline.usage(baseline.read_file(repo))
+    records = store.list_records("REQ") if (repo / baseline.PATH).exists() else []
+    targets = []
+    for record in records:
+        row = baseline.annotate(view(dict(record, fields=dict(record["fields"]))), status, over)
+        if row["fields"].get("target") is not None:
+            targets.append({"id": row["id"], "target": row["fields"]["target"],
+                            "target_basis": row["fields"]["target_basis"], "target_status": row["target_status"],
+                            "reason": row.get("target_status_reason")})
+    binding = baseline.applies(repo, status)
+    result: dict[str, Any] = {
+        "scope": baseline.SCOPE, "status": status["status"], "version": status.get("version"),
+        "new_approval_needed": status["status"] != "current", "usage": info,
+        "targets": {"proposed": sum(t["target_status"] == "proposed" for t in targets),
+                    "approved": sum(t["target_status"] == "approved" for t in targets)},
+        "target_list": targets,
+        "spec_approval": ("not applicable" if not binding else
+                          "allowed" if status["status"] == "current" else "refused until the baseline is approved"),
+        "review_command": baseline.REVIEW,
+        "note": "Report only; no approval is recorded. Present the baseline with the spec in one owner message."}
+    if status.get("reason"):
+        result["reason"] = status["reason"]
+    if over:
+        result["resolution"] = baseline.resolution(records, info)
+    if task is not None:
+        proposed = {t["id"] for t in targets if t["target_status"] == "proposed"}
+        mapped = spec_map(store, str(repo), task)["mapped"]
+        result["task"] = task
+        result["mapped_proposed_targets"] = {item: [rid for rid in ids if rid in proposed]
+                                             for item, ids in mapped.items() if any(rid in proposed for rid in ids)}
+    return result

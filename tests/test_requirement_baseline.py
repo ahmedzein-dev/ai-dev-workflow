@@ -1,11 +1,17 @@
 """Requirement baseline: size bound, derived target status, report and spec-approval binding."""
 from __future__ import annotations
 
+import contextlib
 import json
+from unittest.mock import patch
 
 from helpers import FILLED_SPEC, WorkflowTestCase
+from aidw import api
 from aidw.core import baseline
 from aidw.core import generic_approvals as approvals
+from aidw.errors import ReviewChanged
+from aidw.store import engineering as engineering_store
+from aidw.store import lock
 from aidw.core.approval_review import read_review_text
 from aidw.errors import WorkflowError
 from aidw.store.engineering import EngineeringStore
@@ -141,3 +147,248 @@ class DerivedTargetStatusTest(WorkflowTestCase):
         self.assertEqual(("proposed", "requirement baseline exceeds the approval review limit"),
                          (self.show()["target_status"], self.show()["target_status_reason"]))
         self.wf("requirements", "edit", "REQ-2", "--expect-revision", largest[0]["revision"], "--statement", "Short")
+
+
+class SpecBindingTest(WorkflowTestCase):
+    """FR-8: feature-mode spec approval binds a current requirement baseline (A0 and A1)."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.new_task()
+        self.to_specification()
+        self.write(".ai-dev-workflow/tasks/favorites/spec.md", FILLED_SPEC)
+        self.review_spec()
+        self.wf("stage", "favorites", "SPEC_APPROVAL")
+
+    def add_requirement(self, statement="Respond within 200 ms"):
+        return EngineeringStore(self.repo).create("REQ", requirement(statement))
+
+    def approve_a0(self, expect=0):
+        return self.wf("approve", "favorites", "spec", "--evidence", "Approve spec v1", expect=expect)
+
+    def confirm_a1(self, review):
+        return api._confirm_review(repo=self.repo, task="favorites", agent="codex", review=review)
+
+    def assert_nothing_recorded(self):
+        state = self.state()
+        self.assertEqual(("SPEC_APPROVAL", {}), (state["stage"], state["approvals"]))
+        self.assertFalse(list((self.task / "approved").glob("spec*.md")))
+
+    def assert_refused(self, fragment):
+        self.assertIn(fragment, self.approve_a0(expect=1))
+        with self.assertRaisesRegex(WorkflowError, fragment):
+            api._review_context(self.repo, "favorites", "spec")
+        self.assert_nothing_recorded()
+
+    def test_refused_unless_current(self):
+        req = self.add_requirement()
+        self.assert_refused("is draft: requirement baseline not approved")
+        self.assertIn(baseline.REVIEW, self.approve_a0(expect=1))
+        approve_baseline(self.repo)
+        store = EngineeringStore(self.repo)
+        store.update(req["id"], store.read(req["id"])["revision"], requirement("Respond within 300 ms"))
+        self.assert_refused("is stale")
+        approve_baseline(self.repo)
+        path = self.repo / baseline.PATH
+        saved = path.read_bytes()
+        path.unlink()
+        self.assert_refused("is unavailable")
+        path.write_bytes(saved)
+        receipt = self.repo / approvals._relative(baseline.SCOPE)
+        good = receipt.read_bytes()
+        receipt.write_text("{broken", encoding="utf-8")
+        self.assert_refused("is unavailable")
+        receipt.write_bytes(good)
+        self.assertIn("Bound to requirement baseline v2", self.approve_a0())
+
+    def test_oversized_baseline_refused_with_resolution(self):
+        store = EngineeringStore(self.repo)
+        for _ in range(3):
+            store.create("REQ", requirement(WORDS * 1000))
+        out = self.approve_a0(expect=1)
+        self.assertIn("exceeds the approval review limit", out)
+        self.assertIn("requirements edit <ID> --expect-revision", out)
+        self.assert_nothing_recorded()
+
+    def test_current_baseline_bound_a0(self):
+        self.add_requirement()
+        receipt = approve_baseline(self.repo)
+        self.assertIn("Bound to requirement baseline v1", self.approve_a0())
+        spec = self.state()["approvals"]["spec"]
+        self.assertEqual((baseline.SCOPE, 1, receipt["manifest_sha256"]),
+                         (spec["baseline_scope"], spec["baseline_version"], spec["baseline_manifest_sha256"]))
+
+    def test_current_baseline_bound_a1(self):
+        self.add_requirement()
+        approve_baseline(self.repo)
+        result = self.confirm_a1(api._review_context(self.repo, "favorites", "spec"))
+        self.assertIn("Bound to requirement baseline v1", result["message"])
+        self.assertEqual(("A1", 1), (self.state()["approvals"]["spec"]["channel"],
+                                     self.state()["approvals"]["spec"]["baseline_version"]))
+
+    def test_not_applicable_without_requirements(self):
+        out = self.approve_a0()
+        self.assertNotIn("requirement baseline", out)
+        self.assertNotIn("baseline_scope", self.state()["approvals"]["spec"])
+
+    def test_current_baseline_reused_for_l0_without_new_approval(self):
+        revision = json.loads(self.wf("depth", "favorites", "--json"))["revision"]
+        self.wf("depth", "favorites", "--expect-revision", revision, "--resolve", "L0", "--reason",
+                "Localized fixture change")
+        self.add_requirement()
+        approve_baseline(self.repo)
+        self.approve_a0()
+        self.assertEqual(1, len(approvals.status(self.repo, baseline.SCOPE, history=True)["history"]))
+        self.assertEqual(1, self.state()["approvals"]["spec"]["baseline_version"])
+
+    def test_baseline_change_between_a1_review_and_confirmation(self):
+        self.add_requirement()
+        approve_baseline(self.repo)
+        review = api._review_context(self.repo, "favorites", "spec")
+        approve_baseline(self.repo)
+        with self.assertRaisesRegex(ReviewChanged, "Approval context changed"):
+            self.confirm_a1(review)
+        self.assert_nothing_recorded()
+
+    def mutations(self, req):
+        store = EngineeringStore(self.repo)
+        receipt = self.repo / approvals._relative(baseline.SCOPE)
+        return (
+            ("edit", lambda: store.update(req["id"], store.read(req["id"])["revision"],
+                                          requirement("Respond within 400 ms"))),
+            ("re-approve", lambda: approve_baseline(self.repo)),
+            ("corrupt", lambda: receipt.write_text("{broken", encoding="utf-8")),
+        )
+
+    def inject(self, action):
+        original = api._approval_ready
+
+        def ready(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if args[3] == "spec":
+                action()
+            return result
+        return patch.object(api, "_approval_ready", side_effect=ready)
+
+    def test_change_between_readiness_and_record_a0(self):
+        req = self.add_requirement()
+        for name, action in self.mutations(req):
+            with self.subTest(name):
+                approve_baseline(self.repo)
+                with self.inject(action):
+                    self.assertIn("changed after approval readiness was checked", self.approve_a0(expect=1))
+                self.assert_nothing_recorded()
+
+    def test_change_between_readiness_and_record_a1(self):
+        req = self.add_requirement()
+        for name, action in self.mutations(req):
+            with self.subTest(name):
+                approve_baseline(self.repo)
+                review = api._review_context(self.repo, "favorites", "spec")
+                with self.inject(action), self.assertRaisesRegex(ReviewChanged, "changed after approval readiness"):
+                    self.confirm_a1(review)
+                self.assert_nothing_recorded()
+
+    def test_lock_order_task_then_engineering(self):
+        self.add_requirement()
+        held, events = [], []
+        real = lock._acquire
+
+        @contextlib.contextmanager
+        def logged(path, timeout, label):
+            events.append((label, tuple(held)))
+            with real(path, timeout, label):
+                held.append(label)
+                try:
+                    yield
+                finally:
+                    held.remove(label)
+        engineering = "task 'engineering/store'"
+        with patch.object(lock, "_acquire", logged):
+            approve_baseline(self.repo)
+            self.wf("requirements", "create", "--statement", "Save items", "--kind", "functional",
+                    "--priority", "low", "--source", "Owner")
+            self.assertEqual({engineering}, {label for label, _ in events})
+            approve_baseline(self.repo)
+            events.clear()
+            self.approve_a0()
+        labels = [label for label, _ in events]
+        self.assertLess(labels.index("task 'favorites'"), labels.index(engineering))
+        self.assertFalse([label for label, before in events if label != engineering and engineering in before])
+        self.assertTrue(any(label == engineering and "task 'favorites'" in before for label, before in events))
+
+    def test_lock_order_a1(self):
+        self.add_requirement()
+        approve_baseline(self.repo)
+        events = []
+        held = []
+        real = lock._acquire
+
+        @contextlib.contextmanager
+        def logged(path, timeout, label):
+            events.append((label, tuple(held)))
+            with real(path, timeout, label):
+                held.append(label)
+                try:
+                    yield
+                finally:
+                    held.remove(label)
+        with patch.object(lock, "_acquire", logged):
+            self.confirm_a1(api._review_context(self.repo, "favorites", "spec"))
+        engineering = "task 'engineering/store'"
+        self.assertFalse([label for label, before in events if label != engineering and engineering in before])
+        self.assertTrue(any(label == engineering and "task 'favorites'" in before for label, before in events))
+
+    def test_engineering_writers_excluded_while_approval_records(self):
+        req = self.add_requirement()
+        approve_baseline(self.repo)
+        store = EngineeringStore(self.repo)
+        pending = approvals.prepare(self.repo, baseline.SCOPE)
+        outcomes = []
+        real_save = api.save_state
+        real_locked = engineering_store.locked_records
+
+        def short(repo, tasks=(), **kwargs):
+            return real_locked(repo, tasks, timeout=0.2)
+
+        def saving(*args, **kwargs):
+            with patch.object(engineering_store, "locked_records", short):
+                for name, write in (
+                        ("edit", lambda: store.update(req["id"], store.read(req["id"])["revision"],
+                                                      requirement("Respond within 500 ms"))),
+                        ("confirm", lambda: approvals.confirm(self.repo, pending, pending.token,
+                                                              evidence="Concurrent approval attempt"))):
+                    try:
+                        write()
+                        outcomes.append((name, "written"))
+                    except WorkflowError as exc:
+                        outcomes.append((name, "timed out" if "Timed out" in str(exc) or
+                                         "interrupted" in str(exc) else str(exc)))
+            return real_save(*args, **kwargs)
+        with patch.object(api, "save_state", side_effect=saving):
+            self.approve_a0()
+        self.assertEqual([("edit", "timed out"), ("confirm", "timed out")], outcomes)
+        self.assertEqual(1, self.state()["approvals"]["spec"]["baseline_version"])
+        store.update(req["id"], store.read(req["id"])["revision"], requirement("Respond within 500 ms"))
+        approve_baseline(self.repo)
+        self.assertEqual("current", approvals.status(self.repo, baseline.SCOPE)["status"])
+
+    def test_hold_matches_status_when_lock_is_free(self):
+        store = EngineeringStore(self.repo)
+        req = self.add_requirement()
+
+        def locked():
+            with store._locked():
+                return baseline._locked_status(store)
+        self.assertEqual(approvals.status(self.repo, baseline.SCOPE), locked())
+        approve_baseline(self.repo)
+        self.assertEqual(approvals.status(self.repo, baseline.SCOPE), locked())
+        expected = baseline.binding(self.repo)
+        with baseline.hold(self.repo, expected) as current:
+            self.assertEqual(expected, current)
+        store.update(req["id"], store.read(req["id"])["revision"], requirement("Respond within 250 ms"))
+        self.assertEqual(approvals.status(self.repo, baseline.SCOPE), locked())
+        with self.assertRaisesRegex(ReviewChanged, "changed after approval readiness"):
+            with baseline.hold(self.repo, expected):
+                pass

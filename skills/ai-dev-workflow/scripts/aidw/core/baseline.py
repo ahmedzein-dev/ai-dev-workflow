@@ -1,11 +1,12 @@
 """Requirement baseline: size bound, derived target status, report and spec-approval binding."""
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 from aidw.core import generic_approvals
-from aidw.errors import WorkflowError
+from aidw.errors import ReviewChanged, WorkflowError
 from aidw.records.engineering import identity, markdown
 from aidw.store.engineering import EngineeringStore
 from aidw.store.engineering_io import read
@@ -59,7 +60,7 @@ def scope_status(repo: Path) -> dict[str, Any]:
         return {"scope": SCOPE, "status": "unavailable", "coverage": [], "reason": "Receipt could not be verified."}
 
 
-def _raw(repo: Path) -> Optional[bytes]:
+def read_file(repo: Path) -> Optional[bytes]:
     try:
         return read(repo, PATH)
     except (WorkflowError, OSError):
@@ -99,7 +100,7 @@ def annotate(record: dict[str, Any], status: dict[str, Any], over_limit: bool = 
 
 def context(repo: Path) -> tuple[dict[str, Any], bool]:
     """Scope status and whether requirements.md is over the review limits (then the scope is unavailable)."""
-    raw = _raw(repo)
+    raw = read_file(repo)
     status = scope_status(repo)
     over = raw is not None and not usage(raw)["within_limits"]
     if over:
@@ -121,39 +122,62 @@ def resolution(records: list[dict[str, Any]], info: dict[str, Any]) -> dict[str,
                     for size, rid, rev in sizes[:10]]}
 
 
-def report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:
-    """Read-only requirement-baseline report; records no approval."""
-    from aidw.core.requirements import spec_map, view
-    store = EngineeringStore(repo)
+CHANGED = ("Requirement baseline changed after approval readiness was checked; nothing was recorded. "
+           "Review the baseline and the spec again.")
+
+
+def _bound(status: dict[str, Any]) -> dict[str, Any]:
+    return {"scope": SCOPE, "version": status["version"], "manifest_sha256": status["manifest_sha256"]}
+
+
+def binding(repo: Path) -> Optional[dict[str, Any]]:
+    """Spec-approval binding (feature mode): None when the baseline does not apply, else the current
+    baseline that the approval binds. Refuses unless the scope is approved and current."""
     status, over = context(repo)
-    info = usage(_raw(repo))
-    records = store.list_records("REQ") if (repo / PATH).exists() else []
-    targets = []
-    for record in records:
-        row = annotate(view(dict(record, fields=dict(record["fields"]))), status, over)
-        if row["fields"].get("target") is not None:
-            targets.append({"id": row["id"], "target": row["fields"]["target"],
-                            "target_basis": row["fields"]["target_basis"], "target_status": row["target_status"],
-                            "reason": row.get("target_status_reason")})
-    binding = applies(repo, status)
-    result: dict[str, Any] = {
-        "scope": SCOPE, "status": status["status"], "version": status.get("version"),
-        "new_approval_needed": status["status"] != "current", "usage": info,
-        "targets": {"proposed": sum(t["target_status"] == "proposed" for t in targets),
-                    "approved": sum(t["target_status"] == "approved" for t in targets)},
-        "target_list": targets,
-        "spec_approval": ("not applicable" if not binding else
-                          "allowed" if status["status"] == "current" else "refused until the baseline is approved"),
-        "review_command": REVIEW,
-        "note": "Report only; no approval is recorded. Present the baseline with the spec in one owner message."}
-    if status.get("reason"):
-        result["reason"] = status["reason"]
+    if not applies(repo, status):
+        return None
+    if status["status"] == "current":
+        return _bound(status)
+    detail = status.get("reason") or reason(status)
     if over:
-        result["resolution"] = resolution(records, info)
-    if task is not None:
-        proposed = {t["id"] for t in targets if t["target_status"] == "proposed"}
-        mapped = spec_map(store, str(repo), task)["mapped"]
-        result["task"] = task
-        result["mapped_proposed_targets"] = {item: [rid for rid in ids if rid in proposed]
-                                             for item, ids in mapped.items() if any(rid in proposed for rid in ids)}
-    return result
+        action = (f"Shorten the largest requirements with `{EDIT}` (`requirements baseline` lists them), "
+                  f"then review the baseline with `{REVIEW}`.")
+    else:
+        action = f"Review it with `{REVIEW}` and present it with the spec in one owner message."
+    raise WorkflowError(f"In feature mode the spec can be approved only against an approved and current "
+                        f"requirement baseline. Scope {SCOPE} is {status['status']}: {detail} {action}")
+
+
+def _locked_status(store: EngineeringStore) -> dict[str, Any]:
+    """The status sequence generic_approvals.status runs, for a caller that already holds the store lock
+    (the lock is not re-entrant). Called, not edited; pinned against status() by a test."""
+    try:
+        raw = read(store.repo, generic_approvals._relative(SCOPE))
+        if raw is None:
+            return {"scope": SCOPE, "status": "draft", "coverage": []}
+        receipts = generic_approvals._entries(raw, SCOPE)
+        members = generic_approvals._members(SCOPE, ())
+        return generic_approvals._status_locked(store, SCOPE, members, receipts, False)
+    except (WorkflowError, OSError, UnicodeError):
+        return {"scope": SCOPE, "status": "unavailable", "coverage": [], "reason": "Receipt could not be verified."}
+
+
+@contextlib.contextmanager
+def hold(repo: Path, expected: Optional[dict[str, Any]]) -> Iterator[Optional[dict[str, Any]]]:
+    """Hold the engineering lock while a spec approval is written, after re-verifying that the baseline
+    is exactly the one readiness validated. Callers hold the task lock first; never the reverse."""
+    store = EngineeringStore(repo)
+    with store._locked():
+        status = _locked_status(store)
+        raw = read_file(repo)
+        if raw is not None and not usage(raw)["within_limits"]:
+            status = {**status, "status": "unavailable"}
+        if not applies(repo, status):
+            current = None
+        elif status["status"] == "current":
+            current = _bound(status)
+        else:
+            current = {"status": status["status"]}
+        if current != expected:
+            raise ReviewChanged(CHANGED)
+        yield current

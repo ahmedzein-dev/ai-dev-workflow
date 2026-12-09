@@ -15,7 +15,7 @@ def run(args: argparse.Namespace) -> int:
     family = 'REQ' if not hasattr(args, "family") else args.family
     result: object
     if args.action == "baseline":
-        result = baseline.report(store.repo, args.task)
+        result = model.baseline_report(store.repo, args.task)
     elif args.action == "list":
         result = [model.view(record) for record in store.list_records(family)]
     elif args.action == "map":
