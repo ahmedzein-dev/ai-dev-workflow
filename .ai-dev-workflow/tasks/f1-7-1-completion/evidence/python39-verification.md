@@ -18,6 +18,9 @@ Owner decision D1 option B (2026-12-09): one temporary Python 3.9 from a trusted
 
 ## Limits
 
+No log of the Python 3.9 run was kept: the interpreter was deleted afterwards and the console output was not saved. The 18/18 result on 3.9.23 rests on this record, made at the time of the run, and could be reproduced only by repeating the run.
+
+
 This is a local run on one macOS arm64 machine with a conda-forge build. It is not the GitHub CI matrix (ubuntu/macos/windows) and says nothing about other operating systems. The fixture is a synthetic Python fixture; no live backend, UI or device. The temporary interpreter is deleted after use (see the task report for the final state).
 
 ## Cleanup

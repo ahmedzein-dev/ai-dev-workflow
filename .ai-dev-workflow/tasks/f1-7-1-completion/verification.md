@@ -19,10 +19,10 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 
 | Item | Status | Evidence |
 |------|--------|----------|
-| AC-1 | Passed | `evidence/ac10-mapping.md`: every AC-10 element cited for UX-A and replacement UX-B with file and label or unavailable reason; awaiting independent cell check (S7) |
+| AC-1 | Not Verified | `evidence/ac10-mapping.md`: every AC-10 element cited for UX-A and replacement UX-B with file and label or unavailable reason; UX-B-side check cited above; the UX-A reproducibility element (I-1) and the independent cell check are open |
 | AC-2 | Passed | 28/28 manifest hashes match seed `2085ffae`; 18/18 fixture tests OK on Python 3.13.2 and Python 3.9.23 (LOCAL run on a scratchpad copy, not GitHub CI); no measurement repeated. `evidence/reproducibility-check.md`, `evidence/python39-verification.md` |
 | AC-3 | Passed | `evidence/representativeness.md` names what is and is not represented; states no improvement claim |
-| AC-4 | Passed | `evidence/parent-integrity.md`: before/after SHA-256 listings of all 30 parent files, diff empty |
+| AC-4 | Not Verified | `evidence/parent-integrity.md`: before/after SHA-256 listings of all 30 parent files, diff empty; final comparison to be repeated at closure |
 | AC-5 | Not Verified | Independent review (S7) not yet performed; it needs a separate reviewer |
 | EC-1 | Passed | Unavailable elements carry the parent's recorded reason in `ac10-mapping.md` |
 | EC-2 | Passed | No mismatch occurred (0 of 28); stop rule not triggered |

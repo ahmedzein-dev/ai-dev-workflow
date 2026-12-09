@@ -3,7 +3,7 @@
 ## What the baselines represent
 - UX-A: a controlled small fix (one-word correction) with genuine spec and plan approvals, on a curated fixture.
 - Replacement UX-B: a controlled standard feature with approvals (offline favorites sync, 18 tests), on a 28-file curated Python fixture from pinned source `060b54b` and stable v1.0.1.
-- Both ran the same engine version and approved plan prompt, so each is one bounded observation of the workflow at small-fix and standard-feature size.
+- Both used the same stable engine v1.0.1 and the same model. The replacement kept the original UX-B prompt and first-result rule from approved parent plan v2; UX-A ran under its own approved plan. Each is one bounded observation of the workflow at small-fix and standard-feature size.
 
 ## What they do not represent
 - The full 225-file development repository or any real project; a live backend; a mobile UI or device; Python 3.9 on CI or other operating systems (see `python39-verification.md` for the one local 3.9 run).
