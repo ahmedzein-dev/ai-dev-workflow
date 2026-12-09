@@ -274,6 +274,44 @@
       "status": "passed",
       "summary": "OK (skipped=7)",
       "fingerprint": "23868f46427dea4d7d922fc10bbebf801a6138678cf9a2ec55d138783fddc1cd"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:43:51Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "76dbd6ebae9221c0210b8bab95bb67505b3dd792a3c416c07c9816ef6671d654",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 556 files: no findings.",
+      "fingerprint": "3c812bf9f7c91cfaf0039b60f3d2196062c2d3423db2e45bde17a9aacb39a6f9"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:43:52Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "1b09cba70bb57c1ab833b2b69ac9ee99cc259453366cab9d768de7c9607ce63e",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 377.2,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "3c812bf9f7c91cfaf0039b60f3d2196062c2d3423db2e45bde17a9aacb39a6f9"
     }
   ],
   "checkpoints": [
@@ -531,6 +569,20 @@
       "agent": "claude-code",
       "check": "unit",
       "status": "passed"
+    },
+    {
+      "at": "2026-12-09T09:43:51Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T09:50:09Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
     }
   ],
   "baseline": {
@@ -545,7 +597,7 @@
       "captured_at": "2026-12-09T06:01:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:35:41Z",
+  "updated_at": "2026-12-09T09:50:09Z",
   "depth": {
     "observations": [],
     "resolved": "L1",

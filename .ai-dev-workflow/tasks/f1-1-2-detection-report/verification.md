@@ -7,8 +7,8 @@ Written by `workflow.py run`; do not edit between the markers.
 <!-- aidw:checks:start -->
 | Check | Status | Summary | Code fingerprint | When | Agent |
 |---|---|---|---|---|---|
-| privacy | passed | Scanned 556 files: no findings. | `23868f4642` | 2026-12-09T09:28:57Z | claude-code |
-| unit | passed | OK (skipped=7) | `23868f4642` | 2026-12-09T09:28:58Z | claude-code |
+| privacy | passed | Scanned 556 files: no findings. | `3c812bf9f7` | 2026-12-09T09:43:51Z | claude-code |
+| unit | passed | OK (skipped=7) | `3c812bf9f7` | 2026-12-09T09:43:52Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -20,9 +20,9 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | Item | Status | Evidence |
 |------|--------|----------|
 | AC-1 | Passed | `tests/test_detection_report.py` test_categories_evidence_and_confidence; check `unit` |
-| AC-2 | Passed | `tests/test_detection_report.py` test_ci_multiline_commands_with_lines, test_scan_commands_edge_shapes, test_heredoc_bodies_and_continuations |
+| AC-2 | Not Verified | Allowlisted commands are listed with file and line; all others are withheld with the line kept, so the spec wording "every command is listed with its file and line" is not met as written and needs an owner decision. Tests that pass: `tests/test_detection_report.py` test_ci_multiline_commands_with_lines, test_scan_commands_edge_shapes, test_blocks_and_continuations_are_withheld_as_a_whole |
 | AC-3 | Passed | `tests/test_detection_report.py` test_discover_and_recommended_checks_unchanged; unchanged golden `init-discover.json` in check `unit` |
-| AC-4 | Passed | test_no_writes_and_no_secret_values, test_credential_commands_are_withheld (23 credential forms plus a folded block, text and --json), test_withholding_is_applied_before_truncation, test_heredoc_bodies_with_credentials_withhold_the_command, test_ordinary_commands_print_unchanged |
+| AC-4 | Passed | test_no_writes_and_no_secret_values, test_credential_commands_are_withheld (49 leaking forms), test_multiline_leaks_are_withheld_as_a_whole, test_user_information_is_removed_from_images, test_withholding_is_applied_before_truncation, test_clean_commands_print_and_unknown_ones_are_withheld |
 | AC-5 | Passed | test_tools_found_missing_and_never_executed (fake executables; marker file proves nothing ran) |
 | EC-1 | Passed | test_empty_repository |
 | EC-2 | Passed | test_symlink_and_large_files_are_skipped_with_reasons, test_deleted_tracked_file_is_listed_as_skipped, test_generic_yaml_skips_are_listed_and_capped, test_unreadable_file_is_skipped_with_reason |
@@ -40,4 +40,4 @@ Ran `workflow.py detect` and `detect --json` on this repository (GitHub Actions 
 
 ## Limitations
 
-Supported-platform CI (Windows, other Python versions) has not run: the branch is not pushed. Symlink, permission and PATH tests skip where the platform cannot support them. Credential withholding is a conservative keyword rule, not a guarantee beyond it, and can hide harmless commands (documented). Detection is line-based, not a YAML parser, so unusual structure can be missed (documented in the usage guide).
+Supported-platform CI (Windows, other Python versions) has not run: the branch is not pushed. Symlink, permission and PATH tests skip where the platform cannot support them. CI commands are printed only through a secure-by-default allowlist, so many ordinary commands are withheld (documented); this conflicts with the FR-5 and AC-2 wording "every command" and awaits an owner decision. Detection is line-based, not a YAML parser, so unusual structure can be missed (documented in the usage guide).
