@@ -6,11 +6,14 @@ from pathlib import Path
 from aidw.cli.commands import repo_arg
 from aidw.core import baseline
 from aidw.core import requirements as model
+from aidw.errors import WorkflowError
 from aidw.records.engineering import identity
 from aidw.store.engineering import EngineeringStore
 
 
 def run(args: argparse.Namespace) -> int:
+    if getattr(args, "target_status", None) is not None:
+        raise WorkflowError(model.STATUS_INPUT)
     store = EngineeringStore(Path(repo_arg(args)))
     family = 'REQ' if not hasattr(args, "family") else args.family
     result: object
@@ -31,10 +34,10 @@ def run(args: argparse.Namespace) -> int:
                              remove_refs=getattr(args, "unref", None) or ())
     if args.action in ("list", "show", "create", "edit"):
         # target_status is derived on every read from the baseline receipt; it is never stored.
-        status, over = baseline.context(store.repo)
+        status, problem = baseline.context(store.repo)
         rows = result if isinstance(result, list) else [result]
         for row in rows:
-            baseline.annotate(row, status, over)
+            baseline.annotate(row, status, problem)
     print(json.dumps(result, indent=2, ensure_ascii=True))
     return 0
 
@@ -58,5 +61,7 @@ def register(sub, common):
             p.add_argument("--unref", action="append", metavar="ID", help="Remove a reference (repeatable).")
         if name in ("create", "edit"):
             p.add_argument("--ref", action="append", metavar="ID", help="Add a reference to an existing record (repeatable).")
+            # Accepted only to refuse it clearly: target status is derived, never stored.
+            p.add_argument("--target-status", help=argparse.SUPPRESS)
             for key in sorted({field for fields in model.FIELDS.values() for field in fields}):
                 p.add_argument("--" + key.replace("_", "-"), action="append" if key == "verification_refs" else "store")

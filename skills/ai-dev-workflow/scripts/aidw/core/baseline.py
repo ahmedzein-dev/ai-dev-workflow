@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Iterator, Optional
 
 from aidw.core import generic_approvals
-from aidw.errors import ReviewChanged, WorkflowError
+from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
 from aidw.records.engineering import identity, markdown
 from aidw.store.engineering import EngineeringStore
 from aidw.store.engineering_io import read
@@ -14,8 +14,9 @@ from aidw.store.engineering_io import read
 PATH = ".ai-dev-workflow/engineering/requirements.md"
 SCOPE = "single:baseline:" + PATH
 REVIEW = "engineering-approvals review " + SCOPE
-# The existing approval review limits (core/approval_review.read_review_text and
-# receipt snapshot validation). Mirrored here and pinned by a test, not new limits.
+# The existing approval review rules, mirrored and pinned by tests, not new limits:
+# core/approval_review.read_review_text refuses more than 65,536 bytes or 1,000 lines and
+# any non-printable character other than tab and newline; receipt validation enforces the bytes only.
 MAX_BYTES = 65536
 MAX_LINES = 1000
 WARN_RATIO = 0.8
@@ -38,8 +39,39 @@ def _describe(info: dict[str, Any]) -> str:
     return f"{info['bytes']} of {MAX_BYTES} bytes, {info['lines']} of {MAX_LINES} lines"
 
 
-def size_guard(data: bytes, prior: Optional[bytes]) -> None:
-    """Refuse a requirements write that would make the baseline unreviewable; never refuse one that does not enlarge it."""
+CHARACTERS = "control or invisible formatting characters, such as a non-breaking space"
+
+
+def offending(text: str) -> int:
+    """Characters read_review_text refuses: anything non-printable except tab and newline (after CRLF folding)."""
+    return sum(1 for c in text.replace("\r\n", "\n") if not c.isprintable() and c not in "\t\n")
+
+
+def _offending_bytes(data: Optional[bytes]) -> int:
+    if data is None:
+        return 0
+    try:
+        return offending(data.decode("utf-8"))
+    except UnicodeDecodeError:
+        return 1
+
+
+def issue(data: Optional[bytes]) -> Optional[str]:
+    """Why the approval review would refuse requirements.md: "size", "characters" or None."""
+    if data is None:
+        return None
+    if not usage(data)["within_limits"]:
+        return "size"
+    return "characters" if _offending_bytes(data) else None
+
+
+def write_guard(data: bytes, prior: Optional[bytes]) -> None:
+    """Refuse a requirements write that would make the baseline unreviewable; never refuse one that does not
+    make it worse, so trimming and repairs are always possible."""
+    if _offending_bytes(data) > _offending_bytes(prior):
+        raise WorkflowError(
+            f"The requirement contains {CHARACTERS}, which the approval review refuses. Nothing was written. "
+            "Use plain spaces and visible text.")
     after = usage(data)
     if after["within_limits"]:
         return
@@ -67,17 +99,24 @@ def read_file(repo: Path) -> Optional[bytes]:
         return None
 
 
+def present(repo: Path) -> bool:
+    """requirements.md or a receipt for its scope exists (otherwise the binding cannot apply)."""
+    return (repo / PATH).exists() or (repo / generic_approvals._relative(SCOPE)).exists()
+
+
 def applies(repo: Path, status: dict[str, Any]) -> bool:
     """The baseline binds feature-mode spec approval when requirements.md or a receipt for its scope exists."""
     return (repo / PATH).exists() or status["status"] != "draft"
 
 
-def reason(status: dict[str, Any], over_limit: bool = False) -> Optional[str]:
+def reason(status: dict[str, Any], problem: Optional[str] = None) -> Optional[str]:
     state = status["status"]
     if state == "current":
         return None
-    if over_limit:
+    if problem == "size":
         return "requirement baseline exceeds the approval review limit"
+    if problem == "characters":
+        return "requirement baseline contains characters the approval review refuses"
     if state == "draft":
         return "requirement baseline not approved"
     if state == "stale":
@@ -85,11 +124,11 @@ def reason(status: dict[str, Any], over_limit: bool = False) -> Optional[str]:
     return "baseline receipt could not be verified"
 
 
-def annotate(record: dict[str, Any], status: dict[str, Any], over_limit: bool = False) -> dict[str, Any]:
+def annotate(record: dict[str, Any], status: dict[str, Any], problem: Optional[str] = None) -> dict[str, Any]:
     """Add the derived target status to a REQ view that has a target; nothing is stored."""
     if record["fields"].get("target") is None:
         return record
-    why = reason(status, over_limit)
+    why = reason(status, problem)
     if why is None:
         record.update(target_status="approved", baseline_version=status["version"],
                       baseline_channel=status["channel"], baseline_operator="operator unverified")
@@ -98,19 +137,42 @@ def annotate(record: dict[str, Any], status: dict[str, Any], over_limit: bool = 
     return record
 
 
-def context(repo: Path) -> tuple[dict[str, Any], bool]:
-    """Scope status and whether requirements.md is over the review limits (then the scope is unavailable)."""
+def context(repo: Path) -> tuple[dict[str, Any], Optional[str]]:
+    """Scope status and why the approval review would refuse requirements.md (then the scope is unavailable)."""
     raw = read_file(repo)
     status = scope_status(repo)
-    over = raw is not None and not usage(raw)["within_limits"]
-    if over:
+    problem = issue(raw)
+    if problem == "size":
         status = {**status, "status": "unavailable",
                   "reason": f"requirements.md exceeds the approval review limit ({_describe(usage(raw))})."}
-    return status, over
+    elif problem == "characters":
+        status = {**status, "status": "unavailable",
+                  "reason": f"requirements.md contains {CHARACTERS}, which the approval review refuses."}
+    return status, problem
 
 
-def resolution(records: list[dict[str, Any]], info: dict[str, Any]) -> dict[str, Any]:
-    """Exact trimming guidance for a baseline over the review limits; no record is discarded."""
+def _field_text(value: Any) -> str:
+    return " ".join(value) if isinstance(value, list) else value if isinstance(value, str) else ""
+
+
+def resolution(records: list[dict[str, Any]], info: dict[str, Any], problem: str = "size") -> dict[str, Any]:
+    """Exact guidance for a baseline the approval review refuses; no record is discarded."""
+    if problem == "characters":
+        found = []
+        for record in records:
+            parts = [(key, _field_text(value)) for key, value in sorted(record["fields"].items())]
+            parts += [("refs", " ".join(record.get("refs") or [])), ("body", record.get("body") or "")]
+            for key, text in parts:
+                if offending(text):
+                    command = (None if key in ("refs", "body") else
+                               f'requirements edit {record["id"]} --expect-revision {record["revision"]} '
+                               f'--{key.replace("_", "-")} "<the same text with plain spaces and visible characters>"')
+                    found.append({"id": record["id"], "field": key, "revision": record["revision"],
+                                  "command": command})
+        return {"usage": info, "message": (
+            f"requirements.md contains {CHARACTERS}, which the approval review refuses. Rewrite each listed field "
+            f"with its command (a body or refs entry needs a manual edit), then review the baseline with "
+            f"`{REVIEW}`. Records are not discarded and approval is not bypassed."), "records": found}
     sizes = sorted(((len(markdown(r).encode("utf-8")), r["id"], r["revision"]) for r in records),
                    key=lambda row: (-row[0], identity(row[1])[1]))
     return {"usage": info, "message": (
@@ -133,18 +195,21 @@ def _bound(status: dict[str, Any]) -> dict[str, Any]:
 def binding(repo: Path) -> Optional[dict[str, Any]]:
     """Spec-approval binding (feature mode): None when the baseline does not apply, else the current
     baseline that the approval binds. Refuses unless the scope is approved and current."""
-    status, over = context(repo)
+    status, problem = context(repo)
     if not applies(repo, status):
         return None
     if status["status"] == "current":
         return _bound(status)
-    detail = status.get("reason") or reason(status)
-    if over:
+    detail = (status.get("reason") or reason(status) or "").rstrip(".") + "."
+    if problem == "size":
         action = (f"Shorten the largest requirements with `{EDIT}` (`requirements baseline` lists them), "
+                  f"then review the baseline with `{REVIEW}`.")
+    elif problem == "characters":
+        action = ("Rewrite the fields that `requirements baseline` lists with their `requirements edit` commands, "
                   f"then review the baseline with `{REVIEW}`.")
     else:
         action = f"Review it with `{REVIEW}` and present it with the spec in one owner message."
-    raise WorkflowError(f"In feature mode the spec can be approved only against an approved and current "
+    raise BaselineRefused(f"In feature mode the spec can be approved only against an approved and current "
                         f"requirement baseline. Scope {SCOPE} is {status['status']}: {detail} {action}")
 
 
@@ -169,8 +234,7 @@ def hold(repo: Path, expected: Optional[dict[str, Any]]) -> Iterator[Optional[di
     store = EngineeringStore(repo)
     with store._locked():
         status = _locked_status(store)
-        raw = read_file(repo)
-        if raw is not None and not usage(raw)["within_limits"]:
+        if issue(read_file(repo)):
             status = {**status, "status": "unavailable"}
         if not applies(repo, status):
             current = None

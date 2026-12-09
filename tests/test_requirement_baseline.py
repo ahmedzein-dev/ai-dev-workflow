@@ -1,12 +1,14 @@
 """Requirement baseline: size bound, derived target status, report and spec-approval binding."""
 from __future__ import annotations
 
+import argparse
 import contextlib
 import json
 from unittest.mock import patch
 
 from helpers import FILLED_SPEC, WorkflowTestCase
 from aidw import api
+from aidw.cli.commands import cmd_approve
 from aidw.core import baseline
 from aidw.core import generic_approvals as approvals
 from aidw.errors import ReviewChanged
@@ -43,13 +45,13 @@ class BaselineLimitTest(WorkflowTestCase):
 
     def test_guard_refuses_only_enlarging_writes_past_the_limit(self):
         big = b"a\n" * (baseline.MAX_LINES + 5)
-        baseline.size_guard(b"a\n" * 10, None)
+        baseline.write_guard(b"a\n" * 10, None)
         with self.assertRaisesRegex(WorkflowError, "approval review limit"):
-            baseline.size_guard(big, b"a\n" * 10)
-        baseline.size_guard(big[:-2], big)
-        baseline.size_guard(big, big)
+            baseline.write_guard(big, b"a\n" * 10)
+        baseline.write_guard(big[:-2], big)
+        baseline.write_guard(big, big)
         with self.assertRaisesRegex(WorkflowError, "requirements edit"):
-            baseline.size_guard(big + b"a", big)
+            baseline.write_guard(big + b"a", big)
 
     def test_store_guard_leaves_file_unchanged_and_allows_shrinking(self):
         store = EngineeringStore(self.repo)
@@ -58,12 +60,12 @@ class BaselineLimitTest(WorkflowTestCase):
         path = self.repo / baseline.PATH
         before = path.read_bytes()
         with self.assertRaisesRegex(WorkflowError, "Nothing was written"):
-            store.create("REQ", requirement(WORDS * 1000), guard=baseline.size_guard)
+            store.create("REQ", requirement(WORDS * 1000), guard=baseline.write_guard)
         self.assertEqual(before, path.read_bytes())
         self.assertTrue(baseline.usage(before)["within_limits"])
         current = store.read(first["id"])
         store.update(first["id"], current["revision"], requirement("Respond within 200 ms"),
-                     guard=baseline.size_guard)
+                     guard=baseline.write_guard)
         self.assertLess(len(path.read_bytes()), len(before))
         self.assertEqual("Respond within 200 ms", store.read(first["id"])["fields"]["statement"])
         self.assertEqual(second["fields"], store.read(second["id"])["fields"])
@@ -392,3 +394,100 @@ class SpecBindingTest(WorkflowTestCase):
         with self.assertRaisesRegex(ReviewChanged, "changed after approval readiness"):
             with baseline.hold(self.repo, expected):
                 pass
+
+
+class ReviewReadabilityTest(WorkflowTestCase):
+    """The write guard and the report apply the same character rule as read_review_text."""
+
+    SAMPLES = ("plain text", "café ≤ 200 ms", "tab\tand\nnewline", "non breaking", "zero​width",
+               "line separator", "delete\x7f", "escape\x1b[2J", "bidi‮override")
+
+    def test_character_rule_matches_read_review_text(self):
+        path = self.repo / "sample.md"
+        for text in self.SAMPLES:
+            with self.subTest(text=repr(text)):
+                path.write_bytes(text.encode("utf-8"))
+                try:
+                    read_review_text(self.repo, path)
+                    accepted = True
+                except WorkflowError:
+                    accepted = False
+                self.assertEqual(accepted, baseline.offending(text) == 0)
+                self.assertEqual(accepted, baseline.issue(text.encode("utf-8")) is None)
+
+    def test_write_refused_before_storing_and_repair_allowed(self):
+        self.wf("requirements", "create", "--statement", "Respond within 200 ms", "--kind", "functional",
+                "--priority", "high", "--source", "Owner")
+        path = self.repo / baseline.PATH
+        before = path.read_bytes()
+        out = self.wf("requirements", "create", "--statement", "Respond quickly", "--kind", "functional",
+                      "--priority", "high", "--source", "Owner", expect=1)
+        self.assertIn("invisible formatting characters", out)
+        self.assertEqual(before, path.read_bytes())
+        store = EngineeringStore(self.repo)
+        bad = store.create("REQ", requirement("Respond quickly"))
+        report = json.loads(self.wf("requirements", "baseline"))
+        self.assertEqual("unavailable", report["status"])
+        self.assertTrue(report["usage"]["within_limits"])
+        self.assertIn("approval review refuses", report["reason"])
+        listed = report["resolution"]["records"]
+        self.assertEqual([(bad["id"], "statement")], [(row["id"], row["field"]) for row in listed])
+        self.assertTrue(listed[0]["command"].startswith(f"requirements edit {bad['id']} --expect-revision "))
+        self.assertIn("--statement", listed[0]["command"])
+        other = store.read("REQ-1")
+        self.assertIn("invisible formatting", self.wf("requirements", "edit", "REQ-1", "--revision",
+                                                      other["revision"], "--statement", "Still​bad", expect=1))
+        self.wf("requirements", "edit", "REQ-1", "--revision", other["revision"], "--priority", "low")
+        current = store.read(bad["id"])
+        self.wf("requirements", "edit", bad["id"], "--expect-revision", current["revision"], "--statement",
+                "Respond quickly")
+        self.assertNotEqual("unavailable", json.loads(self.wf("requirements", "baseline"))["status"])
+
+
+class BindingCliAndScopeTest(WorkflowTestCase):
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.new_task()
+        self.to_specification()
+        self.write(".ai-dev-workflow/tasks/favorites/spec.md", FILLED_SPEC)
+        self.review_spec()
+        self.wf("stage", "favorites", "SPEC_APPROVAL")
+        self.args = argparse.Namespace(task="favorites", document="spec", repo=str(self.repo), agent="codex",
+                                       interactive=True, by=None, evidence=None)
+
+    def interactive(self, respond):
+        with patch("sys.stdin.isatty", return_value=True), patch("sys.stdout.isatty", return_value=True), \
+                patch("builtins.input", side_effect=respond), patch("builtins.print"):
+            return cmd_approve(self.args)
+
+    def test_cli_a1_shows_baseline_status_and_review_command(self):
+        EngineeringStore(self.repo).create("REQ", requirement())
+        with self.assertRaises(WorkflowError) as caught:
+            self.interactive(lambda _: "")
+        message = str(caught.exception)
+        self.assertIn("is draft: requirement baseline not approved. Review it with", message)
+        self.assertIn(baseline.REVIEW, message)
+        self.assertNotIn("Interactive approval refused", message)
+        self.assertEqual({}, self.state()["approvals"])
+
+    def test_cli_a1_bound_when_current(self):
+        EngineeringStore(self.repo).create("REQ", requirement())
+        approve_baseline(self.repo)
+        self.interactive(lambda _: api._review_context(self.repo, "favorites", "spec").confirmation)
+        self.assertEqual(1, self.state()["approvals"]["spec"]["baseline_version"])
+
+    def test_not_applicable_takes_no_engineering_lock(self):
+        labels = []
+        real = lock._acquire
+
+        @contextlib.contextmanager
+        def logged(path, timeout, label):
+            labels.append(label)
+            with real(path, timeout, label):
+                yield
+        with patch.object(lock, "_acquire", logged):
+            self.wf("approve", "favorites", "spec", "--evidence", "Approve spec v1")
+        self.assertNotIn("task 'engineering/store'", labels)
+        self.assertFalse((self.repo / ".ai-dev-workflow/engineering").exists())
+        self.assertNotIn("baseline_scope", self.state()["approvals"]["spec"])

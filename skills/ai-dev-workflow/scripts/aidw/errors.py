@@ -12,3 +12,7 @@ class WorkflowError(Exception):
 
 class ReviewChanged(WorkflowError):
     """The reviewed context could not be revalidated before any approval write."""
+
+
+class BaselineRefused(WorkflowError):
+    """Spec approval refused because the requirement baseline is not approved and current; shown verbatim."""

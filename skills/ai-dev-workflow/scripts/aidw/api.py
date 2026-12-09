@@ -43,7 +43,7 @@ from aidw.core.spec import judgment_flags, spec_rules_and_template, verification
 from aidw.core.spec import plan_check as _plan_check
 from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
-from aidw.errors import ReviewChanged, WorkflowError
+from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
 from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
@@ -847,6 +847,8 @@ def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[App
 def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalReview) -> Dict[str, Any]:
     try:
         fresh, bound = _review_with_baseline(repo, task, review.document)
+    except BaselineRefused:
+        raise
     except (WorkflowError, OSError, ValueError, KeyError, TypeError):
         raise ReviewChanged("Approval context cannot be revalidated. Review the current artifact again.") from None
     if fresh != review:
@@ -897,7 +899,9 @@ def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
 def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
                      agent: str, operator: str, channel: str,
                      bound: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE:
+    if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE or (
+            bound is None and not requirement_baseline.present(root)):
+        # No requirements.md and no receipt: the baseline does not apply and no engineering lock is taken.
         return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None)
     # Task lock (held by the caller), then the engineering lock for the whole write: the baseline that
     # readiness validated cannot change before the approval is recorded.

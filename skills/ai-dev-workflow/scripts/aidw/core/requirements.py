@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from aidw.core import baseline
-from aidw.core.baseline import size_guard
+from aidw.core.baseline import write_guard
 from aidw.errors import WorkflowError
 from aidw.records.engineering import identity
 from aidw.store.engineering import EngineeringStore
@@ -14,7 +14,9 @@ from aidw.store.engineering import EngineeringStore
 FIELDS = {'REQ': ('statement', 'kind', 'source', 'priority', 'verification_refs', 'target', 'target_basis')}
 REQUIRED = {'REQ': ('statement', 'kind', 'source', 'priority')}
 # A comparator, a number and a unit, for example "<= 200 ms" or ">= 99.9 %".
-TARGET = re.compile(r"\s*(?:<=|>=|<|>|=|\u2264|\u2265)\s*[0-9][0-9.,]*\s*\S.*")
+# The unit must start with a character that is not a digit, so "<= 200" is refused.
+TARGET = re.compile(r"\s*(?:<=|>=|<|>|=|\u2264|\u2265)\s*[0-9][0-9.,]*\s*[^\s0-9.,].*")
+APPROVAL_WORD = re.compile(r"(?i)\bapprov")
 STATUS_INPUT = "Target status is derived from the requirement baseline receipt and cannot be stored; approve the baseline with `engineering-approvals`."
 
 
@@ -46,6 +48,9 @@ def _check_target(fields: dict[str, Any]) -> None:
         raise WorkflowError("A target is allowed only on a non-functional requirement.")
     if not fields.get("target_basis"):
         raise WorkflowError("A target needs --target-basis naming where the number comes from.")
+    if APPROVAL_WORD.search(fields["target_basis"]):
+        raise WorkflowError("A target basis names where the proposed number comes from (owner statement, "
+                            "measurement, standard or estimate); approval comes only from the baseline receipt.")
     if not re.search(r"[0-9]", target) or not TARGET.fullmatch(target):
         raise WorkflowError("A target needs a comparator, a number and a unit, for example '<= 200 ms'.")
 
@@ -89,8 +94,8 @@ def write(store: EngineeringStore, family: str, changes: dict[str, Any], *,
         _check_target(merged)
     refs = merge_refs(store, prior["refs"] if prior else [], add_refs, remove_refs)
     if prior and record_id and revision:
-        return view(store.update(record_id, revision, merged, refs=refs, body=prior["body"], guard=size_guard))
-    return view(store.create(family, merged, refs=refs, guard=size_guard))
+        return view(store.update(record_id, revision, merged, refs=refs, body=prior["body"], guard=write_guard))
+    return view(store.create(family, merged, refs=refs, guard=write_guard))
 
 
 def spec_items(repo: str | Path, task: str) -> Optional[list[str]]:
@@ -126,12 +131,12 @@ def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
 def baseline_report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:
     """Read-only requirement-baseline report; records no approval."""
     store = EngineeringStore(repo)
-    status, over = baseline.context(repo)
+    status, problem = baseline.context(repo)
     info = baseline.usage(baseline.read_file(repo))
     records = store.list_records("REQ") if (repo / baseline.PATH).exists() else []
     targets = []
     for record in records:
-        row = baseline.annotate(view(dict(record, fields=dict(record["fields"]))), status, over)
+        row = baseline.annotate(view(dict(record, fields=dict(record["fields"]))), status, problem)
         if row["fields"].get("target") is not None:
             targets.append({"id": row["id"], "target": row["fields"]["target"],
                             "target_basis": row["fields"]["target_basis"], "target_status": row["target_status"],
@@ -149,8 +154,8 @@ def baseline_report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:
         "note": "Report only; no approval is recorded. Present the baseline with the spec in one owner message."}
     if status.get("reason"):
         result["reason"] = status["reason"]
-    if over:
-        result["resolution"] = baseline.resolution(records, info)
+    if problem:
+        result["resolution"] = baseline.resolution(records, info, problem)
     if task is not None:
         proposed = {t["id"] for t in targets if t["target_status"] == "proposed"}
         mapped = spec_map(store, str(repo), task)["mapped"]

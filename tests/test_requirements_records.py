@@ -88,3 +88,14 @@ class RequirementTargetAndRefsTest(WorkflowTestCase):
         current = EngineeringStore(self.repo).read(first["id"])
         self.wf("requirements", "edit", first["id"], "--expect-revision", current["revision"],
                 "--statement", "Respond within 200 ms")
+
+    def test_unitless_target_approved_basis_and_status_option_refused(self):
+        def create(*args):
+            return self.wf("requirements", "create", "--statement", "Respond", "--kind", "non-functional",
+                           "--priority", "high", "--source", "Owner", *args, expect=1)
+        self.assertIn("comparator, a number and a unit", create("--target", "<= 200", "--target-basis", "Estimate"))
+        self.assertIn("approval comes only from the baseline receipt",
+                      create("--target", "<= 200 ms", "--target-basis", "Approved by the owner"))
+        self.assertIn("derived from the requirement baseline",
+                      create("--target", "<= 200 ms", "--target-basis", "Estimate", "--target-status", "approved"))
+        self.assertFalse((self.repo / ".ai-dev-workflow/engineering/requirements.md").exists())

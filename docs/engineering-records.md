@@ -86,13 +86,20 @@ spec approval records `baseline_scope`, `baseline_version` and `baseline_manifes
 the baseline under the engineering lock while it writes the spec approval, after taking the task lock; if the
 baseline changed after the readiness check, nothing is recorded and the approval is refused.
 
-Size limitation: every approval stores the full reviewed snapshot in its receipt, and receipt validation accepts
-snapshots up to 64 KiB (65,536 bytes) and 1,000 lines, the same limit that applies to every reviewed spec, plan
-and design document. requirements.md therefore has to stay within that capacity. A requirement normally takes
-about seven lines, so the capacity is roughly 140 requirements; this is an estimate, not a fixed record count,
-because the byte limit depends on the length of each requirement. `requirements create|edit` refuses, before
-writing, a change that would push the file past the limit, and never refuses a change that does not enlarge it.
-`requirements baseline` warns from 80 percent. If the file is already over the limit, the report and the refusal
-list the largest records with the exact `requirements edit <ID> --expect-revision <revision> --statement "<shorter
-text>"` command. Valid requirements are never discarded to fit, and approval integrity is not relaxed; raising the
-capacity needs a change to the receipt format.
+Size limitation: every approval stores the full reviewed snapshot in its receipt. The approval review
+(`read_review_text`) accepts documents up to 64 KiB (65,536 bytes) and 1,000 lines, and receipt validation
+enforces the same byte limit; these are the limits that apply to every reviewed spec, plan and design document.
+requirements.md therefore has to stay within that capacity. In a file with several records a requirement takes
+about eight lines, so the capacity is roughly 125 requirements, an estimate rather than a fixed record count,
+because the byte limit also depends on the length of each requirement. `requirements create|edit` refuses,
+before writing, a change that would push the file past the limit, and never refuses a change that does not
+enlarge it. `requirements baseline` warns from 80 percent. If the file is already over the limit, the report and
+the refusal list the largest records with the exact `requirements edit <ID> --expect-revision <revision>
+--statement "<shorter text>"` command. Valid requirements are never discarded to fit, and approval integrity is
+not relaxed; raising the capacity needs a change to the receipt format.
+
+The approval review also refuses control and invisible formatting characters (anything not printable except tab
+and newline, for example a non-breaking space). `requirements create|edit` refuses text that adds such a
+character, and if the file already contains one (for example from a manual edit), `requirements baseline`
+reports the scope as unavailable and names each affected record and field with its exact `requirements edit`
+command.

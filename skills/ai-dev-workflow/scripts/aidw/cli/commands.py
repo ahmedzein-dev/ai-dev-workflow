@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
 from aidw.cli.helpers import print_depth, print_summary, require_task
-from aidw.errors import ReviewChanged, WorkflowError
+from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
 from aidw.infra.text import agent_name, bullet_list, short
@@ -302,12 +302,14 @@ def cmd_approve(args: argparse.Namespace) -> int:
                 raise WorkflowError("Confirmation did not match.")
         except (EOFError, KeyboardInterrupt):
             raise WorkflowError("Approval cancelled.") from None
+        except BaselineRefused:
+            raise  # names the baseline scope status and the exact review command
         except (WorkflowError, OSError, ValueError, KeyError, TypeError):
             raise WorkflowError("Interactive approval refused. Check the gate, safe review content, "
                                 "snapshot integrity and exact confirmation, then review again.") from None
         try:
             result = api._confirm_review(repo=repo, task=args.task, agent=agent, review=review)
-        except ReviewChanged:
+        except (ReviewChanged, BaselineRefused):
             raise
         except (WorkflowError, OSError, KeyboardInterrupt):
             raise WorkflowError("Approval persistence was interrupted or could not be confirmed. "
