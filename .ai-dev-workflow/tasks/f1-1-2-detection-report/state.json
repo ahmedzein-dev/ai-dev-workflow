@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:30:56Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare F1.1.2 detection report for SPEC_APPROVAL (owner request)",
-  "stage": "TESTING",
+  "stage": "FINAL_REPORT",
   "status": "active",
   "outcome": null,
   "template": {
@@ -380,6 +380,44 @@
       "supplemental": false,
       "command": "python3 -m unittest discover -s tests",
       "duration_s": 437.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "1a359293d674fdef161477398983b376b0a0c21bb570cc93b9fa516076bf3afb"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:17:31Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "90890b046c635aecf97f4beaf92c8584ac5ebc646728212169d57fbff3e4ca6a",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 560 files: no findings.",
+      "fingerprint": "1a359293d674fdef161477398983b376b0a0c21bb570cc93b9fa516076bf3afb"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:17:32Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "19c9844f2d3a1b44cca4fc8fcd971854e28b67ddccdef270c6a66eda9091cb78",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 446.6,
       "exit_code": 0,
       "status": "passed",
       "summary": "OK (skipped=7)",
@@ -847,6 +885,50 @@
       "agent": "claude-code",
       "check": "unit",
       "status": "passed"
+    },
+    {
+      "at": "2026-12-09T12:17:30Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Re-enter TESTING: docs and tests changed after entering TESTING"
+    },
+    {
+      "at": "2026-12-09T12:17:30Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING with the final candidate"
+    },
+    {
+      "at": "2026-12-09T12:17:32Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T12:24:58Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T12:24:59Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T12:24:59Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -861,7 +943,7 @@
       "captured_at": "2026-12-09T06:01:49Z"
     }
   },
-  "updated_at": "2026-12-09T12:16:50Z",
+  "updated_at": "2026-12-09T12:24:59Z",
   "depth": {
     "observations": [],
     "resolved": "L1",
@@ -890,7 +972,10 @@
       "tests/test_detection_report.py": "1242eb8ec1597db3de771bfdb2bbc88219f397dc"
     }
   },
-  "unresolved_evidence_findings": {},
+  "unresolved_evidence_findings": {
+    "F-3": "Minor",
+    "F-4": "Minor"
+  },
   "attributed_history": [
     "docs/usage.md",
     "skills/ai-dev-workflow/scripts/aidw/adapters/report.py",
@@ -898,5 +983,7 @@
     "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
     "tests/test_detection_report.py"
   ],
-  "matrix_context": "87c50718d613f42dd3ef0536156c17a27c235d21872365838cf117e5dc910d38"
+  "matrix_context": "d0f57fdb60acdaf97a9a669e2214c06d1c30297c4e9dafa5db644414644ba26b",
+  "audit_context": "8248c955e3b241a4258570b1846c2384837ea5486a797974bfee6ca5387a7d47",
+  "report_context": "bcc497801cf740f0799d9bfe88d0c3dea46ededa03bb7712a993f9d8ec79a695"
 }
