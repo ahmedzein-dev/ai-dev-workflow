@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "id": "f1-7-1-completion",
+  "title": "F1.7.1 completion: verify AC-10 against the preserved baseline",
+  "type": "feature",
+  "created_at": "2026-12-08T19:48:47Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow complete the minimum linked F1.7.1 work (owner Option 2)",
+  "stage": "PLANNING",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/report.md",
+      ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/verification.md",
+      ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-b-replacement-seed-manifest.json"
+    ],
+    "summary": "The preserved baseline is closed Partially Completed because original findings F-1 and F-4 were Accepted. The replacement UX-B seed (28 files) verifies against its manifest and its 18 tests pass; remaining work is an AC-10 mapping, representativeness statement and independent review."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve SHA-256: 0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7 (owner, Maximum Throughput MVP Execution Sprint directive, 2026-12-09)",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T06:01:49Z"
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Each FR is checked by a named acceptance criterion or edge case",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:49:31Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "Edge cases state the stop or label rule for each gap",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:49:31Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Reuses preserved parent records and the existing fixture; adds no structures",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:49:31Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "Every FR is mapped",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:49:31Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-1"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-2",
+        "EC-3"
+      ],
+      "FR-3": [
+        "AC-3",
+        "EC-5"
+      ],
+      "FR-4": [
+        "AC-4"
+      ],
+      "FR-5": [
+        "AC-5",
+        "EC-4"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:evidence-only task with no runtime behavior",
+      "offline": "n/a:evidence-only task with no runtime behavior",
+      "server-error": "n/a:evidence-only task with no runtime behavior",
+      "app-killed": "n/a:evidence-only task with no runtime behavior",
+      "concurrent-change": "n/a:evidence-only task with no runtime behavior",
+      "stale-data": "n/a:evidence-only task with no runtime behavior",
+      "lost-response": "n/a:evidence-only task with no runtime behavior",
+      "empty-result": "EC-1"
+    },
+    "dismissed": {}
+  },
+  "progress": {},
+  "checks": [],
+  "checkpoints": [],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-08T19:48:47Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow complete the minimum linked F1.7.1 work (owner Option 2)"
+    },
+    {
+      "at": "2026-12-08T19:49:09Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 3
+    },
+    {
+      "at": "2026-12-08T19:49:09Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-08T19:49:10Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-08T19:49:17Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L1",
+      "reason": "Evidence-only task over preserved records with no code, gate or record-family change"
+    },
+    {
+      "at": "2026-12-08T19:49:23Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "c1ef2c12"
+    },
+    {
+      "at": "2026-12-08T19:49:23Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "previous": "L1",
+      "level": "L1",
+      "reason": "Evidence-only task over preserved records with no code, gate or record-family change"
+    },
+    {
+      "at": "2026-12-08T19:49:31Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "0ebe4e19"
+    },
+    {
+      "at": "2026-12-08T19:49:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T06:01:49Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "0ebe4e19",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T06:01:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "47da521e5319d4911c972ed576ea18dc854d5fa0",
+      "dirty": {},
+      "captured_at": "2026-12-08T19:48:47Z"
+    }
+  },
+  "updated_at": "2026-12-09T06:01:49Z",
+  "depth": {
+    "observations": [],
+    "resolved": "L1",
+    "reason": "Evidence-only task over preserved records with no code, gate or record-family change"
+  }
+}
