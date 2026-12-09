@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "id": "process-runner-f2-5-2",
+  "title": "Process runner: F2.5.2",
+  "type": "feature",
+  "created_at": "2026-12-09T18:17:55Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.2 (owner directive: continue the approved parallel execution; spec and plan approvals are required before implementation)",
+  "stage": "SPECIFICATION",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py,skills/ai-dev-workflow/scripts/aidw/api.py,skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py,skills/ai-dev-workflow/scripts/aidw/core/command.py,tests/test_check_integrity.py,docs/roadmap/TECHNICAL_DEBT.md,docs/roadmap/DECISIONS.md,docs/roadmap/TARGET_ARCHITECTURE.md",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/command.py",
+      "tests/test_check_integrity.py",
+      "docs/roadmap/TECHNICAL_DEBT.md",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/TARGET_ARCHITECTURE.md"
+    ],
+    "summary": "execute() in core/checks.py is the only check-path subprocess call (subprocess.run with capture_output, no new session, full output in memory, stdin inherited); infra/gitutil.git_proc is separate. Design adds infra/process.py with run_process (C5), keeps execute() signature, uses temp files not pipes, job object on Windows, bounded retained output with a full digest."
+  },
+  "approvals": {},
+  "spec_review": {
+    "spec_sha256": "204aef6b5a8d317e9d9bd8c076e7a0cf77b7ec910f2626d18de9dc0252ab25a1",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "each FR names an observable result and a test in the AC list",
+        "agent": "claude-code",
+        "at": "2026-12-09T18:19:53Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "each edge case states the engine's behavior and is mapped to an AC or FR",
+        "agent": "claude-code",
+        "at": "2026-12-09T18:19:53Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "follows core/checks.py execute() (single subprocess call site) and the infra layer used by infra/gitutil.py; new module infra/process.py imports no core, store or api",
+        "agent": "claude-code",
+        "at": "2026-12-09T18:19:53Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "every FR is mapped to an AC or Done-when item via review --map",
+        "agent": "claude-code",
+        "at": "2026-12-09T18:19:53Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-5",
+        "AC-11"
+      ],
+      "FR-2": [
+        "AC-1"
+      ],
+      "FR-3": [
+        "AC-1",
+        "AC-10"
+      ],
+      "FR-4": [
+        "AC-1",
+        "AC-6"
+      ],
+      "FR-5": [
+        "AC-2"
+      ],
+      "FR-6": [
+        "AC-2",
+        "AC-3"
+      ],
+      "FR-7": [
+        "AC-4"
+      ],
+      "FR-8": [
+        "AC-5"
+      ],
+      "FR-9": [
+        "AC-7"
+      ],
+      "FR-10": [
+        "AC-8",
+        "AC-9"
+      ],
+      "FR-11": [
+        "AC-11"
+      ],
+      "FR-12": [
+        "AC-1",
+        "AC-2",
+        "AC-10"
+      ],
+      "FR-13": [
+        "DW-3"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:a command line tool, no touch interaction",
+      "offline": "n/a:no network is used",
+      "server-error": "EC-6",
+      "empty-result": "EC-15",
+      "app-killed": "EC-12",
+      "concurrent-change": "n/a:each run owns its own anonymous temporary files and process group",
+      "stale-data": "n/a:the runner holds no cached data",
+      "lost-response": "EC-1"
+    },
+    "dismissed": {}
+  },
+  "progress": {},
+  "checks": [],
+  "checkpoints": [],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-09T18:17:55Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.2 (owner directive: continue the approved parallel execution; spec and plan approvals are required before implementation)"
+    },
+    {
+      "at": "2026-12-09T18:19:26Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 1
+    },
+    {
+      "at": "2026-12-09T18:19:31Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 9
+    },
+    {
+      "at": "2026-12-09T18:19:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-09T18:19:43Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-09T18:19:48Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "204aef6b"
+    },
+    {
+      "at": "2026-12-09T18:19:48Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "204aef6b"
+    },
+    {
+      "at": "2026-12-09T18:19:53Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "204aef6b"
+    },
+    {
+      "at": "2026-12-09T18:20:24Z",
+      "event": "depth-observations",
+      "agent": "claude-code",
+      "count": 3
+    },
+    {
+      "at": "2026-12-09T18:20:24Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L3",
+      "reason": "L3 as listed in the owner-accepted Bundle 3 split (2026-12-09): shared execution path and cross-platform process control"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "8747b7ef0b2bb6c4cf25c5d68c8347e3799eaed9",
+      "dirty": {},
+      "captured_at": "2026-12-09T18:17:55Z"
+    }
+  },
+  "updated_at": "2026-12-09T18:20:24Z",
+  "depth": {
+    "observations": [
+      {
+        "signal": "contract",
+        "evidence": "run_process becomes contract C5 used by F2.3.2; execute keeps its signature"
+      },
+      {
+        "signal": "components",
+        "evidence": "new infra/process.py, core/checks.py execute, one analyzer rule in api.run_check, ctypes job object on Windows"
+      },
+      {
+        "signal": "critical",
+        "evidence": "Process termination and output capture on the evidence path every check uses; three operating systems"
+      }
+    ],
+    "resolved": "L3",
+    "reason": "L3 as listed in the owner-accepted Bundle 3 split (2026-12-09): shared execution path and cross-platform process control"
+  }
+}
