@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
 
@@ -32,11 +34,16 @@ MAX_PROBLEMS = 64
 RECEIPTS = ".ai-dev-workflow/engineering/approval-receipts/"
 RECEIPT_NAME = re.compile(r"[0-9a-f]{64}\.json\Z")
 # Anything that looks like an ADR ID (OD-1, conservative): any letter case, not preceded by an ASCII letter or digit
-# (so `_ADR-0007_` counts), an optional separator (hyphen, underscore, space, Unicode hyphens and dashes, minus sign,
+# (so `_ADR-0007_` counts), an optional separator (hyphen, underscore, space, tab, Unicode hyphens and dashes, minus sign,
 # no-break and narrow spaces, fullwidth hyphen-minus) and decimal digits of any script. Only `ADR-` followed by at
 # least four ASCII digits, exactly as the store names the record, is canonical; every other match is a problem.
-SEPARATORS = "-_ \u00a0\u2007\u202f\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d"
+SEPARATORS = "-_ \t\u00a0\u2007\u202f\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d"
 ADR_LIKE = re.compile(r"(?<![A-Za-z0-9])(ADR)([" + re.escape(SEPARATORS) + r"]?)(\d+)(?!\d)", re.IGNORECASE)
+# Invisible format characters removed before the NFKC view is scanned (zero-width space, non-joiner and joiner,
+# left-to-right and right-to-left marks, word joiner, byte order mark, soft hyphen). NFKC also folds full-width
+# letters and digits and the thin and ideographic spaces. The view only finds problems; citations come from the raw
+# text alone, so normalization never turns a non-canonical token into a citation.
+INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u200e\u200f\u2060\ufeff\u00ad"))
 BASELINE_KEYS = ("baseline_scope", "baseline_version", "baseline_manifest_sha256")
 LEGACY = "plan approval predates decision binding; renew the plan approval"
 UNVERIFIABLE = "bound requirement baseline cannot be verified"
@@ -54,26 +61,48 @@ def _canonical(digits: str) -> Optional[str]:
     return identifier("ADR", int(digits))
 
 
+def _normalized(text: str) -> str:
+    return unicodedata.normalize("NFKC", text.translate(INVISIBLE))
+
+
+def _problem(token: str, folded: bool) -> str:
+    match = ADR_LIKE.fullmatch(token)
+    canonical = _canonical(match.group(3)) if match else None
+    shown = "".join(c if c.isprintable() else "?" for c in token)
+    if folded:
+        return (f"'{shown}' looks like an ADR ID once invisible or compatibility characters are normalized but is "
+                f"not canonical; write {canonical} in plain ASCII." if canonical else
+                f"'{shown}' looks like an ADR ID once invisible or compatibility characters are normalized but "
+                "names no valid record number.")
+    return (f"'{shown}' looks like an ADR ID but is not canonical; write {canonical}." if canonical else
+            f"'{shown}' looks like an ADR ID but names no valid record number.")
+
+
 def citations(text: str) -> tuple[list[str], list[str]]:
     """(distinct canonical ADR IDs in order of first appearance, problems for ADR-like tokens that are not canonical).
 
-    Every canonical ID anywhere in the text is a citation; `ADR-7` or `ADR-00007` is a problem naming `ADR-0007`."""
+    Every canonical ID in the raw text is a citation; `ADR-7` or `ADR-00007` is a problem naming `ADR-0007`. A token
+    that appears only in the normalized view (invisible characters removed, NFKC) is always a problem, even when it
+    reads as a canonical ID there: the view's tokens are compared, as a multiset, with the normalized raw tokens."""
     ids: list[str] = []
-    bad: list[str] = []
-    for match in ADR_LIKE.finditer(text):
-        token = match.group(0)
-        canonical = _canonical(match.group(3))
+    bad: list[tuple[str, bool]] = []
+    raw = [match.group(0) for match in ADR_LIKE.finditer(text)]
+    for token in raw:
+        canonical = _canonical(ADR_LIKE.fullmatch(token).group(3))  # type: ignore[union-attr]
         if canonical is not None and token == canonical:
             if canonical not in ids:
                 ids.append(canonical)
-        elif token not in bad:
-            bad.append(token)
-    problems = []
-    for token in bad[:MAX_PROBLEMS]:
-        canonical = _canonical(ADR_LIKE.fullmatch(token).group(3))  # type: ignore[union-attr]
-        shown = "".join(c if c.isprintable() else "?" for c in token)
-        problems.append(f"'{shown}' looks like an ADR ID but is not canonical; write {canonical}." if canonical else
-                        f"'{shown}' looks like an ADR ID but names no valid record number.")
+        elif (token, False) not in bad:
+            bad.append((token, False))
+    if not text.isascii():  # NFKC and the removal leave ASCII text unchanged
+        accounted = Counter(_normalized(token) for token in raw)
+        for match in ADR_LIKE.finditer(_normalized(text)):
+            token = match.group(0)
+            if accounted[token] > 0:
+                accounted[token] -= 1
+            elif (token, True) not in bad:
+                bad.append((token, True))
+    problems = [_problem(token, folded) for token, folded in bad[:MAX_PROBLEMS]]
     if len(bad) > MAX_PROBLEMS:
         problems.append(f"{len(bad) - MAX_PROBLEMS} more non-canonical ADR-like tokens.")
     if len(ids) > MAX_CITED:

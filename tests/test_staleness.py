@@ -766,3 +766,78 @@ class AuditRegressionTest(StalenessCase):
             report = staleness.report(self.repo)
         self.assertIn({"tasks": "task list cannot be read"}, report["unavailable"])
         self.assertNotIn("Nothing is stale", "\n".join(staleness.render_report(report)))
+
+
+class NormalizedCitationTest(StalenessCase):
+    """FR-1, EC-2, OD-1: ADR-like tokens hidden by invisible or compatibility characters are problems, never
+    citations."""
+
+    HIDDEN = {"zero-width space inside": "ADR-00​07", "zero-width space after ADR": "ADR​-0007",
+              "soft hyphen": "ADR­-0007", "word joiner": "ADR-⁠0007", "zero-width joiner": "AD‍R-0007",
+              "byte order mark": "﻿ADR-00﻿07", "full-width ADR": "ＡＤＲ-0007",
+              "full-width all": "ＡＤＲ－０００７", "thin space": "ADR 0007",
+              "ideographic space": "ADR　0007", "tab": "ADR\t0007"}
+
+    def test_hidden_tokens_are_non_canonical_problems_and_never_cited(self) -> None:
+        for name, token in self.HIDDEN.items():
+            with self.subTest(variant=name):
+                ids, problems = staleness.citations(f"Follow {token} here.")
+                self.assertEqual([], ids)
+                self.assertTrue(problems)
+                self.assertTrue(any("write ADR-0007" in p for p in problems), problems)
+
+    def test_hidden_token_beside_a_canonical_one_is_reported_once_and_not_bound(self) -> None:
+        ids, problems = staleness.citations("ADR-0001 and ADR-00​07 and ADR-0001")
+        self.assertEqual(["ADR-0001"], ids)
+        self.assertEqual(2, len(problems))  # the raw fragment ADR-00 and the folded ADR-0007
+        self.assertTrue(any("normalized but is not canonical; write ADR-0007" in p for p in problems))
+        self.assertFalse(any("ADR-0001" in p for p in problems))
+        ids, problems = staleness.citations("ADR-0007 then ＡＤＲ-0007")
+        self.assertEqual(["ADR-0007"], ids)
+        self.assertEqual(1, len(problems))
+        self.assertIn("in plain ASCII", problems[0])
+
+    def test_raw_non_canonical_tokens_are_reported_once(self) -> None:
+        for token in ("ADR-7", "ADR‑0007", "ADR-０００７", "ADR 0007", "_ADR-7_"):
+            with self.subTest(token=token):
+                self.assertEqual(1, len(staleness.citations(f"See {token}, then {token}.")[1]))
+
+    def test_ordinary_text_is_unaffected(self) -> None:
+        for text in ("LEADR-1", "CADR-0001", "ADR alone", "ADRs 12", "ΑDR-0007 (Greek alpha)",
+                     "Café — résumé ’quoted’ …", FILLED_PLAN,
+                     "ADR\n0007 split over lines", "| step | owner |\n|---|---|\n`code_ADR` & **bold**"):
+            with self.subTest(text=text[:20]):
+                self.assertEqual(([], []), staleness.citations(text))
+        self.assertEqual((["ADR-0007"], []), staleness.citations("Café — see ADR-0007 …"))
+
+    def test_hidden_token_plan_fails_plan_check_and_binds_nothing(self) -> None:
+        record = self.approved_adr("store")
+        self.to_plan_approval(FILLED_PLAN)
+        for name, token in (("zero-width", "ADR-00​01"), ("full-width", "ＡＤＲ-0001"),
+                            ("ideographic", "ADR　0001")):
+            with self.subTest(variant=name):
+                self.write(".ai-dev-workflow/tasks/favorites/plan.md", plan_citing(token))
+                result = api.plan_check(repo=self.repo, task="favorites")
+                self.assertFalse(result["ready"])
+                self.assertTrue(any("write ADR-0001" in p["message"] for p in result["mandatory"]))
+                self.assertEqual([], result["decisions"])
+                with self.assertRaises(WorkflowError):
+                    staleness.plan_binding(self.repo, plan_citing(token))
+        self.assertEqual("approved and current", staleness.adr_validity(self.repo, record["id"])["reason"])
+
+    def test_legacy_rule_and_binding_comparison_use_raw_citations(self) -> None:
+        state = {"id": "favorites", "status": "active"}
+        hidden = plan_citing("ADR-00​01")
+        self.assertIsNone(staleness.plan_problem(self.repo, state, {"version": 1}, hidden))
+        self.assertIn("citation problems",
+                      staleness.plan_problem(self.repo, state, {"version": 1, "decisions": []}, hidden) or "")
+        self.assertIn(staleness.LEGACY,
+                      staleness.plan_problem(self.repo, state, {"version": 1}, plan_citing("ADR-0001")) or "")
+
+    def test_one_megabyte_input_stays_fast(self) -> None:
+        import time
+        for text in ("ＡＤＲ​-" * 200_000, "ADR-" + "٠" * 1_000_000,
+                     ("café ADR­ " * 100_000)[:1_000_000], "a" * 1_000_000):
+            start = time.perf_counter()
+            staleness.citations(text)
+            self.assertLess(time.perf_counter() - start, 0.5)

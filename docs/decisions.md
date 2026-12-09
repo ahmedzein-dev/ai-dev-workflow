@@ -90,9 +90,10 @@ number with at least four digits, exactly as the store names it. Each distinct I
 | `ADR-7`, `ADR-00007`, `adr-0007`, `ADR 7`, `ADR_0007`, `ADR0007` | Refused by `plan-check`: not canonical; write `ADR-0007`. |
 | `_ADR-0007_`, `*ADR-0007*` | Cites ADR-0007 (only an ASCII letter or digit right before `ADR` hides it). |
 | `ADR‑0007` (Unicode hyphen or dash), `ADR` + no-break space + `0007`, `ADR-٠٠٠٧` (non-ASCII digits) | Refused by `plan-check`: not canonical; write `ADR-0007` with ASCII characters. |
+| `ADR-0007` with a zero-width space, word joiner, soft hyphen or byte order mark inside, full-width `ＡＤＲ-0007`, `ADR` + thin, ideographic or tab space + `0007` | Refused by `plan-check`: it reads as an ADR ID only after invisible characters are removed and Unicode compatibility forms are folded (NFKC); write `ADR-0007` in plain ASCII. It is never cited. |
 | `ADR records`, `the ADR folder` | Not a citation (no number). |
 
-The rule is conservative by design: nothing that looks like an ADR ID escapes the gate. `plan-check` (and so entry
+The rule is conservative by design: nothing that looks like an ADR ID escapes the gate. Citations are counted only from the text as written; a normalized copy (invisible characters removed, NFKC) is scanned only to find tokens hidden from the plain scan. Look-alike letters from other scripts, such as Greek alpha, and an ID split across lines are not detected. `plan-check` (and so entry
 to PLAN_APPROVAL) refuses a non-canonical token, a cited ADR without a record and more than 64 distinct cited ADRs.
 Its JSON lists each cited ID once under `decisions` with its status and reason; a cited ADR that exists but is not
 yet approved is advisory there, so the owner can approve the decisions and the plan in one message.
