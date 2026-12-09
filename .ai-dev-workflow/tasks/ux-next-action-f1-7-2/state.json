@@ -850,6 +850,21 @@
       "agent": "claude-code",
       "from": "AUDIT",
       "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T16:21:14Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "AUDIT",
+      "reason": "Record the final-source delta review in audit.md"
+    },
+    {
+      "at": "2026-12-09T16:21:15Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -864,7 +879,7 @@
       "captured_at": "2026-12-02T09:46:58Z"
     }
   },
-  "updated_at": "2026-12-09T16:01:47Z",
+  "updated_at": "2026-12-09T16:21:15Z",
   "last_checkpoint": {
     "at": "2026-12-09T12:46:17Z",
     "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
@@ -1069,5 +1084,5 @@
   },
   "matrix_context": "ad66651386cb06823da31e1315a82aa9725eddd2d4bc34a9aa33a23cb7b4b182",
   "audit_context": "dd1394e8e689a3cabd68b2f59de4b946df4b11e7a782e00d274516cb9e055886",
-  "report_context": "71202267e73416b4ba771ff919613224aa065f0c4f74abb806cf48ad29395b77"
+  "report_context": "44db32a2e7db31a9f08fefcd0ab8a592f519726d69006254d98f0c0d07cc7000"
 }
