@@ -217,6 +217,18 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:17:53Z",
       "generation": 1
+    },
+    "S7": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "skills/ai-dev-workflow/assets/templates/delegation-policy.md",
+        "tests/test_decisions.py"
+      ],
+      "note": "policy init from D-023 template (no overwrite); delegate only with current baseline receipt (missing/unapproved/stale refused); listed_at_gate written only by mark_listed (decisions present); veto = rejected with evidence; DelegationPolicyTest 2 OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:18:35Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -290,6 +302,15 @@
       "valid": true,
       "changed_files": 8,
       "step": "S6"
+    },
+    {
+      "at": "2026-12-09T09:18:36Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "934171bdec35993533c2f2cf6802e076220545a23b34ed5684a20f84523aba16",
+      "valid": true,
+      "changed_files": 9,
+      "step": "S7"
     }
   ],
   "decisions": [],
@@ -429,6 +450,13 @@
       "agent": "claude-code",
       "step": "S6",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:18:36Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S7",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -443,7 +471,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:17:53Z",
+  "updated_at": "2026-12-09T09:18:36Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -457,15 +485,16 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:17:53Z",
-    "fingerprint": "b7c0cbe1da7d68297bb9349dc9b82e9f1d0087da568788dd52dad30581f01a17",
+    "at": "2026-12-09T09:18:36Z",
+    "fingerprint": "934171bdec35993533c2f2cf6802e076220545a23b34ed5684a20f84523aba16",
     "changes": {
-      "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "01c08d1411c18d9cbb75665decdf48ba8290400e",
+      "skills/ai-dev-workflow/assets/templates/delegation-policy.md": "c5de0007ce2e207da6121fe1a126165a101b4221",
+      "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "a449c11e9c44a6fda16424e21e240c581380348e",
       "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "4d33edf75ea360e11c3cc3165bf797f9d996785b",
       "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "1e0113351febfd8c12b37bf3387b4415e7c63ba4",
       "tests/helpers.py": "4241cbc0061361534d22d68e45c7095a43007d24",
       "tests/test_decision_approvals.py": "5a3283281c029758fde78b0e0c95979ac9c544eb",
-      "tests/test_decisions.py": "8873f2646834b15fc67c55a04586ff04c5ae7792",
+      "tests/test_decisions.py": "48d526ef90b24d1c16937bdcd48162de5690f16d",
       "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207",
       "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
     }

@@ -14,7 +14,9 @@ from typing import Any, Iterable, Mapping, Optional, Sequence
 from aidw.errors import WorkflowError
 from aidw.infra.text import now_iso
 from aidw.records.engineering import identity, json_bytes
+from aidw.store.config import record_template
 from aidw.store.engineering import EngineeringStore
+from aidw.store.engineering_io import read, replace
 from aidw.store.state import list_tasks, load_state
 
 FIELDS = ("title", "problem", "slug", "status", "class", "class_reason", "requirements", "alternatives",
@@ -443,6 +445,22 @@ def classify(store: EngineeringStore, record_id: str, revision: str, value: str,
     fields["class"] = value
     fields["class_reason"] = {"tests": tests, "reason": (reason or "").strip()}
     return _save(store, prior, fields)
+
+
+def delegate(store: EngineeringStore, record_id: str, revision: str, reason: str,
+             policy: Mapping[str, Any]) -> dict[str, Any]:
+    """Record a delegated decision under the current approved policy; its status stays as recorded."""
+    return classify(store, record_id, revision, "delegated", reason=reason, policy=policy)
+
+
+def policy_init(store: EngineeringStore) -> dict[str, Any]:
+    """Write the delegation policy from the D-023 template; never overwrite an existing policy."""
+    content = record_template("delegation-policy.md").read_bytes().replace(b"\r\n", b"\n")
+    with store._locked():
+        if read(store.repo, POLICY) is not None:
+            raise WorkflowError("The delegation policy already exists; edit it and have the owner approve it.")
+        replace(store.repo, POLICY, content, None)
+    return {"policy": POLICY, "approval_scope": POLICY_SCOPE, "status": "written; owner approval required"}
 
 
 def eligibility(store: EngineeringStore, ids: Sequence[str]) -> dict[str, list[str]]:

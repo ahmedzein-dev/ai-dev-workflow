@@ -360,3 +360,54 @@ class PresentationTest(DecisionTestCase):
         self.assertEqual("not current", result["scopes"][0]["receipt"])
         self.assertEqual("unavailable", result["scopes"][1]["confirmed_approvals"])
         self.assertEqual(1, result["unreadable_receipts"])
+
+
+class DelegationPolicyTest(DecisionTestCase):
+    def policy(self):
+        from aidw.core import generic_approvals as approvals
+        return {"exists": (self.repo / decisions.POLICY).is_file(),
+                "status": approvals.status(self.repo, decisions.POLICY_SCOPE)["status"]}
+
+    def approve_policy(self):
+        from aidw.core import generic_approvals as approvals
+        review = approvals.prepare(self.repo, decisions.POLICY_SCOPE)
+        approvals.confirm(self.repo, review, review.token, evidence="Owner: the delegation policy is approved")
+
+    def test_delegation_needs_a_current_approved_policy(self):
+        record = self.draft()
+        with self.assertRaisesRegex(WorkflowError, "missing"):
+            decisions.delegate(self.store, record["id"], record["revision"], "Naming only.", self.policy())
+        result = decisions.policy_init(self.store)
+        self.assertEqual(decisions.POLICY_SCOPE, result["approval_scope"])
+        text = (self.repo / decisions.POLICY).read_text(encoding="utf-8")
+        for test in decisions.TESTS:
+            self.assertIn(f"`{test}`", text)
+        with self.assertRaisesRegex(WorkflowError, "already exists"):
+            decisions.policy_init(self.store)
+        with self.assertRaisesRegex(WorkflowError, "not approved"):
+            decisions.delegate(self.store, record["id"], record["revision"], "Naming only.", self.policy())
+        self.approve_policy()
+        (self.repo / decisions.POLICY).write_text(text + "\n- one more example\n", encoding="utf-8")
+        with self.assertRaisesRegex(WorkflowError, "edited after approval"):
+            decisions.delegate(self.store, record["id"], record["revision"], "Naming only.", self.policy())
+        self.assertEqual(record["revision"], self.store.read(record["id"])["revision"])
+        self.approve_policy()
+        delegated = decisions.delegate(self.store, record["id"], record["revision"], "Naming only.", self.policy())
+        self.assertEqual(("delegated", "draft"), (delegated["fields"]["class"], delegated["fields"]["status"]))
+        self.assertNotIn("listed_at_gate", delegated["fields"])
+
+    def test_delegated_decision_is_listed_once_and_vetoed_by_rejection(self):
+        decisions.policy_init(self.store)
+        self.approve_policy()
+        record = self.draft()
+        decisions.delegate(self.store, record["id"], record["revision"], "Naming only.", self.policy())
+        pending = decisions.awaiting_veto(self.store.list_records("ADR"))
+        self.assertEqual([record["id"]], [r["id"] for r in pending])
+        self.assertEqual([record["id"]], decisions.mark_listed(self.store, pending, "set:next"))
+        listed = self.store.read(record["id"])
+        self.assertEqual("set:next", listed["fields"]["listed_at_gate"]["scope"])
+        self.assertEqual([], decisions.awaiting_veto(self.store.list_records("ADR")))
+        vetoed = decisions.set_status(self.store, record["id"], listed["revision"], "rejected",
+                                      reason="Owner veto", evidence="Owner: not this name")
+        self.assertEqual("rejected", vetoed["fields"]["status"])
+        self.assertIn("classified delegated", decisions.eligibility(self.store, [record["id"]])[record["id"]])
