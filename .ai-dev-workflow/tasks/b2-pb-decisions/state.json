@@ -423,6 +423,44 @@
       "status": "passed",
       "summary": "OK (skipped=7)",
       "fingerprint": "5ccb7e8070da88540b68d54bcbca4626e8581c5681cac8b012ad1c312d0cb25a"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T15:52:45Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "2230a911b4e3cc40fe4bd8bb4b524b8f857f9c3ccaa8a7fa8c73f8eb6d51c320",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 698 files: no findings.",
+      "fingerprint": "18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T15:52:46Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "5bbc36c6fd03489ecbb7837a900d0711333739b30cabf47902dae39e7d8b3b29",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 483.2,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3"
     }
   ],
   "checkpoints": [
@@ -857,6 +895,50 @@
       "at": "2026-12-09T15:24:57Z",
       "event": "decision",
       "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T15:52:45Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "FIXING",
+      "reason": "Re-verify on the consolidated integration candidate 63c4800e8336 (code fingerprint 18de021e9e1c)"
+    },
+    {
+      "at": "2026-12-09T15:52:45Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-verify on the consolidated integration candidate 63c4800e8336 (code fingerprint 18de021e9e1c)"
+    },
+    {
+      "at": "2026-12-09T15:52:46Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T16:00:50Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T16:01:02Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T16:01:02Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -871,7 +953,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T15:24:57Z",
+  "updated_at": "2026-12-09T16:01:02Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -909,7 +991,7 @@
       "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
     }
   },
-  "matrix_context": "15a7d96cdabfae23188f9063f49be890d57bbbd19d5612a167a8e8328dfb3624",
+  "matrix_context": "6b992f251070ee1e877e5c85d0d37f3e01d591a4e50bcc88557775aebb2d98f1",
   "unresolved_evidence_findings": {
     "F-2": "Minor",
     "F-3": "Minor",
@@ -920,6 +1002,6 @@
     "F-8": "Minor",
     "F-9": "Minor"
   },
-  "audit_context": "85e3db9135bc935ae4a4848f6e456b10e5c84bdb65eae795fa97315d19395650",
-  "report_context": "e2f72cd201e440275e3ad60796bc9a6b3bfcc2674ae9430e199ae3be38b144ad"
+  "audit_context": "307e59c5a2371fd3b30bff1bc1eb7b4b97035a4ccba9bf753f50bc6597bf18dc",
+  "report_context": "102096b0267f805d52f29005404672c544744ca21e44c9a9e2356cf13506c93d"
 }

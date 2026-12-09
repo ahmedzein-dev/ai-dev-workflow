@@ -2,34 +2,27 @@
 
 ## 1. Overall Status
 
-**Status:** [Completed | Completed with Limitations | Partially Completed | Blocked]
+**Status:** Partially Completed
 
-[Why this status. If it is not Completed, what keeps it from being higher (see `workflow.py outcome`).]
+All local verification, the independent audit and the owner-approved golden changes are complete; supported-platform CI on the consolidated candidate has not run (DW-4). The status is raised once it passes.
 
 ## 2. What Was Implemented
-
-[The delivered functionality and the main components changed.]
+Status, resume, refusals and Claude hook denials lead with one safe next action; `status` is concise by default with `--details`; refusals gain a lead only when a unique, safe action exists; JSON, exit codes and channels unchanged.
 
 ## 3. Specification Compliance
-
-[Whether the result matches the approved spec; list any failed, blocked or unverified AC, EC and Done-when items.]
+AC-1 to AC-9 and EC-1 to EC-9 pass locally.
 
 ## 4. Testing Results
-
-[Checks and tests run; what passed, what failed, what could not run; important coverage limits.]
+Full suite OK at the consolidated candidate (526 s), privacy scan clean, Ruff and Mypy clean, focused tests for all FRs and the audit fixes.
 
 ## 5. Code Audit
-
-[Critical, Important and Minor findings and how each was resolved. If none: "No issues were identified within the reviewed scope."]
+Three Important findings fixed with regression tests; three Minor findings disclosed.
 
 ## 6. Edge Cases and Regression Risks
-
-[Important edge cases and the regression risks that remain.]
+No improvement in effort or outcome is claimed: only wording and ordering were compared (evidence/ux-evaluation.md).
 
 ## 7. Pending Dependencies
-
-[What waits on the user, backend, design, API changes, configuration or more testing. Write "None — nothing is pending." if so.]
+Cross-platform CI on the consolidated candidate.
 
 ## 8. Next Actions
-
-[Only the necessary next steps.]
+Run CI, then raise the status and close.

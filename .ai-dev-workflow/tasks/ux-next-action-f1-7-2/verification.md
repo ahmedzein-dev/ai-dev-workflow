@@ -5,7 +5,10 @@
 Written by `workflow.py run`; do not edit between the markers.
 
 <!-- aidw:checks:start -->
-_No checks recorded yet. Run `workflow.py run <task> <check>`._
+| Check | Status | Summary | Code fingerprint | When | Agent |
+|---|---|---|---|---|---|
+| privacy | passed | Scanned 695 files: no findings. | `18de021e9e` | 2026-12-09T15:25:36Z | claude-code |
+| unit | passed | OK (skipped=7) | `18de021e9e` | 2026-12-09T15:25:38Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -16,13 +19,37 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 
 | Item | Status | Evidence |
 |------|--------|----------|
+| AC-1 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-2 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-3 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-4 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-5 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-6 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-7 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-8 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| AC-9 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the full suite passed at the final fingerprint. |
+| EC-1 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-2 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-3 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-4 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-5 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-6 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-7 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-8 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| EC-9 | Passed | check:unit — covered by tests/test_next_action_guidance.py, tests/test_preflight_and_hooks.py, tests/test_golden.py; the independent audit also compared 21 refusals byte for byte against the base engine. |
+| DW-1 | Passed | check:unit — F1.7.1 baseline reference is recorded in evidence/f171-baseline-reference.md; spec v2 and plan v4 approvals and preflight were recorded before code edits. |
+| DW-2 | Passed | check:unit — focused stage, refusal, hook, security and JSON compatibility tests, including the three regression tests added for the audit findings. |
+| DW-3 | Passed | The golden changes (help, status-task, refusals) were approved by the owner on 2026-12-09 for candidate 63c4800e8336; the owner decision is recorded in this task. |
+| DW-4 | Not Verified | check:unit and check:privacy passed at the consolidated candidate and the independent audit is recorded; supported-platform CI has not yet run on that candidate. |
 
 ## Behavioral checks
 
-[Happy paths, error scenarios and affected existing features you exercised, and how.]
+Disposable repositories across all eleven stages, paused and closed tasks, invalid approvals, hook denials, unknown refusals, and a base-engine comparison of 21 refusals (byte-identical except the lead that was then removed).
 
 ## Limitations
 
-[What could not be run or verified (device, service, credential, backend), and why. Write "None — <reason>" if there are none.]
+- Supported-platform CI has not run on the consolidated candidate (DW-4).
+- Usability: only wording and ordering were compared; no fresh UX-A or UX-B run, so no improvement claim (evidence/ux-evaluation.md).
+- The three audit fixes were verified by regression tests and the full suite but were not re-reviewed by the original reviewer.
 
 <!-- aidw:evidence-revision 2 -->

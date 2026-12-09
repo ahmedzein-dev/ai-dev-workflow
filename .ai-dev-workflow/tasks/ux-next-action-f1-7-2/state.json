@@ -6,7 +6,7 @@
   "created_at": "2026-12-01T13:41:19Z",
   "created_by": "codex",
   "invocation": "# AIDevWorkflow — UX-B Plan Approval, MUR Review & Accelerated Execution",
-  "stage": "TESTING",
+  "stage": "FINAL_REPORT",
   "status": "active",
   "outcome": null,
   "template": {
@@ -213,6 +213,44 @@
       "status": "passed",
       "summary": "Scanned 573 files: no findings.",
       "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T15:25:36Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b4ce944c55ac2575ac9f5ba0e90929cbb6ab60789c045ae7a2d0e179a05df804",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 695 files: no findings.",
+      "fingerprint": "18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T15:25:38Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "20842af086caf933df6e57a7a78b6d272ce3e43e409ec157ab07dc12a0a8865c",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 525.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3"
     }
   ],
   "checkpoints": [
@@ -768,6 +806,50 @@
       "at": "2026-12-09T15:24:57Z",
       "event": "decision",
       "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T15:25:37Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T15:34:23Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T16:01:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Re-enter TESTING: matrix context was captured before consolidation (candidate 63c4800e8336)"
+    },
+    {
+      "at": "2026-12-09T16:01:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING: matrix context was captured before consolidation (candidate 63c4800e8336)"
+    },
+    {
+      "at": "2026-12-09T16:01:42Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T16:01:47Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -782,7 +864,7 @@
       "captured_at": "2026-12-02T09:46:58Z"
     }
   },
-  "updated_at": "2026-12-09T15:24:57Z",
+  "updated_at": "2026-12-09T16:01:47Z",
   "last_checkpoint": {
     "at": "2026-12-09T12:46:17Z",
     "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
@@ -930,7 +1012,11 @@
       "tools/check_version_consistency.py": "b76db190e0463c002d25ca35ecbb0f1077f225e5"
     }
   },
-  "unresolved_evidence_findings": {},
+  "unresolved_evidence_findings": {
+    "F-4": "Minor",
+    "F-5": "Minor",
+    "F-6": "Minor"
+  },
   "attributed_history": [
     "CHANGELOG.md",
     "docs/roadmap/HANDOVER.md",
@@ -981,5 +1067,7 @@
     "resolved": "L2",
     "reason": "Cross-component presentation change over CLI, status and hooks; no gate, approval or record change, so L3 is not required"
   },
-  "matrix_context": "fd7a7ec86a5ec1d777aef9a1e0c04a6dfc2e0ca8be445d80afbaad351dff5fe9"
+  "matrix_context": "ad66651386cb06823da31e1315a82aa9725eddd2d4bc34a9aa33a23cb7b4b182",
+  "audit_context": "dd1394e8e689a3cabd68b2f59de4b946df4b11e7a782e00d274516cb9e055886",
+  "report_context": "71202267e73416b4ba771ff919613224aa065f0c4f74abb806cf48ad29395b77"
 }
