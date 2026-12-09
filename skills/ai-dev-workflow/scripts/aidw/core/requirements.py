@@ -92,8 +92,8 @@ def write(store: EngineeringStore, family: str, changes: dict[str, Any], *,
     return view(store.create(family, merged, refs=refs, guard=size_guard))
 
 
-def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
-    """Read-only report: which spec FR items are cited by REQ sources as `spec:<task>#FR-n`."""
+def spec_items(repo: str | Path, task: str) -> Optional[list[str]]:
+    """FR items of a task's spec.md in numeric order, or None when the task has no spec.md."""
     from aidw.infra.text import read_text
     from aidw.constants import SLUG_RE
     from aidw.store.config import task_dir
@@ -101,8 +101,16 @@ def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
         raise WorkflowError("Task names use lowercase letters, digits and hyphens.")
     path = task_dir(Path(repo), task) / "spec.md"
     if not path.is_file():
+        return None
+    return sorted(set(re.findall(r"\*\*(FR-\d+)", read_text(path))), key=lambda f: int(f[3:]))
+
+
+def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
+    """Read-only report: which spec FR items are cited by REQ sources as `spec:<task>#FR-n`."""
+    found = spec_items(repo, task)
+    if found is None:
         raise WorkflowError("The task has no spec.md to map.")
-    items = sorted(set(re.findall(r"\*\*(FR-\d+)", read_text(path))), key=lambda f: int(f[3:]))
+    items = found
     mapped: dict[str, list[str]] = {item: [] for item in items}
     for record in store.list_records("REQ"):
         source = str(record["fields"].get("source") or "")
