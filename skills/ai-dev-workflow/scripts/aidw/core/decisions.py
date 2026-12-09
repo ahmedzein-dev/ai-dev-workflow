@@ -376,6 +376,10 @@ def write(store: EngineeringStore, changes: dict[str, Any], *, record_id: Option
         merged["conflicts"] = _merge_conflicts(store, prior["fields"].get("conflicts") if prior else None,
                                                changes["conflicts"])
     if prior is not None:
+        if merged.get("class") == "delegated":
+            # An edit changes what the owner saw and what the delegation checks covered: the decision must be
+            # classified, checked against the policy and listed for veto again before it is delegated.
+            merged = {k: v for k, v in merged.items() if k not in ("class", "class_reason", "listed_at_gate")}
         return _save(store, prior, merged, refs)
     _refuse_controls(merged)
     return view(store.create("ADR", merged, refs=refs))

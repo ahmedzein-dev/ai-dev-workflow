@@ -437,6 +437,21 @@ class DelegationPolicyTest(DecisionTestCase):
         self.assertEqual(("delegated", "draft"), (delegated["fields"]["class"], delegated["fields"]["status"]))
         self.assertNotIn("listed_at_gate", delegated["fields"])
 
+    def test_editing_a_delegated_decision_withdraws_the_delegation(self):
+        decisions.policy_init(self.store)
+        self.approve_policy()
+        record = self.draft()
+        decisions.delegate(self.store, record["id"], record["revision"], "Naming only.", self.policy())
+        pending = decisions.awaiting_veto(self.store.list_records("ADR"))
+        decisions.mark_listed(self.store, pending, "set:next")
+        listed = self.store.read(record["id"])
+        edited = decisions.write(self.store, {"problem": "Now it changes stored personal data."},
+                                 record_id=record["id"], revision=listed["revision"])
+        for key in ("class", "class_reason", "listed_at_gate"):
+            self.assertNotIn(key, edited["fields"])
+        self.assertNotIn("classified delegated", decisions.eligibility(self.store, [record["id"]])[record["id"]])
+        self.assertEqual([], decisions.awaiting_veto(self.store.list_records("ADR")))
+
     def test_delegated_decision_is_listed_once_and_vetoed_by_rejection(self):
         decisions.policy_init(self.store)
         self.approve_policy()

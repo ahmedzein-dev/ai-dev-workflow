@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:53:55Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-B (owner directive: accelerated continuous execution)",
-  "stage": "IMPLEMENTATION",
+  "stage": "TESTING",
   "status": "active",
   "outcome": null,
   "template": {
@@ -280,17 +280,13 @@
       "generation": 1
     },
     "S12": {
-      "status": "in-progress",
+      "status": "done",
       "files": [
-        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
-        "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py",
-        "tests/test_decisions.py",
-        "tests/test_decision_approvals.py",
-        "docs/decisions.md"
+        "tests/golden/workflow-help.txt"
       ],
-      "note": "Full suite 500 tests: 499 pass, 7 skipped, 1 expected failure test_golden.test_workflow_help (approved fixture not edited; candidate sha256 8950da80d82c8115f30be2c9cac404b584df90d6654a04f96a66dfb9cb46c5b3, additive diff pending owner approval). ruff OK, mypy OK (61 files), prepublish_check OK, version consistency OK, engine privacy check passed. Independent review: 0 Critical, 2 Important fixed (summary control chars; present marked undisplayed delegated ADRs), Minor M-1/M-3/M-4/M-5 fixed, M-2/M-6 documented. Engine unit check not run pending golden approval.",
+      "note": "",
       "agent": "claude-code",
-      "at": "2026-12-09T09:38:05Z",
+      "at": "2026-12-09T10:45:45Z",
       "generation": 1
     }
   },
@@ -313,6 +309,44 @@
       "status": "passed",
       "summary": "Scanned 561 files: no findings.",
       "fingerprint": "c899281cca322ceb638000d7b5a17a13608eb82afffe29ff8a7c140607d29115"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:45:45Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "2230a911b4e3cc40fe4bd8bb4b524b8f857f9c3ccaa8a7fa8c73f8eb6d51c320",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 561 files: no findings.",
+      "fingerprint": "86cc3cd21a05ac8133cba40f280f69641503620de5e6d9f9ce4af1b6d3a06789"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:45:49Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "5bbc36c6fd03489ecbb7837a900d0711333739b30cabf47902dae39e7d8b3b29",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 433.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "86cc3cd21a05ac8133cba40f280f69641503620de5e6d9f9ce4af1b6d3a06789"
     }
   ],
   "checkpoints": [
@@ -439,9 +473,26 @@
       "valid": true,
       "changed_files": 18,
       "step": "S12"
+    },
+    {
+      "at": "2026-12-09T10:45:45Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "86cc3cd21a05ac8133cba40f280f69641503620de5e6d9f9ce4af1b6d3a06789",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S12"
     }
   ],
-  "decisions": [],
+  "decisions": [
+    {
+      "text": "Approve updating tests/golden/workflow-help.txt with the P-B help changes (decisions command and its help block)",
+      "evidence": "Owner: P-B Golden. I approve SHA-256: aca061f82c138a1e1ecfcadb11e373407a203d652a77a1ae14b8796303147256",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T10:45:41Z"
+    }
+  ],
   "excluded": [],
   "history": [
     {
@@ -627,6 +678,39 @@
       "agent": "claude-code",
       "step": "S12",
       "status": "in-progress"
+    },
+    {
+      "at": "2026-12-09T10:45:41Z",
+      "event": "decision",
+      "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T10:45:45Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S12",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:45:45Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-09T10:45:46Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T10:53:02Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
     }
   ],
   "baseline": {
@@ -641,7 +725,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:38:05Z",
+  "updated_at": "2026-12-09T10:53:02Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -655,8 +739,8 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:38:05Z",
-    "fingerprint": "c899281cca322ceb638000d7b5a17a13608eb82afffe29ff8a7c140607d29115",
+    "at": "2026-12-09T10:45:45Z",
+    "fingerprint": "86cc3cd21a05ac8133cba40f280f69641503620de5e6d9f9ce4af1b6d3a06789",
     "changes": {
       "CHANGELOG.md": "219500de45b2989ccb844bf4b9dd4e3696073f4d",
       "docs/decisions.md": "241a0e205fb028fdc3afb3517b1924b65607c901",
@@ -671,11 +755,13 @@
       "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "867a337318a9b72a44027957756678028e9d4001",
       "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "4d33edf75ea360e11c3cc3165bf797f9d996785b",
       "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "1e0113351febfd8c12b37bf3387b4415e7c63ba4",
+      "tests/golden/workflow-help.txt": "dec9785bb73d010f56247bce4921806927a3e65d",
       "tests/helpers.py": "4241cbc0061361534d22d68e45c7095a43007d24",
       "tests/test_decision_approvals.py": "1f200cada9d4e4378ec87b2f347efee7cf2a8a12",
       "tests/test_decisions.py": "37c8f473ffe78fb47b99447119135dc5dde67521",
       "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207",
       "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
     }
-  }
+  },
+  "matrix_context": "dd7d1b06855a0bfb814a01f6b321d8bf9dea2a2c214396d7157f0da543f377e8"
 }

@@ -7,7 +7,8 @@ Written by `workflow.py run`; do not edit between the markers.
 <!-- aidw:checks:start -->
 | Check | Status | Summary | Code fingerprint | When | Agent |
 |---|---|---|---|---|---|
-| privacy | passed | Scanned 561 files: no findings. | `c899281cca` | 2026-12-09T09:30:34Z | claude-code |
+| privacy | passed | Scanned 561 files: no findings. | `86cc3cd21a` | 2026-12-09T10:45:45Z | claude-code |
+| unit | passed | OK (skipped=7) | `86cc3cd21a` | 2026-12-09T10:45:49Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
