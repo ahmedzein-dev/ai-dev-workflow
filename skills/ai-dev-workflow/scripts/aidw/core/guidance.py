@@ -196,13 +196,12 @@ def render(guide: Dict[str, Any], summary: Dict[str, Any]) -> List[str]:
     return lines
 
 
-UNKNOWN_REFUSAL_ACTION = "Read the reason below and resolve the specific blocker it names; no stage move or approval is implied."
-
-
 def refusal_text(exc: Exception) -> str:
-    """The stderr text for a refused command: a safe lead action, then the unchanged `AIDevWorkflow: <reason>` line.
+    """The stderr text for a refused command: the unchanged `AIDevWorkflow: <reason>` line, led by a safe next action
+    only when the engine attached a specific one to the error.
 
-    Only an action the engine attached to the error is used; otherwise the lead asks for inspection. The reason text is
+    Without a specific action the output is exactly the original refusal (no generic guidance). The reason text is
     never parsed or altered, so a refusal cannot be turned into a guessed stage move or approval."""
     action = getattr(exc, "action", None)
-    return f"AIDevWorkflow next action: {action or UNKNOWN_REFUSAL_ACTION}\nAIDevWorkflow: {exc}"
+    reason = f"AIDevWorkflow: {exc}"
+    return f"AIDevWorkflow next action: {action}\n{reason}" if action else reason

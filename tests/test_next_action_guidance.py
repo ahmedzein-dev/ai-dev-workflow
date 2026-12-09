@@ -246,12 +246,12 @@ class RefusalGuidanceTest(WorkflowTestCase):
         self.assertTrue(lines[1].startswith("AIDevWorkflow: Cannot move to DEPENDENCIES:"))
         self.assertIn("inspected", out)
 
-    def test_unknown_refusal_gets_the_inspect_fallback_and_no_guessed_command(self) -> None:
+    def test_refusal_without_a_specific_action_is_the_original_output_with_no_generic_lead(self) -> None:
         out = self.wf("approve", "favorites", "spec", "--evidence", "Approve spec v1", expect=1)
-        lead = first_line(out)
-        self.assertEqual(lead, "AIDevWorkflow next action: " + guidance.UNKNOWN_REFUSAL_ACTION)
-        self.assertNotIn("workflow.py", lead)
-        self.assertIn("AIDevWorkflow: The spec can be approved only in SPEC_APPROVAL", out)
+        self.assertNotIn("next action", out)
+        self.assertNotIn("Read the reason", out)
+        self.assertTrue(out.startswith("AIDevWorkflow: The spec can be approved only in SPEC_APPROVAL"))
+        self.assertEqual(len(out.strip().splitlines()), 1)
 
     def test_refusal_keeps_exit_code_channels_and_writes_no_bytes(self) -> None:
         import contextlib
@@ -265,14 +265,17 @@ class RefusalGuidanceTest(WorkflowTestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out.getvalue(), "")
         self.assertEqual(before, tree_bytes(self.repo))
-        self.assertTrue(err.getvalue().startswith("AIDevWorkflow next action: "))
+        self.assertTrue(err.getvalue().startswith("AIDevWorkflow: "))
+        self.assertNotIn("next action", err.getvalue())
         self.assertNotIn("A" * 36, err.getvalue())
 
     def test_exit_code_and_message_of_the_error_object_are_unchanged(self) -> None:
         from aidw.errors import WorkflowError
         plain = WorkflowError("reason", code=2)
         self.assertEqual((str(plain), plain.code, plain.action), ("reason", 2, None))
-        self.assertEqual(guidance.refusal_text(plain).splitlines()[1], "AIDevWorkflow: reason")
+        self.assertEqual(guidance.refusal_text(plain), "AIDevWorkflow: reason")
+        led = WorkflowError("reason", action="Do X.")
+        self.assertEqual(guidance.refusal_text(led), "AIDevWorkflow next action: Do X.\nAIDevWorkflow: reason")
 
 
 class HookGuidanceTest(WorkflowTestCase):
