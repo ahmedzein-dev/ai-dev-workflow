@@ -939,6 +939,44 @@
       "agent": "claude-code",
       "from": "AUDIT",
       "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T16:37:13Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "AUDIT",
+      "reason": "Record the passing integration CI in verification and report"
+    },
+    {
+      "at": "2026-12-09T16:37:29Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FIXING",
+      "reason": "Re-enter TESTING and AUDIT to record the passing integration CI in the acceptance matrix"
+    },
+    {
+      "at": "2026-12-09T16:37:29Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING and AUDIT to record the passing integration CI in the acceptance matrix"
+    },
+    {
+      "at": "2026-12-09T16:37:29Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T16:37:45Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -953,7 +991,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T16:01:02Z",
+  "updated_at": "2026-12-09T16:37:45Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -1002,6 +1040,6 @@
     "F-8": "Minor",
     "F-9": "Minor"
   },
-  "audit_context": "307e59c5a2371fd3b30bff1bc1eb7b4b97035a4ccba9bf753f50bc6597bf18dc",
-  "report_context": "102096b0267f805d52f29005404672c544744ca21e44c9a9e2356cf13506c93d"
+  "audit_context": "3c1a6049026a4189bd4dc2bedc41bb76ff2f6f08ef7cf05958336a77bdfd5041",
+  "report_context": "9be9d9cca70cbd599da31f8d2c726cd5cf54d122f76f8210075adc7d3705ed5c"
 }

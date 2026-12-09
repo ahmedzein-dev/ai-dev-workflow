@@ -48,7 +48,7 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | EC-18 | Passed | check:unit — covered by tests/test_objectives.py, test_trace.py, test_requirement_baseline.py and test_requirements_records.py; see audit.md for the cases without a dedicated test. |
 | DW-1 | Passed | Focused tests cover indexing, check reference errors, reference writes, objectives, target validation, derived status, the baseline report, the spec-approval binding (A0, A1) and fail-closed cases; check:unit passed. |
 | DW-2 | Passed | Instructions, references, usage guide, engineering-records guide, CHANGELOG and the approved help golden are updated. |
-| DW-3 | Not Verified | check:unit and check:privacy passed and Ruff and Mypy are clean on the rebased candidate; the supported-platform CI run on the exact integration candidate has not run yet. |
+| DW-3 | Passed | check:unit and check:privacy passed at the consolidated candidate; CI run 48343949813 (https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/48343949813) on commit 92dd75d5bb61 (code identical to candidate 63c4800e8336, fingerprint 18de021e9e1c): lint (Ruff, Mypy) and Ubuntu, macOS and Windows on Python 3.9 and 3.13 all succeeded. |
 
 ## Behavioral checks
 
@@ -56,5 +56,5 @@ Full suite and focused modules on the candidate rebased onto foundations 824d0bf
 
 ## Limitations
 
-- Supported-platform CI has not run on the integration candidate (DW-3).
-- Test gaps from the audit: non-feature modes skipping the binding, the unlocked path when requirements.md appears between readiness and write, a secret in a non-metric objective field or in `--ref`, a corrupt spec.md during `check`, a guard refusal leaving the REQ counter advanced.
+- P-A's independent audit was performed on its code before consolidation; a final-source delta review covered only the integration interfaces (F1.7.2 delta review). Minor audit findings F-2 to F-6 remain deferred as recorded.
+- Supported-platform CI passed on the consolidated candidate (see the acceptance matrix).

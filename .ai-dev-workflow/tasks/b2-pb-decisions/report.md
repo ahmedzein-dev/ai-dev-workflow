@@ -2,27 +2,34 @@
 
 ## 1. Overall Status
 
-**Status:** Partially Completed
+**Status:** [Completed | Completed with Limitations | Partially Completed | Blocked]
 
-Local verification and the independent audit are complete; the supported-platform CI run on the exact integration candidate has not run yet (Done-when DW-3). The status is raised once that run passes.
+[Why this status. If it is not Completed, what keeps it from being higher (see `workflow.py outcome`).]
 
 ## 2. What Was Implemented
-Typed ADR records and lifecycle, D-023 classification, delegation policy and delegated decisions with a veto listing, approval eligibility and must-conflict blocking at review and under the lock, the one-screen decision presentation, the confirmed-decision interaction counter, documentation and the help golden.
+
+[The delivered functionality and the main components changed.]
 
 ## 3. Specification Compliance
-AC-1 to AC-8 and EC-1 to EC-18 pass locally; the CI part of Done-when is not yet verified; the regenerated golden awaits owner approval.
+
+[Whether the result matches the approved spec; list any failed, blocked or unverified AC, EC and Done-when items.]
 
 ## 4. Testing Results
-Rebased candidate: 583 tests OK (7 skipped), Ruff and Mypy clean, privacy scan clean.
+
+[Checks and tests run; what passed, what failed, what could not run; important coverage limits.]
 
 ## 5. Code Audit
-No Critical finding; the one Important finding (editing a delegated ADR) is fixed and tested; eight Minor findings deferred.
+
+[Critical, Important and Minor findings and how each was resolved. If none: "No issues were identified within the reviewed scope."]
 
 ## 6. Edge Cases and Regression Risks
-See audit.md and the Limitations in verification.md.
+
+[Important edge cases and the regression risks that remain.]
 
 ## 7. Pending Dependencies
-Owner approval of the regenerated help golden; one CI run on the integration candidate.
+
+[What waits on the user, backend, design, API changes, configuration or more testing. Write "None — nothing is pending." if so.]
 
 ## 8. Next Actions
-Run CI on the integration candidate and close.
+
+[Only the necessary next steps.]

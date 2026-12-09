@@ -32,7 +32,7 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | EC-6 | Passed | check:unit — covered by tests/test_detection_report.py (22 tests incl. adversarial command and path cases). |
 | DW-1 | Passed | check:unit — tests cover each category, evidence, confidence, multi-line CI, edge cases and the adversarial redaction cases. |
 | DW-2 | Passed | Usage guide updated (display rule, closed vocabulary, limits of secret protection); the help golden diff was approved by the owner earlier and is applied. |
-| DW-3 | Not Verified | check:unit and check:privacy passed and Ruff and Mypy are clean; supported-platform CI has not run on the exact integration candidate. |
+| DW-3 | Passed | check:unit and check:privacy passed at the consolidated candidate; CI run 48343949813 (https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/48343949813) on commit 92dd75d5bb61 (code identical to candidate 63c4800e8336, fingerprint 18de021e9e1c): lint (Ruff, Mypy) and Ubuntu, macOS and Windows on Python 3.9 and 3.13 all succeeded. |
 
 ## Behavioral checks
 
@@ -40,7 +40,7 @@ Disposable repositories per category, multi-line CI blocks, GitLab lists, and th
 
 ## Limitations
 
-- Supported-platform CI has not run on the integration candidate (DW-3).
-- Secret protection is limited: the closed vocabulary protects CI command text only; other names and paths are printed as found with light masking (see docs/usage.md).
+- Secret protection is limited by design: the closed vocabulary protects CI command text only; other names and paths are printed as found with light masking, and only four CI systems are read (docs/usage.md).
+- Supported-platform CI passed on the consolidated candidate (see the acceptance matrix).
 
 <!-- aidw:evidence-revision 2 -->

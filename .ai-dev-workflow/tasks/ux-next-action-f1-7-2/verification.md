@@ -40,7 +40,7 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | DW-1 | Passed | check:unit — F1.7.1 baseline reference is recorded in evidence/f171-baseline-reference.md; spec v2 and plan v4 approvals and preflight were recorded before code edits. |
 | DW-2 | Passed | check:unit — focused stage, refusal, hook, security and JSON compatibility tests, including the three regression tests added for the audit findings. |
 | DW-3 | Passed | The golden changes (help, status-task, refusals) were approved by the owner on 2026-12-09 for candidate 63c4800e8336; the owner decision is recorded in this task. |
-| DW-4 | Not Verified | check:unit and check:privacy passed at the consolidated candidate and the independent audit is recorded; supported-platform CI has not yet run on that candidate. |
+| DW-4 | Passed | check:unit and check:privacy passed at the consolidated candidate; CI run 48343949813 (https://github.com/ahmedzein-dev/ai-dev-workflow/actions/runs/48343949813) on commit 92dd75d5bb61 (code identical to candidate 63c4800e8336, fingerprint 18de021e9e1c): lint (Ruff, Mypy) and Ubuntu, macOS and Windows on Python 3.9 and 3.13 all succeeded. |
 
 ## Behavioral checks
 
@@ -48,8 +48,7 @@ Disposable repositories across all eleven stages, paused and closed tasks, inval
 
 ## Limitations
 
-- Supported-platform CI has not run on the consolidated candidate (DW-4).
-- Usability: only wording and ordering were compared; no fresh UX-A or UX-B run, so no improvement claim (evidence/ux-evaluation.md).
-- The three audit fixes were verified by regression tests and the full suite but were not re-reviewed by the original reviewer.
+- No improvement in effort or outcome is claimed: only wording and ordering were compared, no fresh UX-A or UX-B run; the audit fixes were confirmed by a final-source delta review and regression tests.
+- Supported-platform CI passed on the consolidated candidate (see the acceptance matrix).
 
 <!-- aidw:evidence-revision 2 -->

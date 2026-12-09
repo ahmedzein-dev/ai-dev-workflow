@@ -865,6 +865,44 @@
       "agent": "claude-code",
       "from": "AUDIT",
       "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T16:37:15Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "AUDIT",
+      "reason": "Record the passing integration CI in verification and report"
+    },
+    {
+      "at": "2026-12-09T16:37:31Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FIXING",
+      "reason": "Re-enter TESTING and AUDIT to record the passing integration CI in the acceptance matrix"
+    },
+    {
+      "at": "2026-12-09T16:37:32Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING and AUDIT to record the passing integration CI in the acceptance matrix"
+    },
+    {
+      "at": "2026-12-09T16:37:32Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T16:37:47Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -879,7 +917,7 @@
       "captured_at": "2026-12-02T09:46:58Z"
     }
   },
-  "updated_at": "2026-12-09T16:21:15Z",
+  "updated_at": "2026-12-09T16:37:47Z",
   "last_checkpoint": {
     "at": "2026-12-09T12:46:17Z",
     "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
@@ -1030,7 +1068,8 @@
   "unresolved_evidence_findings": {
     "F-4": "Minor",
     "F-5": "Minor",
-    "F-6": "Minor"
+    "F-6": "Minor",
+    "F-7": "Minor"
   },
   "attributed_history": [
     "CHANGELOG.md",
@@ -1083,6 +1122,6 @@
     "reason": "Cross-component presentation change over CLI, status and hooks; no gate, approval or record change, so L3 is not required"
   },
   "matrix_context": "ad66651386cb06823da31e1315a82aa9725eddd2d4bc34a9aa33a23cb7b4b182",
-  "audit_context": "dd1394e8e689a3cabd68b2f59de4b946df4b11e7a782e00d274516cb9e055886",
-  "report_context": "44db32a2e7db31a9f08fefcd0ab8a592f519726d69006254d98f0c0d07cc7000"
+  "audit_context": "6c07e1a86af5ee38ae19f600dc6c7fb47c192294ea0a75f5439e1198ba8fd7f3",
+  "report_context": "0f60a701f7cd75ae9b169b7a3c9edfdcc1f5e785106fbbe4c0662670ae8877d1"
 }

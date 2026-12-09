@@ -1,28 +1,35 @@
-# Final Report: F1.1.2 detection report
+# Final Report: F1.1.2 Detection report for missing capabilities
 
 ## 1. Overall Status
 
-**Status:** Partially Completed
+**Status:** [Completed | Completed with Limitations | Partially Completed | Blocked]
 
-Local verification and the independent audit are complete; the supported-platform CI run on the exact integration candidate has not run (DW-3). The status is raised once it passes.
+[Why this status. If it is not Completed, what keeps it from being higher (see `workflow.py outcome`).]
 
 ## 2. What Was Implemented
-A read-only detection report over existing detection with CI commands from GitHub Actions, GitLab CI, CircleCI and Azure Pipelines shown only from a closed vocabulary, otherwise `[command withheld]`; unsafe paths shown as `[path withheld]`; documented limits of secret protection.
+
+[The delivered functionality and the main components changed.]
 
 ## 3. Specification Compliance
-AC-1 to AC-5 pass locally; the CI part of Done-when is not yet verified.
+
+[Whether the result matches the approved spec; list any failed, blocked or unverified AC, EC and Done-when items.]
 
 ## 4. Testing Results
-Full suite OK, Ruff and Mypy clean, privacy scan clean, 22 detection tests including adversarial cases.
+
+[Checks and tests run; what passed, what failed, what could not run; important coverage limits.]
 
 ## 5. Code Audit
-One Critical and one Important finding fixed and re-reviewed; two Minor limits disclosed.
+
+[Critical, Important and Minor findings and how each was resolved. If none: "No issues were identified within the reviewed scope."]
 
 ## 6. Edge Cases and Regression Risks
-Legitimate but unusual commands are withheld (false positives); detection continues when output is withheld.
+
+[Important edge cases and the regression risks that remain.]
 
 ## 7. Pending Dependencies
-Integration CI; owner approval of the consolidated golden.
+
+[What waits on the user, backend, design, API changes, configuration or more testing. Write "None — nothing is pending." if so.]
 
 ## 8. Next Actions
-Integrate and run CI.
+
+[Only the necessary next steps.]
