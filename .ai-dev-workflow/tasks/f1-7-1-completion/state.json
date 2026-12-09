@@ -1,0 +1,793 @@
+{
+  "schema": 1,
+  "id": "f1-7-1-completion",
+  "title": "F1.7.1 completion: verify AC-10 against the preserved baseline",
+  "type": "feature",
+  "created_at": "2026-12-08T19:48:47Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow complete the minimum linked F1.7.1 work (owner Option 2)",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed with Limitations",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/report.md",
+      ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/verification.md",
+      ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-b-replacement-seed-manifest.json"
+    ],
+    "summary": "The preserved baseline is closed Partially Completed because original findings F-1 and F-4 were Accepted. The replacement UX-B seed (28 files) verifies against its manifest and its 18 tests pass; remaining work is an AC-10 mapping, representativeness statement and independent review."
+  },
+  "approvals": {
+    "spec": {
+      "version": 2,
+      "sha256": "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+      "snapshot": "approved/spec.v2.md",
+      "approved_by": "user",
+      "evidence": "Owner: I approve specification v2: 38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T10:24:20Z"
+    },
+    "plan": {
+      "version": 2,
+      "sha256": "f062ae14fa27d20930f52526dc97ebcd50b1b1c64bdc317523517f57247a4934",
+      "snapshot": "approved/plan.v2.md",
+      "approved_by": "user",
+      "evidence": "Owner: I approve plan v2: f062ae14fa27d20930f52526dc97ebcd50b1b1c64bdc317523517f57247a4934",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T10:24:24Z",
+      "spec_sha256": "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+      "spec_version": 2
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:19:08Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:19:08Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Reuses preserved parent records and fixtures; adds no structures",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:19:08Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:19:08Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-1"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-2",
+        "EC-3"
+      ],
+      "FR-3": [
+        "AC-3",
+        "EC-5"
+      ],
+      "FR-4": [
+        "AC-4"
+      ],
+      "FR-5": [
+        "AC-5",
+        "EC-4"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:evidence-only task with no runtime behavior",
+      "offline": "n/a:evidence-only task with no runtime behavior",
+      "server-error": "n/a:evidence-only task with no runtime behavior",
+      "app-killed": "n/a:evidence-only task with no runtime behavior",
+      "concurrent-change": "n/a:evidence-only task with no runtime behavior",
+      "stale-data": "n/a:evidence-only task with no runtime behavior",
+      "lost-response": "n/a:evidence-only task with no runtime behavior",
+      "empty-result": "EC-1"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:16Z",
+      "generation": 2
+    },
+    "S2": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:16Z",
+      "generation": 2
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:17Z",
+      "generation": 2
+    },
+    "S4": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:17Z",
+      "generation": 2
+    },
+    "S5": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:18Z",
+      "generation": 2
+    },
+    "S6": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:35:26Z",
+      "generation": 2
+    },
+    "S7": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:44:37Z",
+      "generation": 2
+    },
+    "S8": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:44:38Z",
+      "generation": 2
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T06:28:32Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "cce16f5de4ebc8aa92ad04b3761a255ec54babba70b8a6aa75c65de9e8c6b81b",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 589 files: no findings.",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T06:28:36Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "265746b5a46c8fc7aa36c55a00580bc655ea9c10b70bff11012a62193cc28b89",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 547.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:25Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "540bd073f78fc5e55b29500377d40b1c3c8259d57450977d7780a03ad4b156c2",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 593 files: no findings.",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:26Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "c8db3a610a7867a87a4e3f1e17dfffcaac84ced55b774424da416ab40ec3c6b9",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 461.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-09T06:24:31Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T06:25:44Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T06:25:51Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-09T06:28:26Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-09T06:28:26Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-09T06:28:27Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-09T06:28:27Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-09T06:37:57Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T10:24:28Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-09T10:27:18Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-09T10:35:26Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S7"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S8"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-08T19:48:47Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow complete the minimum linked F1.7.1 work (owner Option 2)"
+    },
+    {
+      "at": "2026-12-08T19:49:09Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 3
+    },
+    {
+      "at": "2026-12-08T19:49:09Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-08T19:49:10Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-08T19:49:17Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L1",
+      "reason": "Evidence-only task over preserved records with no code, gate or record-family change"
+    },
+    {
+      "at": "2026-12-08T19:49:23Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "c1ef2c12"
+    },
+    {
+      "at": "2026-12-08T19:49:23Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "previous": "L1",
+      "level": "L1",
+      "reason": "Evidence-only task over preserved records with no code, gate or record-family change"
+    },
+    {
+      "at": "2026-12-08T19:49:31Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "0ebe4e19"
+    },
+    {
+      "at": "2026-12-08T19:49:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T06:01:49Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "0ebe4e19",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T06:01:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T06:24:31Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T06:24:31Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 1,
+      "sha256": "dc8ae449",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T06:24:31Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-09T06:25:44Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-09T06:25:51Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T06:28:26Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T06:28:26Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T06:28:27Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T06:28:27Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T06:28:33Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T06:37:44Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T06:37:57Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:18:58Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "SPECIFICATION",
+      "reason": "Owner-directed minimal amendment: extend FR-2/AC-2 to UX-A read-only hash comparison (review finding I-1)"
+    },
+    {
+      "at": "2026-12-09T09:19:08Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "38f5c948"
+    },
+    {
+      "at": "2026-12-09T09:19:13Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T10:24:20Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 2,
+      "sha256": "38f5c948",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T10:24:20Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 2,
+      "sha256": "f062ae14",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-09T10:24:28Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:18Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:26Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T10:35:07Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T10:35:26Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S7",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S8",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-09T10:44:46Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T10:44:53Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T10:44:59Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed with Limitations"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "47da521e5319d4911c972ed576ea18dc854d5fa0",
+      "dirty": {},
+      "captured_at": "2026-12-08T19:48:47Z"
+    },
+    "implementation": {
+      "head": "19df7a15ced76f69d2742a3d2af1712e3a3e4d7e",
+      "dirty": {},
+      "captured_at": "2026-12-09T06:24:31Z"
+    }
+  },
+  "updated_at": "2026-12-09T10:44:59Z",
+  "depth": {
+    "observations": [],
+    "resolved": "L1",
+    "reason": "Evidence-only task over preserved records with no code, gate or record-family change"
+  },
+  "evidence_revision": {
+    "number": 2,
+    "pair": [
+      "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+      "f062ae14fa27d20930f52526dc97ebcd50b1b1c64bdc317523517f57247a4934"
+    ],
+    "archive": {
+      "number": 1,
+      "digest": "7937f4f9ba2186dd4b443278e156d4037d453565e4506e7fdc76cc228b984cd3"
+    }
+  },
+  "last_checkpoint": {
+    "at": "2026-12-09T10:44:38Z",
+    "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+    "changes": {}
+  },
+  "unresolved_evidence_findings": {},
+  "attributed_history": [
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/ac10-mapping.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/parent-integrity.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/python39-verification.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/representativeness.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/verification.md .ai-dev-workflow/tasks/f1-7-1-completion/evidence/parent-integrity.md"
+  ],
+  "matrix_context": "0d72eef70f36b8fd1db89668010e7a858ac20292c2f0575b9a4691323bf7c435",
+  "audit_context": "5c7b41a5bc243390ec6960e6299da45953614b812d0da34e648778b606a7eebc",
+  "report_context": "0523173760fbf5a1bb8162b7a320ebf101673d22b6ad2188d858fc3c25629f82",
+  "closed_at": "2026-12-09T10:44:59Z"
+}

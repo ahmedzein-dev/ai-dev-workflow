@@ -1,0 +1,1076 @@
+{
+  "schema": 1,
+  "id": "ux-baseline-f1-7-1",
+  "title": "F1.7.1 — Reproducible UX-A and UX-B baseline",
+  "type": "feature",
+  "created_at": "2026-11-25T08:14:06Z",
+  "created_by": "codex",
+  "invocation": "Use ai-dev-workflow for the owner-approved F1.7.1 — Reproducible UX-A and UX-B baseline discovery and specification pilot.",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Partially Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "574d3677a6a4f773352e6ffadf959e794bd9c985e25dea0556c53f37b5296ffc",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/phases/PHASE_01.md",
+      "docs/roadmap/PRODUCT_EXPERIENCE.md",
+      ".ai-dev-workflow/PROJECT.md",
+      ".ai-dev-workflow/config.json",
+      ".ai-dev-workflow/templates/spec-kit.md",
+      ".ai-dev-workflow/templates/spec-kit.rules.json",
+      ".ai-dev-workflow/tasks/security-td-25/state.json",
+      ".ai-dev-workflow/tasks/security-td-25/report.md",
+      ".ai-dev-workflow/tasks/state-store-f1-0-5/state.json",
+      ".ai-dev-workflow/tasks/state-store-f1-0-5/report.md",
+      "examples/sample-task/README.md",
+      "examples/sample-task/.ai-dev-workflow/tasks/saved-favorites/report.md"
+    ],
+    "summary": "Specify reproducible UX-A small-fix and UX-B standard-feature baselines using one fresh stable-engine run per scenario and field-level evidence from existing records. Existing task journals and reports support recorded events and context but do not establish complete session counts or first-result timing. Verified installed stable files against the local release tag and manifest, clone HEAD against the baseline source pin, and the project template against the requested SHA256. Scope is limited to this task's discovery and specification records. Exclude F1.7.3, engine and template changes, targets and improvement claims."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "ba853683d5641201e88329b5a9c00bf622b82ca79679a0b221f11d43c4dd85ea",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I explicitly approve the F1.7.1 specification with SHA-256 fingerprint: ba853683d5641201e88329b5a9c00bf622b82ca79679a0b221f11d43c4dd85ea",
+      "recorded_by": "codex",
+      "recorded_at": "2026-11-25T08:45:17Z"
+    },
+    "plan": {
+      "version": 2,
+      "sha256": "cd06f4bbeb356bd70cda1bcc4fe27d037ac7ff23e22faa6238a7cf5439ae517b",
+      "snapshot": "approved/plan.v2.md",
+      "approved_by": "user",
+      "evidence": "I explicitly approve the revised F1.7.1 implementation plan with SHA-256 fingerprint: cd06f4bbeb356bd70cda1bcc4fe27d037ac7ff23e22faa6238a7cf5439ae517b",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-01T05:57:58Z",
+      "spec_sha256": "ba853683d5641201e88329b5a9c00bf622b82ca79679a0b221f11d43c4dd85ea",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "ba853683d5641201e88329b5a9c00bf622b82ca79679a0b221f11d43c4dd85ea",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-11-25T08:19:08Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-11-25T08:19:08Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "This evidence study reuses the installed stable CLI and its existing state, report and approval records. Basis: inspected project configuration, historical task journals, and saved-favorites sample. No application classes or layers are proposed.",
+        "agent": "codex",
+        "at": "2026-11-25T08:19:08Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-11-25T08:19:08Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-1",
+        "EC-6"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-2",
+        "EC-3",
+        "EC-6"
+      ],
+      "FR-3": [
+        "AC-3",
+        "EC-2",
+        "EC-4",
+        "EC-5"
+      ]
+    },
+    "questions": {
+      "double-tap": "EC-5",
+      "offline": "EC-3",
+      "server-error": "EC-3",
+      "empty-result": "EC-4",
+      "app-killed": "EC-3",
+      "concurrent-change": "n/a:Run in an isolated fixture with its own records",
+      "stale-data": "EC-1",
+      "lost-response": "EC-5"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/seed-manifest.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/historical-context.md"
+      ],
+      "note": "Verified pinned fixture seed commits and input hashes, clean roots, separate historical context, and record consistency. Fresh UX-A and UX-B invocations follow in S2.",
+      "agent": "codex",
+      "at": "2026-11-25T09:44:20Z"
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/fresh-run-ledger.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-a-endpoint.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-b-endpoint.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/fixture-composition-review.md"
+      ],
+      "note": "Both fresh stable-engine fixtures completed through genuine human spec/plan approvals, preflight, local checks, separate independent audits, reports and official closure. Curated-tree deviation and local-only bytecode seed artifact explicitly recorded; final metric recount remains S3.",
+      "agent": "codex",
+      "at": "2026-11-25T12:54:47Z"
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/metric-recount.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/agent-command-ledger.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/verification.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/audit.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/report.md"
+      ],
+      "note": "Pinned inputs and endpoints rechecked; all six metric groups recounted with evidence labels and explicit gaps; draft verification, audit and report prepared for configured checks and independent review.",
+      "agent": "codex",
+      "at": "2026-11-25T13:05:07Z"
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-b-replacement-seed.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-b-replacement-seed-manifest.json"
+      ],
+      "note": "Prepared isolated 28-file replacement UX-B seed from approved pins; 4/4 starting tests and privacy scan passed; provenance and runtime settings recorded before agent invocation.",
+      "agent": "codex",
+      "at": "2026-12-01T06:05:46Z"
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-b-replacement-progress.md",
+        ".ai-dev-workflow/tasks/ux-baseline-f1-7-1/evidence/ux-b-replacement-independent-audit.md"
+      ],
+      "note": "Clean replacement UX-B completed with genuine hash-bound owner approvals, preflight, 18/18 fixture tests, privacy 37/0, and independent read-only candidate audit GO. Fixture remains open; parent baseline recount and audit still pending.",
+      "agent": "codex",
+      "at": "2026-12-01T13:20:09Z"
+    },
+    "S6": {
+      "status": "done",
+      "files": [],
+      "note": "Replacement UX-B evidence recounted; independent parent audit GO for bounded baseline owner review, F-4 Critical/Open and closure/integration held.",
+      "agent": "codex",
+      "at": "2026-12-01T13:34:07Z"
+    }
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-11-25T13:05:16Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 180.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-11-25T13:08:20Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 242 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-11-25T13:15:17Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 243 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-11-25T13:16:15Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 243 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-11-26T19:44:06Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 246 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-11-26T19:44:40Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 247 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-11-26T19:44:47Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 247 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T13:32:10Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 254 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T13:33:25Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 254 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T13:34:00Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 254 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T13:34:33Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 188.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T13:37:45Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 254 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T13:38:54Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 254 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T17:27:47Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 255 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T17:30:00Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 255 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T17:31:02Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 255 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-01T17:32:14Z",
+      "counts": null,
+      "reason": null,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 255 files: no findings.",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-11-25T09:33:59Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-11-25T09:34:09Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "session": "codex-pilot-f171-coordinator"
+    },
+    {
+      "at": "2026-11-25T09:41:55Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-11-25T09:44:20Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-11-25T09:46:00Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S2"
+    },
+    {
+      "at": "2026-11-25T12:36:58Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S2"
+    },
+    {
+      "at": "2026-11-25T12:54:48Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S2"
+    },
+    {
+      "at": "2026-11-25T13:03:40Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S3"
+    },
+    {
+      "at": "2026-11-25T13:05:07Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-01T05:57:58Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-01T05:58:03Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "session": "codex-f171-replacement-coordinator"
+    },
+    {
+      "at": "2026-12-01T06:05:46Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-01T06:06:20Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-01T13:20:03Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "session": "codex-f171-replacement-coordinator"
+    },
+    {
+      "at": "2026-12-01T13:20:09Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-01T13:20:13Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-01T13:34:07Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S6"
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Owner accepts the 29-file curated fixture composition for this pilot, with pinned provenance and representativeness limits; this does not claim the original execution followed the original full-tree plan.",
+      "evidence": "I accept the use of the reduced 29-file fixture composition for this pilot, subject to documented provenance, preserved pinned inputs and clearly stated representativeness limitations.",
+      "by": "user",
+      "recorded_by": "codex",
+      "at": "2026-11-26T20:48:24Z"
+    },
+    {
+      "text": "Owner approves the strategy of replacing UX-B only; the new fixture specification and plan still require future genuine explicit owner approvals.",
+      "evidence": "I approve the remediation strategy of replacing UX-B only.",
+      "by": "user",
+      "recorded_by": "codex",
+      "at": "2026-11-26T20:48:24Z"
+    },
+    {
+      "text": "F-4: accept the preserved historical Critical authorization finding; the valid replacement remedies baseline eligibility, while the original execution remains unauthorized and TD-19 unresolved.",
+      "evidence": "I explicitly accept F-4 as a preserved historical Critical finding concerning the original unauthorized UX-B execution, with its baseline eligibility consequence remediated by the valid replacement.",
+      "by": "user",
+      "recorded_by": "codex",
+      "at": "2026-12-01T17:25:49Z"
+    }
+  ],
+  "excluded": [
+    "docs/roadmap/"
+  ],
+  "history": [
+    {
+      "at": "2026-11-25T08:14:06Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "Use ai-dev-workflow for the owner-approved F1.7.1 — Reproducible UX-A and UX-B baseline discovery and specification pilot."
+    },
+    {
+      "at": "2026-11-25T08:15:01Z",
+      "event": "resumed",
+      "agent": "codex",
+      "previous": "active"
+    },
+    {
+      "at": "2026-11-25T08:15:45Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 12
+    },
+    {
+      "at": "2026-11-25T08:15:45Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-11-25T08:16:05Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-11-25T08:16:56Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "18eea275"
+    },
+    {
+      "at": "2026-11-25T08:17:04Z",
+      "event": "scope-exclude",
+      "agent": "codex",
+      "files": [
+        "docs/roadmap/"
+      ],
+      "reason": "standing rule in PROJECT.md"
+    },
+    {
+      "at": "2026-11-25T08:17:04Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-11-25T08:18:28Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "SPECIFICATION",
+      "reason": "Remove local machine path and clarify authorization boundary before owner review."
+    },
+    {
+      "at": "2026-11-25T08:19:08Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "ba853683"
+    },
+    {
+      "at": "2026-11-25T08:19:13Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-11-25T08:45:17Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "ba853683"
+    },
+    {
+      "at": "2026-11-25T08:45:17Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-11-25T08:47:44Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-11-25T08:48:43Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "PLANNING",
+      "reason": "Remove duplicate authorization and assign local fixture Git operations to the controlled integrator."
+    },
+    {
+      "at": "2026-11-25T08:49:22Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-11-25T09:33:59Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "79e52892"
+    },
+    {
+      "at": "2026-11-25T09:33:59Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-11-25T09:34:09Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-11-25T09:41:55Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-11-25T09:44:20Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-11-25T09:46:00Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-11-25T12:36:58Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-11-25T12:54:48Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-11-25T13:03:40Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-11-25T13:05:07Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-11-25T13:05:11Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING",
+      "reason": "S1-S3 complete: run configured managing checks before independent audit and owner review."
+    },
+    {
+      "at": "2026-11-25T13:08:16Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-11-25T13:08:21Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-11-25T13:08:58Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT",
+      "reason": "Configured 243-test unit and 242-file privacy checks passed on pinned source; independent parent evidence audit in progress."
+    },
+    {
+      "at": "2026-11-25T13:15:18Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-11-25T13:16:16Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-11-26T19:44:06Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-11-26T19:44:40Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-11-26T19:44:47Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-11-26T20:47:08Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "PLANNING",
+      "reason": "Owner accepted bounded 29-file fixture for pilot and authorized targeted plan revision before UX-B replacement; original UX-B approval was an unsent draft, so preserve failed attempt and seek renewed plan approval."
+    },
+    {
+      "at": "2026-11-26T20:48:24Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-11-26T20:48:24Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-11-26T20:48:58Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL",
+      "reason": "Targeted v2 parent plan prepared for owner review; original v1 snapshot preserved and replacement UX-B not started."
+    },
+    {
+      "at": "2026-12-01T05:57:58Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 2,
+      "sha256": "cd06f4bb"
+    },
+    {
+      "at": "2026-12-01T05:57:58Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-01T05:58:03Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-01T06:05:46Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-01T06:06:20Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-01T13:20:03Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-01T13:20:09Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-01T13:20:13Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S6",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-01T13:32:11Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T13:33:25Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T13:34:00Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T13:34:07Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-01T13:34:22Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-01T13:37:41Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T13:37:46Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T13:37:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-01T13:38:55Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T17:25:49Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-12-01T17:27:47Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T17:30:00Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T17:31:02Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T17:32:15Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-01T17:32:18Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-01T17:32:22Z",
+      "event": "closed",
+      "agent": "codex",
+      "outcome": "Partially Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-11-25T08:14:06Z"
+    },
+    "implementation": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-01T05:57:58Z"
+    }
+  },
+  "updated_at": "2026-12-01T17:32:22Z",
+  "last_checkpoint": {
+    "at": "2026-12-01T13:34:07Z",
+    "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+    "changes": {}
+  },
+  "closed_at": "2026-12-01T17:32:22Z"
+}
