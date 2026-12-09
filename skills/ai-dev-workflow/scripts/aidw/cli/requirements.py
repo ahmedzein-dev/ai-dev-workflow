@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from aidw.cli.commands import repo_arg
+from aidw.core import baseline
 from aidw.core import requirements as model
 from aidw.records.engineering import identity
 from aidw.store.engineering import EngineeringStore
@@ -13,7 +14,9 @@ def run(args: argparse.Namespace) -> int:
     store = EngineeringStore(Path(repo_arg(args)))
     family = 'REQ' if not hasattr(args, "family") else args.family
     result: object
-    if args.action == "list":
+    if args.action == "baseline":
+        result = baseline.report(store.repo, args.task)
+    elif args.action == "list":
         result = [model.view(record) for record in store.list_records(family)]
     elif args.action == "map":
         result = model.spec_map(store, repo_arg(args), args.task)
@@ -26,6 +29,12 @@ def run(args: argparse.Namespace) -> int:
         result = model.write(store, family, changes, record_id=getattr(args, "id", None),
                              revision=getattr(args, "revision", None), add_refs=args.ref or (),
                              remove_refs=getattr(args, "unref", None) or ())
+    if args.action in ("list", "show", "create", "edit"):
+        # target_status is derived on every read from the baseline receipt; it is never stored.
+        status, over = baseline.context(store.repo)
+        rows = result if isinstance(result, list) else [result]
+        for row in rows:
+            baseline.annotate(row, status, over)
     print(json.dumps(result, indent=2, ensure_ascii=True))
     return 0
 
@@ -33,13 +42,15 @@ def run(args: argparse.Namespace) -> int:
 def register(sub, common):
     commands = sub.add_parser('requirements', parents=[common], help="Manage existing engineering records.")
     actions = commands.add_subparsers(dest="action", required=True)
-    for name in ("list", "show", "create", "edit", "map"):
+    for name in ("list", "show", "create", "edit", "map", "baseline"):
         p = actions.add_parser(name)
         p.set_defaults(func=run)
         if name in ("list", "create") and len(model.FIELDS) > 1:
             p.add_argument("family", choices=tuple(model.FIELDS))
         if name == "map":
             p.add_argument("--task", required=True)
+        if name == "baseline":
+            p.add_argument("--task", help="Also list REQ records mapped to this spec's FR items whose target is proposed.")
         if name in ("show", "edit"):
             p.add_argument("id")
         if name == "edit":
