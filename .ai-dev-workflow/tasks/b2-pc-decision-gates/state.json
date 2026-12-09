@@ -6,7 +6,7 @@
   "created_at": "2026-12-09T06:34:11Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-C (owner directive: accelerated continuous execution)",
-  "stage": "SPEC_APPROVAL",
+  "stage": "PLAN_APPROVAL",
   "status": "active",
   "outcome": null,
   "template": {
@@ -38,7 +38,18 @@
     ],
     "summary": "Make plan approval decision-aware and propagate staleness (F5.3.1, F5.3.2): plans cite canonical ADR IDs; plan approval (A0 and A1) is refused unless every cited ADR is approved and current, and binds each cited ADR revision in the plan approval record; ADRs record an engine-owned per-record digest basis of the requirements, constraints and assumptions they name, so a later change derives needs-re-evaluation; an approved plan of an active task loses validity through the existing approval_status check when a bound decision changes or needs re-evaluation, and the spec loses validity when a requirement mapped to the task changed since the baseline bound at spec approval (deferred to P-C by P-A); a read-only staleness report; amendment deltas naming changed steps, matrix rows, decisions and archived evidence at renewal. Designed against approved P-A (1d656821) and P-B (340c0ac2) specs; implementation waits until both are merged. Excludes supersede chains (F5.3.3), spec ADR citations, evidence carry-over (F2.5.3), new stages, gates, approval types or receipt schema changes."
   },
-  "approvals": {},
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "0ffa1e85fe7f45325f4eda4cb6ca7f72a58948103eb8cd88f869a4f1851f9e08",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner: I approve specification SHA-256: 0ffa1e85fe7f45325f4eda4cb6ca7f72a58948103eb8cd88f869a4f1851f9e08. I accept OD-1 through OD-8, including L3 and the previously agreed safeguards.",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T12:08:28Z"
+    }
+  },
   "spec_review": {
     "spec_sha256": "0ffa1e85fe7f45325f4eda4cb6ca7f72a58948103eb8cd88f869a4f1851f9e08",
     "rules": {
@@ -214,6 +225,30 @@
       "event": "spec-review",
       "agent": "claude-code",
       "spec_sha256": "0ffa1e85"
+    },
+    {
+      "at": "2026-12-09T12:08:28Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "0ffa1e85",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T12:08:28Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T12:27:21Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
     }
   ],
   "baseline": {
@@ -223,7 +258,7 @@
       "captured_at": "2026-12-09T06:34:12Z"
     }
   },
-  "updated_at": "2026-12-09T11:14:53Z",
+  "updated_at": "2026-12-09T12:27:21Z",
   "depth": {
     "observations": [
       {
