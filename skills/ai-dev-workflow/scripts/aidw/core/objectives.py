@@ -63,7 +63,8 @@ def view(record: dict[str, Any]) -> dict[str, Any]:
         fields.setdefault(key, None)
     metrics = []
     for metric in fields["success_metrics"] or []:
-        row = {key: metric.get(key) for key in METRIC_KEYS} if isinstance(metric, dict) else {"name": None}
+        row: dict[str, Any] = ({key: metric.get(key) for key in METRIC_KEYS} if isinstance(metric, dict)
+                               else {"name": None})
         row["not_recorded"] = [key for key in METRIC_KEYS if row.get(key) is None]
         row["incomplete"] = row.get("baseline") is None or row.get("target") is None
         metrics.append(row)

@@ -820,7 +820,7 @@ def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[App
         raise WorkflowError("Unsafe approval snapshot directory.")
     raw = read_review_text(root, tdir / (document + ".md"))
     prior = None
-    context = [state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
+    context: List[Any] = [state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
                sha256_file(tdir / "dependencies.md")]
     for name in (("spec", "plan") if document == "plan" else ("spec",)):
         previous = state["approvals"].get(name)
