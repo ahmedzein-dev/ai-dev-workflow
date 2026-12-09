@@ -6,7 +6,7 @@ import hashlib
 import os
 import re
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import find_repo
@@ -22,6 +22,7 @@ BUCKETS = {
     "ASM": "assumptions.md", "Q": "questions.jsonl", "CMP": "components.md",
     "DGM": "diagrams/index.md", "MET": "outcomes.md",
 }
+Guard = Callable[[bytes, Optional[bytes]], None]
 FOLDERS = {"ADR": "decisions", "EST": "estimates", "RES": "research"}
 SINGLE = {
     "ADR": re.compile(r"ADR-[0-9]+-[a-z0-9-]+\.md\Z", re.ASCII),
@@ -172,7 +173,7 @@ class EngineeringStore:
         return record
 
     def _save(self, record: dict[str, Any], rows: list[tuple[str, bytes, dict[str, Any]]],
-              prior: Optional[bytes]) -> bytes:
+              prior: Optional[bytes], guard: Optional[Guard] = None) -> bytes:
         path = file_for(record)
         records = [r for p, _, r in rows if p == path and r["id"] != record["id"]]
         records.append(record)
@@ -181,6 +182,9 @@ class EngineeringStore:
             data = b"".join(json_bytes(r) + b"\n" for r in records)
         else:
             data = ("\n\n".join(markdown(r) for r in records) + "\n").encode("utf-8")
+        if guard is not None:
+            # Runs on the exact rendered bytes while the store lock is held.
+            guard(data, prior)
         replace(self.repo, path, data, prior)
         if record["family"] == "Q":
             try:
@@ -215,7 +219,7 @@ class EngineeringStore:
             raise WorkflowError("Engineering diagram source is not valid UTF-8.") from exc
 
     def create(self, family: str, fields: dict[str, Any], *, refs: Optional[list[str]] = None,
-               body: str = "", diagram: Optional[str] = None) -> dict[str, Any]:
+               body: str = "", diagram: Optional[str] = None, guard: Optional[Guard] = None) -> dict[str, Any]:
         if family not in FAMILIES:
             raise WorkflowError("Unknown engineering record family.")
         self._record(identifier(family, 1), fields, refs, body)
@@ -232,13 +236,16 @@ class EngineeringStore:
                 raise WorkflowError("Engineering record location changed during allocation.")
             counters[family] = number
             replace(self.repo, META, json_bytes({"schema": SCHEMA, "counters": counters}) + b"\n", raw)
-            data = self._save_with_source(record, rows, prior, source, None)
+            data = self._save_with_source(record, rows, prior, source, None, guard)
             return self._view(data, record)
 
     def _save_with_source(self, record: dict[str, Any], rows: list[tuple[str, bytes, dict[str, Any]]],
-                          prior: Optional[bytes], source: Optional[bytes], old_source: Optional[bytes]) -> bytes:
+                          prior: Optional[bytes], source: Optional[bytes], old_source: Optional[bytes],
+                          guard: Optional[Guard] = None) -> bytes:
         if source is None:
-            return self._save(record, rows, prior)
+            return self._save(record, rows, prior, guard)
+        if guard is not None:
+            raise WorkflowError("A size guard is not supported for diagram records.")
         replace(self.repo, diagram_for(record), source, old_source)
         try:
             return self._save(record, rows, prior)
@@ -247,7 +254,7 @@ class EngineeringStore:
 
     def update(self, record_id: str, expected_revision: str, fields: dict[str, Any], *,
                refs: Optional[list[str]] = None, body: str = "",
-               diagram: Optional[str] = None) -> dict[str, Any]:
+               diagram: Optional[str] = None, guard: Optional[Guard] = None) -> dict[str, Any]:
         family, _ = identity(record_id)
         record = self._record(record_id, fields, refs, body)
         source = self._diagram(family, diagram) if diagram is not None else None
@@ -265,5 +272,5 @@ class EngineeringStore:
                 raise WorkflowError("Diagram source is missing.")
             if not isinstance(expected_revision, str) or revision(prior, old_source) != expected_revision:
                 raise WorkflowError("Engineering record revision changed; reload before updating.")
-            data = self._save_with_source(record, rows, prior, source, old_source)
+            data = self._save_with_source(record, rows, prior, source, old_source, guard)
             return self._view(data, record)
