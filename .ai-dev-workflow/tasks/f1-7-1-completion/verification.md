@@ -7,8 +7,8 @@ Written by `workflow.py run`; do not edit between the markers.
 <!-- aidw:checks:start -->
 | Check | Status | Summary | Code fingerprint | When | Agent |
 |---|---|---|---|---|---|
-| privacy | passed | Scanned 589 files: no findings. | `309089226c` | 2026-12-09T06:28:32Z | claude-code |
-| unit | passed | OK (skipped=7) | `309089226c` | 2026-12-09T06:28:36Z | claude-code |
+| privacy | passed | Scanned 593 files: no findings. | `309089226c` | 2026-12-09T10:27:25Z | claude-code |
+| unit | passed | OK (skipped=7) | `309089226c` | 2026-12-09T10:27:26Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -19,24 +19,28 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 
 | Item | Status | Evidence |
 |------|--------|----------|
-| AC-1 | Not Verified | `evidence/ac10-mapping.md`: every AC-10 element cited for UX-A and replacement UX-B with file and label or unavailable reason; UX-B-side check cited above; the UX-A reproducibility element (I-1) and the independent cell check are open |
-| AC-2 | Passed | 28/28 manifest hashes match seed `2085ffae`; 18/18 fixture tests OK on Python 3.13.2 and Python 3.9.23 (LOCAL run on a scratchpad copy, not GitHub CI); no measurement repeated. `evidence/reproducibility-check.md`, `evidence/python39-verification.md` |
-| AC-3 | Passed | `evidence/representativeness.md` names what is and is not represented; states no improvement claim |
-| AC-4 | Not Verified | `evidence/parent-integrity.md`: before/after SHA-256 listings of all 30 parent files, diff empty; final comparison to be repeated at closure |
-| AC-5 | Not Verified | Independent review (S7) not yet performed; it needs a separate reviewer |
-| EC-1 | Passed | Unavailable elements carry the parent's recorded reason in `ac10-mapping.md` |
-| EC-2 | Passed | No mismatch occurred (0 of 28); stop rule not triggered |
-| EC-3 | Passed | Fixture tests ran and passed; none failed or blocked |
-| EC-4 | Not Verified | Depends on the independent review (S7) |
-| EC-5 | Passed | Python 3.9 was available temporarily and run, not claimed beyond local scope; live device/CI limits recorded in Limitations |
-| DW-1 | Passed | Mapping, reproducibility and representativeness evidence files recorded |
-| DW-2 | Not Verified | Independent review and audit not yet complete |
-| DW-3 | Passed | Official `privacy` check passed (589 files, no findings); parent records byte-identical |
+| AC-1 | Passed | `evidence/ac10-mapping.md`: every AC-10 element for UX-A and the 28-file replacement UX-B cited with a label or stated unavailable reason; reviewer cell check in S7. |
+| AC-2 | Passed | 28 of 28 replacement hashes + 18 fixture tests on 3.13.2 and 3.9.23 (`reproducibility-check.md`, `python39-verification.md`); 6 of 6 recorded UX-A portable-file hashes match (`ux-a-reproducibility.md`); F-1 bytecode artifact stated as limitation; no measurement repeated. Python 3.9 ran locally only, not on the CI matrix; its 18/18 result rests on a contemporaneous note (no log retained, interpreter deleted). Independent reviewer cross-check: the other 26 UX-A seed blobs match the replacement manifest hashes, the 2 differences being the intended README and typo seed. |
+| AC-3 | Passed | `representativeness.md`: bounds stated; no improvement or productivity claim. |
+| AC-4 | Passed | Parent 30-file SHA-256 listing re-taken 2026-12-09 after the work: diff against the before-listing is empty (`parent-integrity.md`). |
+| AC-5 | Passed | Independent review S7 (fresh reviewer): no Critical or Important finding; mapping checked cell by cell, hashes re-run; see audit.md. Outcome per the engine. |
+| EC-1 | Passed | Unavailable labels keep the parent's reason (`ac10-mapping.md`). |
+| EC-2 | Passed | No mismatch found (28/28 and 6/6). |
+| EC-3 | Passed | Fixture tests passed; none failed or blocked. |
+| EC-4 | Passed | S7 found no Critical or Important finding; Minor findings applied. |
+| EC-5 | Passed | Python 3.9 recorded as a local run, not the CI matrix. |
+| DW-1 | Passed | Evidence files present in `evidence/`. |
+| DW-2 | Passed | S7 independent review complete. |
+| DW-3 | Passed | check:privacy (593 files, no findings) and check:unit (442 tests OK, 7 skipped) passed; no source change in this task. |
 
 ## Behavioral checks
 
-Read-only re-verification only: manifest-hash comparison against the seed commit and the fixture's 18 tests on two interpreters in a copy of the preserved tree; parent hash comparison before and after. No code was changed, so no existing feature is affected. The repository unit check was run for the engine gate only.
+Read-only hash comparisons and the two recorded fixture test runs; the repository unit suite (442 tests) and the privacy scan were run once at the end because they are required checks.
 
 ## Limitations
 
-Python 3.9 ran locally (conda-forge 3.9.23, macOS arm64), not on the GitHub CI matrix, so other operating systems are unverified. No live backend, UI or device. The parent's unavailable totals, runtime difference between UX-A and UX-B and read-isolation uncertainty remain (see `evidence/representativeness.md`). The independent review is pending.
+- Python 3.9 was exercised locally only, not on the GitHub CI matrix; no log was kept and the interpreter was deleted, so the 18/18 result rests on a contemporaneous note.
+- UX-A: the unintended bytecode artifact (F-1) cannot be rebuilt byte for byte; reproducibility is claimed for the 6 hash-recorded portable files only. Other portable files are recorded only as equal to the pinned source or tag and were not individually re-hashed.
+- The engine does not recognise plan step `S3b` (step IDs must be S1..S8), so S3b is evidenced by `ux-a-reproducibility.md` but cannot be marked done in the engine.
+
+<!-- aidw:evidence-revision 2 -->

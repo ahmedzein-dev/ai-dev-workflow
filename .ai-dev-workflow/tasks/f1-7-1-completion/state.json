@@ -6,9 +6,9 @@
   "created_at": "2026-12-08T19:48:47Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow complete the minimum linked F1.7.1 work (owner Option 2)",
-  "stage": "SPEC_APPROVAL",
-  "status": "active",
-  "outcome": null,
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed with Limitations",
   "template": {
     "path": ".ai-dev-workflow/templates/spec-kit.md",
     "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
@@ -24,26 +24,26 @@
   },
   "approvals": {
     "spec": {
-      "version": 1,
-      "sha256": "0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7",
-      "snapshot": "approved/spec.v1.md",
+      "version": 2,
+      "sha256": "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+      "snapshot": "approved/spec.v2.md",
       "approved_by": "user",
-      "evidence": "I approve SHA-256: 0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7 (owner, Maximum Throughput MVP Execution Sprint directive, 2026-12-09)",
+      "evidence": "Owner: I approve specification v2: 38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
       "channel": "A0",
       "recorded_by": "claude-code",
-      "recorded_at": "2026-12-09T06:01:49Z"
+      "recorded_at": "2026-12-09T10:24:20Z"
     },
     "plan": {
-      "version": 1,
-      "sha256": "dc8ae449a6dde870c790655b96a16b8f3f96c4a575a13f4266705e25aa295455",
-      "snapshot": "approved/plan.v1.md",
+      "version": 2,
+      "sha256": "f062ae14fa27d20930f52526dc97ebcd50b1b1c64bdc317523517f57247a4934",
+      "snapshot": "approved/plan.v2.md",
       "approved_by": "user",
-      "evidence": "I select option B. I approve plan SHA-256: dc8ae449a6dde870c790655b96a16b8f3f96c4a575a13f4266705e25aa295455. I authorize a one-time temporary Python 3.9 setup for the outstanding fixture verification, using a trusted source. (owner, Owner Approvals — Continue Implementation, 2026-12-09)",
+      "evidence": "Owner: I approve plan v2: f062ae14fa27d20930f52526dc97ebcd50b1b1c64bdc317523517f57247a4934",
       "channel": "A0",
       "recorded_by": "claude-code",
-      "recorded_at": "2026-12-09T06:24:31Z",
-      "spec_sha256": "0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7",
-      "spec_version": 1
+      "recorded_at": "2026-12-09T10:24:24Z",
+      "spec_sha256": "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+      "spec_version": 2
     }
   },
   "spec_review": {
@@ -111,63 +111,67 @@
   "progress": {
     "S1": {
       "status": "done",
-      "files": [
-        ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/parent-integrity.md"
-      ],
+      "files": [],
       "note": "",
       "agent": "claude-code",
-      "at": "2026-12-09T06:25:51Z",
-      "generation": 1
+      "at": "2026-12-09T10:27:16Z",
+      "generation": 2
     },
     "S2": {
       "status": "done",
-      "files": [
-        ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/ac10-mapping.md"
-      ],
+      "files": [],
       "note": "",
       "agent": "claude-code",
-      "at": "2026-12-09T06:28:26Z",
-      "generation": 1
+      "at": "2026-12-09T10:27:16Z",
+      "generation": 2
     },
     "S3": {
       "status": "done",
-      "files": [
-        ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/python39-verification.md"
-      ],
-      "note": "28/28 hashes, 18 tests OK on 3.13.2 and 3.9.23 (local copy)",
+      "files": [],
+      "note": "",
       "agent": "claude-code",
-      "at": "2026-12-09T06:28:26Z",
-      "generation": 1
+      "at": "2026-12-09T10:27:17Z",
+      "generation": 2
     },
     "S4": {
       "status": "done",
-      "files": [
-        ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/python39-verification.md"
-      ],
+      "files": [],
       "note": "",
       "agent": "claude-code",
-      "at": "2026-12-09T06:28:27Z",
-      "generation": 1
+      "at": "2026-12-09T10:27:17Z",
+      "generation": 2
     },
     "S5": {
       "status": "done",
-      "files": [
-        ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/representativeness.md"
-      ],
+      "files": [],
       "note": "",
       "agent": "claude-code",
-      "at": "2026-12-09T06:28:27Z",
-      "generation": 1
+      "at": "2026-12-09T10:27:18Z",
+      "generation": 2
     },
     "S6": {
       "status": "done",
-      "files": [
-        ".ai-dev-workflow/tasks/f1-7-1-completion/verification.md .ai-dev-workflow/tasks/f1-7-1-completion/evidence/parent-integrity.md"
-      ],
+      "files": [],
       "note": "",
       "agent": "claude-code",
-      "at": "2026-12-09T06:37:56Z",
-      "generation": 1
+      "at": "2026-12-09T10:35:26Z",
+      "generation": 2
+    },
+    "S7": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:44:37Z",
+      "generation": 2
+    },
+    "S8": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:44:38Z",
+      "generation": 2
     }
   },
   "checks": [
@@ -204,6 +208,44 @@
       "supplemental": false,
       "command": "python3 -m unittest discover -s tests",
       "duration_s": 547.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:25Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "540bd073f78fc5e55b29500377d40b1c3c8259d57450977d7780a03ad4b156c2",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 593 files: no findings.",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:27:26Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "c8db3a610a7867a87a4e3f1e17dfffcaac84ced55b774424da416ab40ec3c6b9",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 461.0,
       "exit_code": 0,
       "status": "passed",
       "summary": "OK (skipped=7)",
@@ -280,6 +322,94 @@
       "valid": true,
       "changed_files": 0,
       "step": "S6"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T10:24:28Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-09T10:27:18Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-09T10:35:26Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S7"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S8"
     }
   ],
   "decisions": [],
@@ -468,6 +598,150 @@
       "agent": "claude-code",
       "from": "SPECIFICATION",
       "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T10:24:20Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 2,
+      "sha256": "38f5c948",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T10:24:20Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 2,
+      "sha256": "f062ae14",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T10:24:24Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-09T10:24:28Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:16Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:17Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:18Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:27:26Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T10:35:07Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T10:35:26Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S7",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S8",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:44:38Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-09T10:44:46Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T10:44:53Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T10:44:59Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed with Limitations"
     }
   ],
   "baseline": {
@@ -482,22 +756,38 @@
       "captured_at": "2026-12-09T06:24:31Z"
     }
   },
-  "updated_at": "2026-12-09T09:19:13Z",
+  "updated_at": "2026-12-09T10:44:59Z",
   "depth": {
     "observations": [],
     "resolved": "L1",
     "reason": "Evidence-only task over preserved records with no code, gate or record-family change"
   },
   "evidence_revision": {
-    "number": 1,
+    "number": 2,
     "pair": [
-      "0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7",
-      "dc8ae449a6dde870c790655b96a16b8f3f96c4a575a13f4266705e25aa295455"
-    ]
+      "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
+      "f062ae14fa27d20930f52526dc97ebcd50b1b1c64bdc317523517f57247a4934"
+    ],
+    "archive": {
+      "number": 1,
+      "digest": "7937f4f9ba2186dd4b443278e156d4037d453565e4506e7fdc76cc228b984cd3"
+    }
   },
   "last_checkpoint": {
-    "at": "2026-12-09T06:37:57Z",
+    "at": "2026-12-09T10:44:38Z",
     "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
     "changes": {}
-  }
+  },
+  "unresolved_evidence_findings": {},
+  "attributed_history": [
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/ac10-mapping.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/parent-integrity.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/python39-verification.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/evidence/representativeness.md",
+    ".ai-dev-workflow/tasks/f1-7-1-completion/verification.md .ai-dev-workflow/tasks/f1-7-1-completion/evidence/parent-integrity.md"
+  ],
+  "matrix_context": "0d72eef70f36b8fd1db89668010e7a858ac20292c2f0575b9a4691323bf7c435",
+  "audit_context": "5c7b41a5bc243390ec6960e6299da45953614b812d0da34e648778b606a7eebc",
+  "report_context": "0523173760fbf5a1bb8162b7a320ebf101673d22b6ad2188d858fc3c25629f82",
+  "closed_at": "2026-12-09T10:44:59Z"
 }

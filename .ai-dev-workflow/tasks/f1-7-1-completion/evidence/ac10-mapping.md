@@ -15,3 +15,8 @@ AC-10 (PHASE_01.md): reproducible UX-A and UX-B baselines record the engine vers
 | Record overhead | 9 files, 26,935 bytes, 2,307 Markdown tokens, after closure. `evidence/ux-a-endpoint.md`. Measured. | 9 files, 62,454 bytes, 6,885 tokens at the active FINAL_REPORT stop (not formally closed). Measured. |
 
 Result: every element is cited for both baselines with a label or a stated unavailable reason. No element was invented. Unavailable totals are the parent's recorded limits (no complete turn or command ledger for the controlled-integrator actions and the replacement subagent) and stay unavailable.
+
+
+Note: the record-overhead values are not like-for-like (UX-A after closure, replacement at an active FINAL_REPORT stop). The replacement's Python 3.13.2 run is in `reproducibility-check.md`.
+
+**UX-A reproducibility (S3b):**  Recorded hashes of 6 portable seed files match the seed commit (6 of 6); the unintended bytecode artifact F-1 cannot be rebuilt and is a stated limitation. `evidence/ux-a-reproducibility.md`. Measured (hash comparison; nothing re-measured).  The replacement's 28 of 28 is in `reproducibility-check.md`.
