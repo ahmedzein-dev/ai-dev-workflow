@@ -30,6 +30,7 @@ from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
 from aidw.core import minimum_depth
+from aidw.core import trace as engineering_trace
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.gates import (approval_status, audit_context, audit_is_current, check_freshness, check_label, current_steps,
@@ -1419,6 +1420,12 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
         task_errors, task_warnings = validate_task(root, cfg, state)
         errors += [f"{slug}: {e}" for e in task_errors]
         warnings += [f"{slug}: {w}" for w in task_warnings]
+    if (root / ".ai-dev-workflow" / "engineering").is_dir():
+        # Project-level references: dangling IDs, dangling spec citations, unreadable families.
+        try:
+            errors += engineering_trace.problems(root)
+        except (WorkflowError, OSError, UnicodeError):
+            errors.append("engineering: records cannot be read; reference check incomplete.")
     return {"ok": not errors, "errors": errors, "warnings": warnings, "approval_channels": channels}
 
 
