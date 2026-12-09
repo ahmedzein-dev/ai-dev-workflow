@@ -67,6 +67,7 @@ ITEM_TOOLS = {("databases", "PostgreSQL"): "psql", ("databases", "MySQL"): "mysq
               ("infrastructure", "Ansible config"): "ansible-playbook"}
 
 WITHHELD = "[command withheld]"
+PATH_WITHHELD = "[path withheld]"
 # Deny layer on top of the allowlist: any command containing one of these is never printed.
 CREDENTIAL_WORDS = re.compile(
     r"(?i)secret|token|passw|(?<=[_-])pwd|pwd(?=[_=:-])|credential|auth|api[-_]?key|private[-_]?key|cookie|bearer|login|session"
@@ -99,37 +100,35 @@ SAFE_TOOLS = ("npm", "yarn", "pnpm", "pip", "pipx", "uv", "poetry", "python", "p
 SAFE_SUBCOMMANDS: Dict[str, Set[Tuple[str, ...]]] = {"terraform": {("fmt",), ("validate",), ("plan",), ("init",)},
                     "docker": {("build",), ("compose", "config"), ("compose", "build")},
                     "kubectl": {("apply",), ("get",), ("diff",)}, "helm": {("lint",), ("template",)},
-                    "git": {("status",), ("diff",), ("log",)}}
+                    "git": {("status",), ("diff",), ("log",)},
+                    "python": {("-m", "pytest"), ("-m", "unittest"), ("-m", "ruff"), ("-m", "mypy")},
+                    "python3": {("-m", "pytest"), ("-m", "unittest"), ("-m", "ruff"), ("-m", "mypy")}}
 DENIED_WORDS = {"login", "logout", "auth", "config", "secret", "secrets", "exec", "publish", "adduser", "token",
                 "tokens", "credentials", "credential", "-e", "--env", "--env-file"}
-SAFE_FLAG = re.compile(r"^-{1,2}[a-z][a-z-]{0,20}$")
-SAFE_WORD = re.compile(r"^[a-z][a-z-]{0,30}$")
-SAFE_SEGMENT = re.compile(r"^[a-z0-9_.-]{1,24}$")
-SECRET_PREFIX = re.compile(r"(?i)(?:^|[/.])(?:ghp_|gho_|ghs_|ghu_|github_pat|sk_|pk_|rk_|akia|asia|xox|eyj|glpat|sg\.)")
+# Closed vocabulary: a token is printed only if it is on one of these fixed lists. Nothing is accepted because it merely
+# looks like a word, flag or path, so an arbitrary argument (a passphrase, an identifier, a flag value) is withheld.
+SAFE_FLAGS = {"-q", "-v", "-vv", "-x", "-s", "-U", "--quiet", "--verbose", "--ci", "--check", "--fix", "--no-cache-dir",
+              "--frozen-lockfile", "--locked", "--release", "--all", "--workspace", "--no-install", "--upgrade",
+              "--strict", "--no-color", "--dev", "--production", "--immutable", "--offline", "--prefer-offline",
+              "--no-audit", "--no-fund", "--legacy-peer-deps", "--silent", "--if-present", "--no-progress",
+              "--no-interaction", "--no-ansi", "--dry-run", "--diff", "--lib", "--bins", "--tests", "--examples",
+              "--benches", "--all-targets", "--all-features", "--no-fail-fast", "--no-header", "--no-deps"}
+SAFE_TOKENS = {"install", "i", "ci", "test", "tests", "run", "build", "lint", "check", "format", "fmt", "typecheck",
+               "type-check", "verify", "validate", "plan", "init", "clean", "all", "compile", "package", "deps", "vet",
+               "doc", "docs", "analyze", "tidy", "release", "debug", "unit", "integration", "coverage", "pytest",
+               "unittest", "mypy", "ruff", "dev", "start", "diff", "status", "log", "lint-check", "test-all",
+               ".", "./", "tests/", "test/", "src", "src/", "lib", "lib/", "app", "app/", "docs/", "tools", "tools/",
+               "scripts", "scripts/"}
 SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\|")
-
-
-def _safe_path(token: str) -> bool:
-    """A path of lowercase `/`-separated segments, at most 4 digits in all and no run of 4 or more."""
-    if len(token) > 40 or token.endswith("//") or SECRET_PREFIX.search(token):
-        return False
-    if sum(ch.isdigit() for ch in token) > 4 or re.search(r"\d{4}", token):
-        return False
-    segments = token[:-1].split("/") if token.endswith("/") and len(token) > 1 else token.split("/")
-    return all(SAFE_SEGMENT.match(segment) and not SECRET_PREFIX.search(segment) and not (
-        len(segment) >= 12 and re.search(r"\d", segment) and re.search(r"[a-z]", segment)) for segment in segments)
-
-
-def _safe_word(token: str) -> bool:
-    """The closed shape for any printed token: a lowercase flag, a lowercase word or a lowercase path."""
-    return bool(SAFE_FLAG.match(token) or SAFE_WORD.match(token) or _safe_path(token))
+SECRET_PREFIX = re.compile(r"(?i)(?:^|[/._-])(?:ghp_|gho_|ghs_|ghu_|github_pat|sk_|pk_|rk_|akia|asia|xox|eyj|glpat|sg\.)")
+SAFE_DISPLAY_PATH = re.compile(r"^[A-Za-z0-9_./-]{1,100}$")
 
 
 def _safe_segment(tokens: List[str]) -> bool:
     if not tokens:
         return False
     if tokens[0] == "cd":
-        return len(tokens) == 2 and not SAFE_FLAG.match(tokens[1]) and _safe_word(tokens[1])
+        return len(tokens) == 2 and tokens[1] in SAFE_TOKENS
     tool, rest = tokens[0], tokens[1:]
     if tool not in SAFE_TOOLS:
         return False
@@ -139,16 +138,34 @@ def _safe_segment(tokens: List[str]) -> bool:
         if match is None:
             return False
         rest = rest[len(match):]
-    return all(_safe_word(token) and token.lower() not in DENIED_WORDS for token in rest)
+    return all((token in SAFE_FLAGS or token in SAFE_TOKENS) and token.lower() not in DENIED_WORDS for token in rest)
 
 
 def command_is_safe(command: str) -> bool:
-    """Secure by default: a command is printed only if every shell segment is a known build or test tool whose
-    other tokens are plain flags (no value), words or paths, and it also passes the credential keyword layer."""
-    if credential_like(command):
+    """Secure by default: a command is printed only if it is plain ASCII and every shell segment is a known build,
+    test or lint tool whose other tokens are all on the closed lists of value-free flags and fixed words, and it also
+    passes the credential keyword layer."""
+    if not (command.isascii() and command.isprintable()) or credential_like(command):
         return False
     segments = SEGMENT_SPLIT.split(command)
-    return all(_safe_segment(segment.split()) for segment in segments)
+    return all(_safe_segment(re.split(r"\s+", segment.strip(), flags=re.ASCII)) for segment in segments)
+
+
+SAFE_CI_NAMES = {"ci", "main", "test", "tests", "build", "lint", "release", "deploy", "docs", "checks", "check", "pr",
+                 "push", "pipeline", "pipelines", "codeql", "format", "unit", "integration", "e2e", "coverage",
+                 "azure-pipelines", "config"}
+
+
+def safe_display_path(path: str) -> bool:
+    """A repository path is printed only in a plain, bounded shape without a token-like prefix or a long opaque run.
+    The free-form file name of a CI file is printed only when it is one of a few fixed names."""
+    for prefix in (".github/workflows/", ".azure-pipelines/"):
+        if path.startswith(prefix) and path[len(prefix):].rsplit(".", 1)[0] not in SAFE_CI_NAMES:
+            return False
+    if path.startswith("azure-pipelines") and path.rsplit(".", 1)[0] not in SAFE_CI_NAMES:
+        return False
+    return bool(SAFE_DISPLAY_PATH.match(path)) and not SECRET_PREFIX.search(path) and not re.search(
+        r"[A-Za-z0-9]{24,}", path)
 
 
 def mask_url_userinfo(text: str) -> str:
@@ -328,7 +345,7 @@ class _Context:
         self._skip_seen.add(rel)
         self.skipped_total += 1
         if len(self.skipped) < MAX_LISTED_SKIPS:
-            self.skipped.append({"path": rel, "reason": reason})
+            self.skipped.append({"path": rel if safe_display_path(rel) else PATH_WITHHELD, "reason": reason})
 
     def _unsafe(self, rel: str) -> Optional[Tuple[Optional[os.stat_result], Optional[str]]]:
         try:
@@ -382,7 +399,8 @@ class _Context:
         if key in self._keys:
             return
         self._keys.add(key)
-        evidence: Dict[str, Any] = {"path": path, "detail": mask_url_userinfo(detail)}
+        evidence: Dict[str, Any] = {"path": path if safe_display_path(path) else PATH_WITHHELD,
+                                    "detail": mask_url_userinfo(detail)}
         if line is not None:
             evidence["line"] = line
         item: Dict[str, Any] = {"category": category, "name": mask_url_userinfo(name), "evidence": evidence,

@@ -39,7 +39,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - run: make single
+      - run: make check
       - run: |
           # a comment
           make build
@@ -55,15 +55,15 @@ jobs:
 GITLAB = """stages: [test]
 test:
   before_script:
-    - pip install -r requirements.txt
+    - pip install --upgrade
   script:
     - pytest -q
     # skipped comment
     - |
-      make one
-      make two
+      make lint
+      make verify
     - !reference [.setup, script]
-  after_script: [make done]
+  after_script: [make clean]
 """
 
 
@@ -140,31 +140,31 @@ class DetectionReportTests(WorkflowTestCase):
         self.write(".gitlab-ci.yml", GITLAB)
         self.write(".circleci/config.yml", "jobs:\n  b:\n    steps:\n      - run: npm ci\n      - run:\n"
                    "          name: t\n          command: |\n            npm test\n")
-        self.write("azure-pipelines.yml", "steps:\n- script: make az\n- bash: |\n    make ls\n    make pwd\n")
+        self.write("azure-pipelines.yml", "steps:\n- script: make format\n- bash: |\n    make compile\n    make package\n")
         report = self.report()
         ci = {(i["evidence"]["path"], i["name"]): i["evidence"]["line"]
               for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]}
         gh = ".github/workflows/ci.yml"
         self.assertEqual({k: v for k, v in ci.items() if k[0] == gh},
-                         {(gh, c): n for c, n in (("make single", 7), ("make build", 10), ("make test", 12),
+                         {(gh, c): n for c, n in (("make check", 7), ("make build", 10), ("make test", 12),
                                                   ("npm ci", 16), ("npm test", 17))})
         gl = ".gitlab-ci.yml"
         self.assertEqual({k[1]: v for k, v in ci.items() if k[0] == gl},
-                         {"pip install -r requirements.txt": 4, "pytest -q": 6, "make one": 9, "make two": 10,
-                          "make done": 12})
+                         {"pip install --upgrade": 4, "pytest -q": 6, "make lint": 9, "make verify": 10,
+                          "make clean": 12})
         self.assertEqual({k[1]: v for k, v in ci.items() if k[0] == ".circleci/config.yml"},
                          {"npm ci": 4, "npm test": 8})
         self.assertEqual({k[1]: v for k, v in ci.items() if k[0] == "azure-pipelines.yml"},
-                         {"make az": 2, "make ls": 4, "make pwd": 5})
+                         {"make format": 2, "make compile": 4, "make package": 5})
         systems = {i["name"] for i in report["items"] if i["category"] == "ci" and "line" not in i["evidence"]}
         self.assertEqual(systems, {"GitHub Actions", "GitLab CI", "CircleCI", "Azure Pipelines"})
 
     def test_scan_commands_edge_shapes(self):
-        text = "  script:\n  - make one\n  - make two\n    cont\nother: x\nrun: make a # c\nrun: \"make b # d\"\n"
+        text = "  script:\n  - make lint\n  - make verify\n    cont\nother: x\nrun: make debug # c\nrun: \"make release # d\"\n"
         got = scan_commands(text, ("script", "run"))
         self.assertEqual([(n, c, w) for n, _, c, w in got],
-                         [(2, "make one", False), (3, "make two cont", True), (6, "make a", False),
-                          (7, "make b # d", True)])
+                         [(2, "make lint", False), (3, "make verify cont", True), (6, "make debug", False),
+                          (7, "make release # d", True)])
 
     def test_empty_repository(self):  # EC-1
         empty = Path(tempfile.mkdtemp(prefix="aidw-empty-", dir=self.tmp))
@@ -303,28 +303,45 @@ class DetectionReportTests(WorkflowTestCase):
 
     def test_each_shape_rule_is_load_bearing(self):
         for command in ("npm run deploy ./ghp_abcdefghijk", "make x/akiaabcdefgh", "make a/b.sk_xyz", "make y/xoxbabcde"):
-            self.assertFalse(command_is_safe(command), command)  # only the key-prefix check stops these
-        self.assertFalse(command_is_safe("cd Summer2024 && npm test"))  # cd takes a lowercase word or path only
+            self.assertFalse(command_is_safe(command), command)
+        self.assertFalse(command_is_safe("cd Summer2024 && npm test"))  # cd takes a fixed word or path only
         self.assertFalse(command_is_safe("cd -x && npm test"))
         self.assertFalse(command_is_safe("make --jobs=4"))  # a flag never carries a value
-        self.assertFalse(command_is_safe("make a1234"))  # no run of four digits
-        self.assertFalse(command_is_safe("make a1/b2/c3/d4/e5"))  # at most four digits in all
-        self.assertFalse(command_is_safe("make " + "a" * 41 + "/b"))
-        self.assertFalse(command_is_safe("make /abs/path"))
-        for command in ("make a b", "cd web && npm ci", "./gradlew build", "go test ./...", "make web/app-1.0"):
+        # a closed vocabulary: a token that only resembles a safe word, flag or path is never printed
+        for command in ("pytest correcthorsebatterystaple", "pytest hunter", "make mypw", "git diff mypassphrase",
+                        "make k3j9x8v2qpz", "pytest k3j9x8v2qpz", "npm run hunter2", "git diff 3f2a9c1b",
+                        "pytest 4b4c", "npm i zzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "npm run build -- --pw hunter",
+                        "pytest -p hunter2", "pytest --hunter2", "pytest tests\u00a0hunter2", "python -c x",
+                        "terraform plan -out plan", "kubectl get pods -n prod", "docker build -t reg/img",
+                        "make a1234", "make /abs/path", "make Makefile"):
+            self.assertFalse(command_is_safe(command), command)
+        for command in ("make build", "make lint test", "cd tests && npm ci", "./gradlew build", "go test",
+                        "pytest -q tests", "npm run build", "docker build ."):
             self.assertTrue(command_is_safe(command), command)
         # a continuation joined into one command is withheld even when the joined text would pass
-        self.assertEqual([w for _, _, _, w in scan_commands("  run: |\n    make a \\\n      b\n", ("run",))],
+        self.assertEqual([w for _, _, _, w in scan_commands("  run: |\n    make build \\\n      test\n", ("run",))],
                          [True])
         for header in (">", ">-", "|-", "|+"):
-            text = f"  run: {header}\n    make a\n    make Summer2024\n    make b\n"
+            text = f"  run: {header}\n    make build\n    make Summer2024\n    make test\n"
             self.assertEqual([w for _, _, _, w in scan_commands(text, ("run",))], [True, True, True], header)
 
+    def test_secret_like_paths_are_not_printed(self):
+        name = ".github/workflows/ci-ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789" + ".yml"
+        self.write(name, "jobs:\n  a:\n    steps:\n      - run: make build\n")
+        text, as_json = self.wf("detect"), self.wf("detect", "--json")
+        for output in (text, as_json):
+            self.assertNotIn("ghp_", output)
+        self.assertIn("[path withheld]", text)
+        for odd in (".github/workflows/pw-correcthorse.yml", ".github/workflows/ci-hunter2k3j9x8.yml"):
+            self.write(odd, "jobs:\n  a:\n    steps:\n      - run: make build\n")
+        text = self.wf("detect")
+        self.assertNotIn("correcthorse", text)
+        self.assertNotIn("hunter2", text)
 
     def test_multiline_leaks_are_withheld_as_a_whole(self):  # AC-4
         S = SENTINEL
         b64 = "MIIEvQIBADANBgkqhkiG9w0B" + S
-        self.write(".github/workflows/a.yml", "jobs:\n  a:\n    steps:\n      - run: |\n"
+        self.write(".github/workflows/test.yml", "jobs:\n  a:\n    steps:\n      - run: |\n"
                    "          echo \"-----BEGIN PRIVATE " f"KEY-----\n          {b64}\n          -----END PRIVATE " "KEY-----\"\n"
                    "          make test\n"
                    "      - run: |\n          echo $((1<<2)) <<EOF\n" f"          {S}\n          EOF\n          make x\n"
@@ -332,7 +349,7 @@ class DetectionReportTests(WorkflowTestCase):
                    "      - run: |\n          make a \\\n            --token-file f\n          make b\n")
         self.write(".gitlab-ci.yml", "t:\n  script:\n    - make build\n      --token-file f\n    - make test\n")
         report = self.report()
-        for path in (".github/workflows/a.yml", ".gitlab-ci.yml"):
+        for path in (".github/workflows/test.yml", ".gitlab-ci.yml"):
             names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]
                      and i["evidence"]["path"] == path]
             self.assertTrue(names)
@@ -346,20 +363,20 @@ class DetectionReportTests(WorkflowTestCase):
             self.assertNotIn("make b", output)
 
     def test_clean_commands_print_and_unknown_ones_are_withheld(self):
-        clean = ["npm test", "pytest -q tests", "make build", "docker build -t app .", "ruff check .", "git status",
-                 "terraform validate", "python -m unittest -v", "cd web && npm ci", "pip install -r requirements.txt",
-                 "docker compose config", "helm lint charts/app"]
+        clean = ["npm test", "pytest -q tests", "make build", "docker build .", "ruff check .", "git status",
+                 "terraform validate", "python -m unittest -v", "cd tests && npm ci", "docker compose config"]
         withheld = ["mkdir -p dist", "docker run -p 8080:80 img", "pytest -p no:cacheprovider", "make build $X",
                     "docker push app", "terraform apply", "git config x y", "kubectl get secrets", "npm publish",
-                    "pip install -U pkg==1.0",
+                    "pip install -U pkg==1.0", "pip install -r requirements.txt", "docker build -t app .",
+                    "helm lint charts/app",
                     "make get-token", "npm run login-page"]  # the last two pass the allowlist; the keyword layer stops them
         report, text, _ = self.ci_report(clean + withheld)
         names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
         self.assertEqual(names, clean + [WITHHELD] * len(withheld))
 
     def test_withholding_is_applied_before_truncation(self):
-        long_clean = "make " + " ".join(["target"] * 60)
-        report, text, _ = self.ci_report(["make " + "target " * 60 + f"--{PW} {SENTINEL}", long_clean])
+        long_clean = "make " + " ".join(["test"] * 60)
+        report, text, _ = self.ci_report(["make " + "test " * 60 + f"--{PW} {SENTINEL}", long_clean])
         names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
         self.assertEqual(names, [WITHHELD, long_clean[:300] + "..."])
         self.assertNotIn(SENTINEL, text)
