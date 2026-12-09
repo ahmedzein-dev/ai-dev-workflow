@@ -66,8 +66,8 @@ ITEM_TOOLS = {("databases", "PostgreSQL"): "psql", ("databases", "MySQL"): "mysq
               ("infrastructure", "Kustomize"): "kubectl", ("infrastructure", "Ansible playbook"): "ansible-playbook",
               ("infrastructure", "Ansible config"): "ansible-playbook"}
 
-WITHHELD = "[command withheld: contains credential-like text]"
-# A deliberately conservative keyword rule: any command containing one of these is never printed.
+WITHHELD = "[command withheld]"
+# Deny layer on top of the allowlist: any command containing one of these is never printed.
 CREDENTIAL_WORDS = re.compile(
     r"(?i)secret|token|passw|(?<=[_-])pwd|pwd(?=[_=:-])|credential|auth|api[-_]?key|private[-_]?key|cookie|bearer|login|session"
     r"|--key\b|<<<|\w*_pat\s*=|\bpat\s*=|\w*key\s*=")
@@ -77,6 +77,7 @@ CREDENTIAL_TOOLS = {"redis-cli", "zip", "unzip", "7z", "mysql", "mysqldump", "ma
                     "sftp", "openssl", "gpg"}
 TOOL_SECRET_FLAG = re.compile(r"(?<!\S)-(?:a|P|p|k|K|e|pass|passin|passout)\S*")
 URL_USERINFO_MASK = re.compile(r"(?<=://)[^/\s]*@")
+BARE_USERINFO = re.compile(r"(?<![\w.@-])[^\s/@:\"']+:[^\s/@]+@(?=[\w.-]+[/:\s]|[\w.-]+$)")
 BLOCK_SCALAR = re.compile(r"^[|>][+\-0-9]*\s*(?:#.*)?$")
 KEY_LINE = re.compile(r"^(\s*)((?:-\s+)*)([A-Za-z_][\w-]*)\s*:(?:\s+(.*?))?\s*$")
 
@@ -91,9 +92,62 @@ def credential_like(text: str) -> bool:
     return bool(words) and os.path.basename(words[0]) in CREDENTIAL_TOOLS and bool(TOOL_SECRET_FLAG.search(text))
 
 
+SAFE_TOOLS = ("npm", "yarn", "pnpm", "pip", "pipx", "uv", "poetry", "python", "python3", "pytest", "tox", "go", "cargo",
+              "make", "cmake", "mvn", "mvnw", "./mvnw", "gradle", "gradlew", "./gradlew", "dotnet", "flutter", "dart",
+              "bundle", "rake", "composer", "php", "ruff", "mypy", "eslint", "prettier", "black", "terraform", "docker",
+              "kubectl", "helm", "git")
+SAFE_SUBCOMMANDS: Dict[str, Set[Tuple[str, ...]]] = {"terraform": {("fmt",), ("validate",), ("plan",), ("init",)},
+                    "docker": {("build",), ("compose", "config"), ("compose", "build")},
+                    "kubectl": {("apply",), ("get",), ("diff",)}, "helm": {("lint",), ("template",)},
+                    "git": {("status",), ("diff",), ("log",)}}
+DENIED_WORDS = {"login", "logout", "auth", "config", "secret", "secrets", "exec", "publish", "adduser", "token",
+                "tokens", "credentials", "credential", "-e", "--env", "--env-file"}
+SAFE_FLAG = re.compile(r"^-{1,2}[A-Za-z][A-Za-z0-9-]{0,30}$")
+SAFE_WORD = re.compile(r"^[A-Za-z0-9_./-]{1,60}$")
+SECRET_PREFIX = re.compile(r"^(?:AKIA|ASIA|sk_|pk_|rk_|ghp_|gho_|ghs_|glpat|xox|eyJ|SG\.)")
+SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\|")
+
+
+def _safe_word(token: str) -> bool:
+    if SAFE_FLAG.match(token):
+        return True
+    if not SAFE_WORD.match(token) or SECRET_PREFIX.match(token):
+        return False
+    # A long mixed letter-and-digit word that is not a path looks like a key, not a file or a subcommand.
+    return not (len(token) >= 16 and "/" not in token and "." not in token
+                and re.search(r"\d", token) and re.search(r"[A-Za-z]", token))
+
+
+def _safe_segment(tokens: List[str]) -> bool:
+    if not tokens:
+        return False
+    if tokens[0] == "cd":
+        return len(tokens) == 2 and bool(SAFE_WORD.match(tokens[1])) and not SECRET_PREFIX.match(tokens[1])
+    tool, rest = tokens[0], tokens[1:]
+    if tool not in SAFE_TOOLS:
+        return False
+    allowed = SAFE_SUBCOMMANDS.get(tool)
+    if allowed is not None:
+        match = next((sub for sub in allowed if tuple(rest[:len(sub)]) == sub), None)
+        if match is None:
+            return False
+        rest = rest[len(match):]
+    return all(_safe_word(token) and token.lower() not in DENIED_WORDS for token in rest)
+
+
+def command_is_safe(command: str) -> bool:
+    """Secure by default: a command is printed only if every shell segment is a known build or test tool whose
+    other tokens are plain flags (no value), words or paths, and it also passes the credential keyword layer."""
+    if credential_like(command):
+        return False
+    segments = SEGMENT_SPLIT.split(command)
+    return all(_safe_segment(segment.split()) for segment in segments)
+
+
 def mask_url_userinfo(text: str) -> str:
-    """Names and details only hold keys, images and paths; drop any URL user information they might contain."""
-    return URL_USERINFO_MASK.sub("***@", text)
+    """Names and details only hold keys, images and paths; drop any user information they might contain."""
+    text = URL_USERINFO_MASK.sub("***@", text)
+    return BARE_USERINFO.sub("***@", text)
 
 
 def _indent(line: str) -> int:
@@ -144,7 +198,8 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str,
     """List (line, key, command, withheld) for block scalars (`|`, `>`), inline values and `-` lists under the keys.
 
     Blank lines and comments are skipped and each distinct command is returned once, with its first line. A command
-    is `withheld` when it, or any line of the folded, continued or heredoc block it belongs to, is credential-like.
+    is `withheld` unless it passes `command_is_safe`; a multi-line item or any block holding a withheld line is
+    withheld as a whole.
     """
     lines = text.split("\n")
     found: List[List[Any]] = []
@@ -154,20 +209,21 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str,
         command = command.strip()
         if command and command not in seen:
             seen.add(command)
-            found.append([number, key, command, flagged or credential_like(command)])
+            found.append([number, key, command, flagged or not command_is_safe(command)])
 
-    def block(start: int, parent_indent: int, key: str, folded: bool) -> int:
-        """Block scalar lines: one command per line; `\\` continuations are joined and heredoc bodies skipped."""
-        j, heredoc = start, None
+    def block(start: int, parent_indent: int, key: str) -> int:
+        """Block scalar lines, one command per line. Joined `\\` continuations count as multi-line, and if any
+        line of the block is withheld the whole block is (quoting and heredocs are never parsed)."""
+        j = start
         first = len(found)
         pending: Optional[Tuple[int, str]] = None
-        last_heredoc: Optional[int] = None
+        joined = False
 
         def flush() -> None:
-            nonlocal pending
+            nonlocal pending, joined
             if pending:
-                add(pending[0], key, pending[1])
-                pending = None
+                add(pending[0], key, pending[1], flagged=joined)
+            pending, joined = None, False
 
         while j < len(lines):
             raw = lines[j]
@@ -175,25 +231,19 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str,
                 break
             content = raw.strip()
             j += 1
-            if heredoc is not None:
-                if content == heredoc:
-                    heredoc = None
-                elif last_heredoc is not None and credential_like(content):
-                    found[last_heredoc][3] = True
-                continue
             if not content or content.startswith("#"):
                 flush()  # a continuation never joins across a blank or comment line
                 continue
-            pending = (pending[0], pending[1].rstrip("\\").rstrip() + " " + content) if pending else (j, content)
+            if pending:
+                pending, joined = (pending[0], pending[1].rstrip("\\").rstrip() + " " + content), True
+            else:
+                pending = (j, content)
             if pending[1].endswith("\\"):
+                joined = True
                 continue
-            marker = None if "$((" in content else re.search(r"(?<!<)<<(?!<)-?\s*[\"']?([A-Za-z_]\w*)[\"']?", content)
-            heredoc = marker.group(1) if marker else None
-            before = len(found)
             flush()
-            last_heredoc = before if heredoc is not None and len(found) > before else None
         flush()
-        if folded and any(entry[3] for entry in found[first:]):
+        if any(entry[3] for entry in found[first:]):
             for entry in found[first:]:
                 entry[3] = True
         return j
@@ -210,7 +260,7 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str,
         if value.startswith("#"):
             value = ""
         if BLOCK_SCALAR.match(value):
-            i = block(i + 1, key_col, key, value.startswith(">"))
+            i = block(i + 1, key_col, key)
         elif value:
             if value.startswith("["):
                 for part in re.findall(r"\"([^\"]*)\"|'([^']*)'|([^,\[\]]+)", value):
@@ -236,7 +286,7 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str,
                     if indent == item_indent:
                         body = stripped[1:].strip()
                         if BLOCK_SCALAR.match(body):
-                            j = block(j + 1, indent, key, body.startswith(">"))
+                            j = block(j + 1, indent, key)
                             last = None
                             continue
                         if body and not body.startswith(("*", "!", "#")):
@@ -245,9 +295,8 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str,
                             last = before if len(found) > before else None
                     j += 1
                 elif item_indent is not None and indent > item_indent and last is not None:
-                    joined = found[last][2] + " " + _plain(stripped)
-                    found[last][2] = joined
-                    found[last][3] = bool(found[last][3]) or credential_like(joined)
+                    found[last][2] = found[last][2] + " " + _plain(stripped)
+                    found[last][3] = True  # a multi-line list item is never printed
                     j += 1
                 else:
                     break
@@ -639,10 +688,15 @@ def _on_path(tool: str) -> bool:
 
 
 def _command_tool(command: str) -> Optional[str]:
-    words = command.split()
-    while words and (re.match(r"^[A-Za-z_]\w*=", words[0]) or words[0] in ("sudo", "exec", "time")):
-        words.pop(0)
-    return CI_TOOL_WORDS.get(os.path.basename(words[0])) if words else None
+    """The first known tool in the command's segments (assignments, env, sudo and time prefixes skipped)."""
+    for segment in SEGMENT_SPLIT.split(command):
+        words = segment.split()
+        while words and (re.match(r"^[A-Za-z_]\w*=", words[0]) or os.path.basename(words[0]) in ("sudo", "exec", "time", "env")):
+            words.pop(0)
+        tool = CI_TOOL_WORDS.get(os.path.basename(words[0])) if words else None
+        if tool:
+            return tool
+    return None
 
 
 def _tools(ctx: _Context) -> None:

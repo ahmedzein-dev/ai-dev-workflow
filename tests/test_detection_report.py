@@ -14,7 +14,7 @@ from unittest import mock
 from helpers import WorkflowTestCase, git
 
 from aidw.adapters.detect import project_files
-from aidw.adapters.report import WITHHELD, credential_like, detect_report, render_report, scan_commands
+from aidw.adapters.report import WITHHELD, detect_report, render_report, scan_commands
 from aidw.adapters.safe_manifest import MAX_MANIFEST_BYTES
 
 SENTINEL = "s3cr3t-sentinel-9f2"
@@ -39,7 +39,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - run: echo single
+      - run: make single
       - run: |
           # a comment
           make build
@@ -60,10 +60,10 @@ test:
     - pytest -q
     # skipped comment
     - |
-      echo one
-      echo two
+      make one
+      make two
     - !reference [.setup, script]
-  after_script: [echo done]
+  after_script: [make done]
 """
 
 
@@ -140,29 +140,31 @@ class DetectionReportTests(WorkflowTestCase):
         self.write(".gitlab-ci.yml", GITLAB)
         self.write(".circleci/config.yml", "jobs:\n  b:\n    steps:\n      - run: npm ci\n      - run:\n"
                    "          name: t\n          command: |\n            npm test\n")
-        self.write("azure-pipelines.yml", "steps:\n- script: echo az\n- bash: |\n    ls\n    pwd\n")
+        self.write("azure-pipelines.yml", "steps:\n- script: make az\n- bash: |\n    make ls\n    make pwd\n")
         report = self.report()
         ci = {(i["evidence"]["path"], i["name"]): i["evidence"]["line"]
               for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]}
         gh = ".github/workflows/ci.yml"
         self.assertEqual({k: v for k, v in ci.items() if k[0] == gh},
-                         {(gh, c): n for c, n in (("echo single", 7), ("make build", 10), ("make test", 12),
+                         {(gh, c): n for c, n in (("make single", 7), ("make build", 10), ("make test", 12),
                                                   ("npm ci", 16), ("npm test", 17))})
         gl = ".gitlab-ci.yml"
         self.assertEqual({k[1]: v for k, v in ci.items() if k[0] == gl},
-                         {"pip install -r requirements.txt": 4, "pytest -q": 6, "echo one": 9, "echo two": 10,
-                          "echo done": 12})
+                         {"pip install -r requirements.txt": 4, "pytest -q": 6, "make one": 9, "make two": 10,
+                          "make done": 12})
         self.assertEqual({k[1]: v for k, v in ci.items() if k[0] == ".circleci/config.yml"},
                          {"npm ci": 4, "npm test": 8})
         self.assertEqual({k[1]: v for k, v in ci.items() if k[0] == "azure-pipelines.yml"},
-                         {"echo az": 2, "ls": 4, "pwd": 5})
+                         {"make az": 2, "make ls": 4, "make pwd": 5})
         systems = {i["name"] for i in report["items"] if i["category"] == "ci" and "line" not in i["evidence"]}
         self.assertEqual(systems, {"GitHub Actions", "GitLab CI", "CircleCI", "Azure Pipelines"})
 
     def test_scan_commands_edge_shapes(self):
-        text = "  script:\n  - one\n  - two\n    cont\nother: x\nrun: a # c\nrun: \"b # d\"\n"
+        text = "  script:\n  - make one\n  - make two\n    cont\nother: x\nrun: make a # c\nrun: \"make b # d\"\n"
         got = scan_commands(text, ("script", "run"))
-        self.assertEqual([(n, c) for n, _, c, _ in got], [(2, "one"), (3, "two cont"), (6, "a"), (7, "b # d")])
+        self.assertEqual([(n, c, w) for n, _, c, w in got],
+                         [(2, "make one", False), (3, "make two cont", True), (6, "make a", False),
+                          (7, "make b # d", True)])
 
     def test_empty_repository(self):  # EC-1
         empty = Path(tempfile.mkdtemp(prefix="aidw-empty-", dir=self.tmp))
@@ -266,63 +268,91 @@ class DetectionReportTests(WorkflowTestCase):
         return self.report(), self.wf("detect"), self.wf("detect", "--json")
 
     def test_credential_commands_are_withheld(self):  # AC-4
-        forms = [f"aws configure set aws_secret_access_key {SENTINEL}", f"curl -uadmin:{SENTINEL} https://h",
-                 f"curl -u admin:{SENTINEL} https://h", f"curl --user admin:{SENTINEL} https://h",
-                 f"redis-cli -a {SENTINEL} ping", f"MYSQL_PWD={SENTINEL} mysql db", f"zip -P {SENTINEL} a.zip f",
-                 f"deploy --client-secret {SENTINEL}", f"deploy --api_key {SENTINEL}",
-                 f"pwsh -Command x -{PW.capitalize()} {SENTINEL}", f"npm config set //reg/:_authToken {SENTINEL}",
-                 f"export GH_PAT={SENTINEL}", f"curl -H 'Cookie: session={SENTINEL}' h",
-                 f"echo {SENTINEL} | docker login --{PW}-stdin", f"docker login -p {SENTINEL} reg",
-                 f"mysql -p{SENTINEL} db", f"cat <<< {SENTINEL}", "git clone https://u" + ":" + f"{SENTINEL}@ss@h/r.git",
-                 f"curl -H 'X-Thing: Bearer {SENTINEL}' h", f"x --key {SENTINEL}", f"ssh -k {SENTINEL} h",
-                 f"curl -H 'Authorization: token ghp_{SENTINEL}' x", f"export API_TOKEN={SENTINEL}",
-                 "x" * 400 + f" --{PW} {SENTINEL}"]
-        for form in forms:
-            self.assertTrue(credential_like(form), form)
-        report, text, as_json = self.ci_report(forms, folded=["deploy", f"--{PW} {SENTINEL}", "after"])
+        S = SENTINEL
+        forms = [f"aws configure set aws_secret_access_key {S}", f"curl -uadmin:{S} https://h",
+                 f"curl -u admin:{S} https://h", f"redis-cli -a {S} ping", f"MYSQL_PWD={S} mysql db",
+                 f"zip -P {S} a.zip f", f"deploy --client-secret {S}", f"deploy --api_key {S}",
+                 f"pwsh -Command x -{PW.capitalize()} {S}", f"npm config set //reg/:_authToken {S}",
+                 f"export GH_PAT={S}", f"curl -H 'Cookie: session={S}' h",
+                 f"echo {S} | docker login --{PW}-stdin", f"docker login -p {S} reg", f"mysql -p{S} db",
+                 f"cat <<< {S}", "git clone https://u" + ":" + f"{S}@ss@h/r.git", f"curl -H 'X-Thing: Bearer {S}' h",
+                 f"x --key {S}", f"ssh -k {S} h", f"export API_TOKEN={S}",
+                 f"docker exec db mysql -p{S}", f"cd x && mysql -p{S}", f"bash -c 'mysql -p{S}'",
+                 f"/usr/bin/time mysql -p{S}", f"mysql --pass={S}", f"echo ping | redis-cli -a {S}",
+                 f"kubectl exec db -- mysql -p{S}", "echo '-----BEGIN PRIVATE " + f"KEY-----{S}'",
+                 f"curl -d '{{\"k\": \"{S}\"}}' h", "export AWS_ACCESS_" + f"KEY_ID=AKIA{S}",
+                 f"export STRIPE_SK=sk_live_{S}", f"curl -X POST https://hooks.slack.com/services/T0/B0/{S}",
+                 f"curl https://a.blob.core/x?sig={S}", f"curl -H 'X-Foo: {S}' h", f"curl -d 'pw={S}' h",
+                 f"lftp -u user,{S} h", f"smbclient -U u%{S} //h/s", f"vault write x value={S}",
+                 f"heroku config:set X={S}", f"./deploy.sh {S}", f"npm run deploy {S}",
+                 f"pip install --index-url https://x/{S}", f"make deploy {S}abcdef0123456789",
+                 "x" * 400 + f" --{PW} {S}"]
+        report, text, as_json = self.ci_report(forms)
         commands = [i for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
         self.assertEqual({i["name"] for i in commands}, {WITHHELD})
-        self.assertEqual(len(commands), len(forms) + 3)  # the whole folded block is withheld, every line of it
+        self.assertEqual(len(commands), len(forms))
         for output in (text, as_json):
-            self.assertNotIn(SENTINEL, output)
-            self.assertNotIn("deploy", output)
-            self.assertNotIn("after", output)
-        self.assertIn("docker", {i["tool"] for i in commands if "tool" in i})
+            self.assertNotIn(S, output)
+        self.assertIn("docker", {i.get("tool") for i in commands})
 
-    def test_ordinary_commands_print_unchanged(self):
-        ordinary = ["mkdir -p a/b", "cp -pr a b", "docker run -p 8080:80 img", "pytest -p no:cacheprovider",
-                    "psql -c 'select 1'", "make test", "pwd"]
-        report, text, _ = self.ci_report(ordinary)
+    def test_multiline_leaks_are_withheld_as_a_whole(self):  # AC-4
+        S = SENTINEL
+        b64 = "MIIEvQIBADANBgkqhkiG9w0B" + S
+        self.write(".github/workflows/a.yml", "jobs:\n  a:\n    steps:\n      - run: |\n"
+                   "          echo \"-----BEGIN PRIVATE " f"KEY-----\n          {b64}\n          -----END PRIVATE " "KEY-----\"\n"
+                   "          make test\n"
+                   "      - run: |\n          echo $((1<<2)) <<EOF\n" f"          {S}\n          EOF\n          make x\n"
+                   "      - run: |\n          curl -d '{\n" f"            \"k\": \"{S}\"\n          }}'\n"
+                   "      - run: |\n          make a \\\n            --token-file f\n          make b\n")
+        self.write(".gitlab-ci.yml", "t:\n  script:\n    - make build\n      --token-file f\n    - make test\n")
+        report = self.report()
+        for path in (".github/workflows/a.yml", ".gitlab-ci.yml"):
+            names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]
+                     and i["evidence"]["path"] == path]
+            self.assertTrue(names)
+            if path == ".gitlab-ci.yml":
+                self.assertEqual(names, [WITHHELD, "make test"])  # only the multi-line item is withheld
+            else:
+                self.assertEqual(set(names), {WITHHELD})
+        for output in (self.wf("detect"), self.wf("detect", "--json")):
+            self.assertNotIn(S, output)
+            self.assertNotIn("token-file", output)
+            self.assertNotIn("make b", output)
+
+    def test_clean_commands_print_and_unknown_ones_are_withheld(self):
+        clean = ["npm test", "pytest -q tests", "make build", "docker build -t app .", "ruff check .", "git status",
+                 "terraform validate", "python -m unittest -v", "cd web && npm ci", "pip install -r requirements.txt",
+                 "docker compose config", "helm lint charts/app"]
+        withheld = ["mkdir -p dist", "docker run -p 8080:80 img", "pytest -p no:cacheprovider", "make build $X",
+                    "docker push app", "terraform apply", "git config x y", "kubectl get secrets", "npm publish",
+                    "pip install -U pkg==1.0",
+                    "make get-token", "npm run login-page"]  # the last two pass the allowlist; the keyword layer stops them
+        report, text, _ = self.ci_report(clean + withheld)
         names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
-        self.assertEqual(names, ordinary)
-        self.assertNotIn(WITHHELD, text)
+        self.assertEqual(names, clean + [WITHHELD] * len(withheld))
 
     def test_withholding_is_applied_before_truncation(self):
-        report, text, _ = self.ci_report(["x" * 400 + f" --{PW} {SENTINEL}", "y" * 400])
+        long_clean = "make " + " ".join(["target"] * 60)
+        report, text, _ = self.ci_report(["make " + "target " * 60 + f"--{PW} {SENTINEL}", long_clean])
         names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
-        self.assertEqual(names, [WITHHELD, "y" * 300 + "..."])
+        self.assertEqual(names, [WITHHELD, long_clean[:300] + "..."])
         self.assertNotIn(SENTINEL, text)
 
     def test_withheld_command_still_implies_its_tool(self):
-        self.write(".gitlab-ci.yml", f"t:\n  script:\n    - docker login -p {SENTINEL} reg\n")
+        self.write(".gitlab-ci.yml", f"t:\n  script:\n    - docker login -p {SENTINEL} reg\n    - FOO=1 terraform apply\n")
         tools = {i["name"]: i for i in self.report()["items"] if i["category"] == "tools"}
-        self.assertEqual(tools["docker"]["evidence"]["detail"], "implied by CI command")
-        self.assertEqual(tools["docker"]["confidence"], "medium")
+        for name in ("docker", "terraform"):
+            self.assertEqual(tools[name]["evidence"]["detail"], "implied by CI command")
+            self.assertEqual(tools[name]["confidence"], "medium")
 
-    def test_heredoc_bodies_with_credentials_withhold_the_command(self):
-        self.write(".gitlab-ci.yml", f"t:\n  script:\n    - |\n      cat > f <<EOF\n      token={SENTINEL}\n      EOF\n"
-                   "      echo $((1<<2))\n      make x\n")
-        report = self.report()
-        names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
-        self.assertEqual(names, [WITHHELD, "echo $((1<<2))", "make x"])
-        self.assertNotIn(SENTINEL, self.wf("detect") + self.wf("detect", "--json"))
-
-    def test_heredoc_bodies_and_continuations(self):
-        text = ("  run: |\n    cat > f <<'EOF'\n    body line\n    EOF\n    make a \\\n      --flag\n    make b\n")
-        got = [(n, c) for n, _, c, _ in scan_commands(text, ("run",))]
-        self.assertEqual(got, [(2, "cat > f <<'EOF'"), (5, "make a --flag"), (7, "make b")])
-        broken = "  run: |\n    make a \\\n\n    make b\n"
-        self.assertEqual([c for _, _, c, _ in scan_commands(broken, ("run",))], ["make a \\", "make b"])
+    def test_user_information_is_removed_from_images(self):
+        info = "user" + ":" + SENTINEL + "@"
+        self.write("Dockerfile", f"FROM {info}reg.io/app:1\n")
+        self.write("docker-compose.yml", f"services:\n  a:\n    image: https://{info}reg.io/app:2\n  b:\n"
+                   f"    image: {info}reg.io/app:3\n")
+        for output in (self.wf("detect"), self.wf("detect", "--json")):
+            self.assertNotIn(SENTINEL, output)
+            self.assertIn("***@reg.io/app", output)
 
     def test_kustomize_ansible_cfg_and_other_malformed_yaml(self):  # M1
         self.write("k/kustomization.yaml", "resources:\n  - a.yaml\n")

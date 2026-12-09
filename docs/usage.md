@@ -145,14 +145,25 @@ as skipped with the reason (the first 50, then a count). The scanner reads lines
 can be missed or reported at lower confidence.
 
 The command is read-only: it writes and applies nothing, runs no detected tool, and prints only keys, names and
-commands, never configuration values. A reported CI command that contains credential-like text is withheld: its
-line shows `[command withheld: contains credential-like text]` and only the tool it implies is kept. The rule is a
-conservative keyword match (secret, token, password, pwd, credential, auth, API or private key, cookie, bearer, login,
-session, `--key`, URL user information, `-u user:password`, `<<<`, and the password flags of tools such as redis-cli,
-zip, mysql, psql, ssh and openssl). A folded `>` block, a heredoc or a continued line is withheld as a whole if any line
-of it matches. Nothing beyond that rule is claimed, so keep secrets out of CI command lines regardless; withholding can
-also hide harmless commands that happen to contain one of those words. Items other than commands carry only keys, names
-and images, with URL user information removed. `discover` and the setup
+commands, never configuration values.
+
+CI commands are shown only when they are provably harmless, and everything else is withheld. A command is printed
+only if each shell segment (split on `&&`, `||`, `;` and `|`) is `cd <path>` or starts with a known build, test or
+lint tool (npm, yarn, pnpm, pip, pipx, uv, poetry, python, pytest, tox, go, cargo, make, cmake, mvn, gradle, dotnet,
+flutter, dart, bundle, rake, composer, php, ruff, mypy, eslint, prettier, black; `terraform` fmt, validate, plan or
+init; `docker` build, compose config or compose build; `kubectl` apply, get or diff; `helm` lint or template; `git`
+status, diff or log), and every other token is either a flag without a value (`--name`) or a plain word or path of at
+most 60 characters using only letters, digits, `_`, `.`, `/` and `-`. A token with any other character (`=` `:` `@`
+`%` `$` quotes, brackets, redirects, wildcards and so on), a long mixed letter-and-digit word, a key-like prefix, or a
+word such as login, config, secret, exec or publish withholds the whole command, as does any credential keyword
+(secret, token, password, credential, auth, key, cookie, bearer, login, session) or a password flag of a credential tool.
+Multi-line items, `\` continuations and any block (`|` or `>`) containing a withheld line are withheld as a whole.
+A withheld command shows `[command withheld]` with its file and line, and the tool it implies when that tool is a known
+one, so the tool still appears under tools on PATH. Many ordinary commands (`echo`, `mkdir -p`, scripts, anything with
+an argument value) are therefore not shown. Items other than commands carry only keys, names and images, with user
+information removed.
+
+`discover` and the setup
 recommendations are unchanged.
 
 ## Task-state migration and recovery
