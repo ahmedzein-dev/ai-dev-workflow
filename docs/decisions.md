@@ -88,6 +88,8 @@ number with at least four digits, exactly as the store names it. Each distinct I
 | `ADR-0007`, `decision:ADR-0007`, `see ADR-0007-cache.md` | Cites ADR-0007. |
 | `ADR-12345` | Cites ADR-12345 (numbers above 9999 have no leading zeros). |
 | `ADR-7`, `ADR-00007`, `adr-0007`, `ADR 7`, `ADR_0007`, `ADR0007` | Refused by `plan-check`: not canonical; write `ADR-0007`. |
+| `_ADR-0007_`, `*ADR-0007*` | Cites ADR-0007 (only an ASCII letter or digit right before `ADR` hides it). |
+| `ADR‑0007` (Unicode hyphen or dash), `ADR` + no-break space + `0007`, `ADR-٠٠٠٧` (non-ASCII digits) | Refused by `plan-check`: not canonical; write `ADR-0007` with ASCII characters. |
 | `ADR records`, `the ADR folder` | Not a citation (no number). |
 
 The rule is conservative by design: nothing that looks like an ADR ID escapes the gate. `plan-check` (and so entry
@@ -110,7 +112,8 @@ missing or unreadable) and the next command. Present the decision set with the p
 decisions (`engineering-approvals approve set:ID ...`) before or in the same message as the plan. A successful plan
 approval records an additive `decisions` list (ID, revision, class and, for a consequential ADR, the receipt scope
 and version) and its message names the bound ADRs. A cited ADR that changes between interactive review and
-confirmation refuses the confirmation with "Approval context changed".
+confirmation refuses the confirmation with "Approval context changed". The binding is taken from exactly the bytes frozen as the
+snapshot; an approved plan whose binding names other ADRs than its snapshot cites is not valid.
 
 ## When a decision or requirement changes later
 
@@ -123,6 +126,10 @@ the baseline again), move the task back with `stage TASK PLAN_APPROVAL --reason 
 the approval with the owner's words. A plan approved before this rule whose snapshot contains an ADR ID needs one
 renewed approval. Closed tasks are never re-evaluated. `staleness` lists all of this read-only; `amendment TASK
 plan` previews what a renewal changes.
+
+A REQ is mapped to a task when its `source` contains any `spec:TASK#FR-n` citation, even if other text surrounds it.
+`staleness --task TASK` limits the approvals section to that task; the section listing decisions that need
+re-evaluation stays global, because a decision is not owned by one task.
 
 ## Classification and delegation
 

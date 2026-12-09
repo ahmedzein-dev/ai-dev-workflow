@@ -31,8 +31,12 @@ MAX_IDS = 64
 MAX_PROBLEMS = 64
 RECEIPTS = ".ai-dev-workflow/engineering/approval-receipts/"
 RECEIPT_NAME = re.compile(r"[0-9a-f]{64}\.json\Z")
-# Anything that looks like an ADR ID: any letter case, an optional separator and digits (OD-1, conservative).
-ADR_LIKE = re.compile(r"(?<![A-Za-z0-9_])(ADR)([-_ ]?)([0-9]+)(?![0-9])", re.IGNORECASE)
+# Anything that looks like an ADR ID (OD-1, conservative): any letter case, not preceded by an ASCII letter or digit
+# (so `_ADR-0007_` counts), an optional separator (hyphen, underscore, space, Unicode hyphens and dashes, minus sign,
+# no-break and narrow spaces, fullwidth hyphen-minus) and decimal digits of any script. Only `ADR-` followed by at
+# least four ASCII digits, exactly as the store names the record, is canonical; every other match is a problem.
+SEPARATORS = "-_ \u00a0\u2007\u202f\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d"
+ADR_LIKE = re.compile(r"(?<![A-Za-z0-9])(ADR)([" + re.escape(SEPARATORS) + r"]?)(\d+)(?!\d)", re.IGNORECASE)
 BASELINE_KEYS = ("baseline_scope", "baseline_version", "baseline_manifest_sha256")
 LEGACY = "plan approval predates decision binding; renew the plan approval"
 UNVERIFIABLE = "bound requirement baseline cannot be verified"
@@ -44,6 +48,7 @@ INVALID_STATUSES = ("rejected", "deferred", "superseded", "needs-re-evaluation")
 # ------------------------------------------------------------------------------------------------ citations (FR-1)
 
 def _canonical(digits: str) -> Optional[str]:
+    """The canonical ID for these digits (of any script), or None when they name no valid record number."""
     if len(digits) > 9 or int(digits) == 0:
         return None
     return identifier("ADR", int(digits))
@@ -290,6 +295,9 @@ def next_step(entry: Mapping[str, Any]) -> str:
     adr = entry["id"]
     reason = str(entry["reason"])
     review = f"`engineering-approvals review single:decision:{adr}` and approve it with the owner's words"
+    if entry.get("class") == "delegated" and reason.startswith("needs re-evaluation"):
+        return (f"`decisions reevaluate {adr} --expect-revision {entry['revision']} --reason \"<why it still "
+                f"holds>\"`, then `decisions present single:decision:{adr}` at the next gate so the owner can veto it")
     if reason.startswith("needs re-evaluation"):
         return (f"`decisions reevaluate {adr} --expect-revision {entry['revision']} --reason \"<why it still "
                 f"holds>\"`, then {review}")
@@ -363,11 +371,24 @@ def plan_problem(repo: Path, state: Mapping[str, Any], record: Mapping[str, Any]
         return None
     if not isinstance(bound, list) or len(bound) > MAX_CITED:
         return f"The plan approval's decision binding cannot be read; {renewal}."
-    if not bound:
-        return None
     if any(not isinstance(entry, dict) or not isinstance(entry.get("id"), str)
            or not isinstance(entry.get("revision"), str) for entry in bound):
         return f"The plan approval's decision binding cannot be read; {renewal}."
+    # The binding must name exactly the decisions the frozen snapshot cites; anything else (an edit between the
+    # binding and the snapshot, or a hand-edited record) is never read as valid.
+    cited, problems = citations(snapshot)
+    ids = [entry["id"] for entry in bound]
+    if problems or set(cited) != set(ids) or len(set(ids)) != len(ids):
+        unbound = [adr for adr in cited if adr not in ids]
+        extra = sorted(set(ids) - set(cited), key=_order)
+        detail = "; ".join(part for part in (
+            "cited but not bound: " + ", ".join(cap(unbound)) if unbound else "",
+            "bound but not cited: " + ", ".join(cap(extra)) if extra else "",
+            "the snapshot has ADR citation problems" if problems else "") if part) or "duplicate binding entries"
+        return (f"The approved plan v{record.get('version')} binds decisions that differ from those its snapshot "
+                f"cites ({detail}); {renewal}.")
+    if not bound:
+        return None
     ctx = ctx or Context(repo, [entry["id"] for entry in bound])
     found = []
     for entry in bound:
@@ -487,7 +508,10 @@ def _decision_entries(ctx: Context, unavailable: list[dict[str, Any]]) -> list[d
                   for ref, _ in changes}
         commands = ([decisions.reevaluate_command(record)] if changes else
                     [f"decisions status {adr_id} proposed --revision {record['revision']}"])
-        commands.append(f"engineering-approvals review single:decision:{adr_id}")
+        if record["fields"].get("class") == "delegated" and _delegation_holds(record["fields"]):
+            commands.append(f"decisions present single:decision:{adr_id} (at the next gate, for the owner's veto)")
+        else:
+            commands.append(f"engineering-approvals review single:decision:{adr_id}")
         rows.append({"id": adr_id, "changed": [{"id": ref, "state": what} for ref, what in changes],
                      "stored_status": record["fields"].get("status"), "other_adrs_referencing": others,
                      "next": commands})
@@ -503,7 +527,12 @@ def report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:
     unavailable: list[dict[str, Any]] = []
     adr_rows = _decision_entries(ctx, unavailable)
     tasks, baselines = [], []
-    slugs = list_tasks(repo)
+    try:
+        slugs: list[str] = list_tasks(repo)
+    except (WorkflowError, OSError):
+        # Fail closed: the task list is reported unavailable, never as "nothing is stale".
+        unavailable.append({"tasks": "task list cannot be read"})
+        slugs = [task] if task is not None else []
     if task is not None:
         if task not in slugs:
             raise WorkflowError(f"Task '{task}' does not exist.")
@@ -539,7 +568,8 @@ def report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:
             except (WorkflowError, OSError, KeyError, TypeError):
                 unavailable.append({"task": slug, "document": "plan snapshot"})
                 continue
-            problem = plan_problem(repo, state, plan, snapshot, ctx)
+            # Same receipt filtering as the gate (`approval_status`), so the report and the gate never disagree.
+            problem = plan_problem(repo, state, plan, snapshot)
             if problem:
                 commands = [c for row in adr_rows for c in row["next"]
                             if any(e.get("id") == row["id"] for e in plan.get("decisions") or []

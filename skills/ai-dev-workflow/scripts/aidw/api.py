@@ -821,8 +821,9 @@ def approve(*, repo: PathLike, task: str, document: str, evidence: Optional[str]
     if len(evidence) < 2:
         raise WorkflowError("--evidence must quote the user's explicit approval (their own words).")
     assert_no_secrets(evidence, "the approval evidence")
-    bound = _approval_ready(root, cfg, state, doc_name)
+    # Read once: the decisions are bound from exactly the bytes that are frozen as the snapshot.
     content = read_text(task_dir(root, task) / f"{doc_name}.md")
+    bound = _approval_ready(root, cfg, state, doc_name, content)
     return _record_approval(root, state, doc_name, content, evidence, agent, (by or "user").strip(), "A0", bound)
 
 
@@ -858,7 +859,7 @@ def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[App
                 prior = old
             else:
                 context.extend([old, read_review_text(root, tdir / "spec.md")])
-    bound = _approval_ready(root, cfg, state, document)
+    bound = _approval_ready(root, cfg, state, document, norm(raw))
     # A baseline change (EC-16), or a cited decision that changes, is approved again or starts to need
     # re-evaluation (F5.3.1 EC-12), between review and confirmation changes the context.
     context.append(bound)
@@ -887,9 +888,10 @@ def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalRe
                             review.confirmation, agent, "unverified operator", "A1", bound)
 
 
-def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> Any:
+def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str,
+                    content: Optional[str] = None) -> Any:
     """Refuse an approval that is not ready; for the spec, return the requirement baseline it binds (or None); for
-    the plan, the decisions it binds (a list, empty when the plan cites no ADR)."""
+    the plan, the decisions `content` (the text being approved) cites (a list, empty when it cites no ADR)."""
     if doc_name == "spec":
         if state["stage"] != "SPEC_APPROVAL":
             raise WorkflowError(f"The spec can be approved only in SPEC_APPROVAL (current stage {state['stage']}).")
@@ -915,7 +917,8 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
         return requirement_baseline.binding(root)
     if doc_name == "plan":
         # F5.3.1: refused unless every cited ADR is approved and current; the checked revisions are bound (EC-13).
-        return staleness.plan_binding(root, read_text(task_dir(root, state["id"]) / "plan.md"))
+        text = content if content is not None else read_text(task_dir(root, state["id"]) / "plan.md")
+        return staleness.plan_binding(root, text)
     return None
 
 

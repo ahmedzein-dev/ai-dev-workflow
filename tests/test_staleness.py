@@ -656,3 +656,113 @@ class EngineFieldTest(StalenessCase):
         raw = json.loads((self.repo / approvals._relative("single:decision:" + record["id"])).read_text("utf-8"))
         self.assertEqual({"schema", "scope", "history"}, set(raw))
         self.assertTrue((self.repo / ROOT / "decisions" / "ADR-0001-store.md").is_file())
+
+
+class AuditRegressionTest(StalenessCase):
+    """Independent-audit regressions: I-1 binding equals the snapshot's citations, I-2 ADR-like variants, M-1 report
+    and gate agree, M-4 delegated next step, M-8 unreadable task list."""
+
+    def test_ascii_letter_digit_lookbehind_and_unicode_variants_are_adr_like(self) -> None:
+        """I-2: markdown emphasis cites; Unicode separators and non-ASCII digits are non-canonical problems."""
+        for text in ("_ADR-0007_", "*ADR-0007*", "x_ADR-0007", "(ADR-0007)"):
+            with self.subTest(text=text):
+                self.assertEqual((["ADR-0007"], []), staleness.citations(text))
+        variants = {"non-breaking hyphen": "ADR‑0007", "hyphen": "ADR‐0007", "en dash": "ADR–0007",
+                    "em dash": "ADR—0007", "minus sign": "ADR−0007", "no-break space": "ADR 0007",
+                    "narrow no-break space": "ADR 0007", "fullwidth hyphen": "ADR－0007",
+                    "fullwidth digits": "ADR-０００７", "Arabic-Indic digits": "ADR-٠٠٠٧",
+                    "emphasised short": "_ADR-7_"}
+        for name, token in variants.items():
+            with self.subTest(variant=name):
+                ids, problems = staleness.citations(f"Follow {token} here.")
+                self.assertEqual([], ids)
+                self.assertEqual(1, len(problems))
+                self.assertIn("not canonical; write ADR-0007.", problems[0])
+        self.assertEqual(([], []), staleness.citations("READR-0007 and ADR records"))
+
+    def test_unicode_variant_blocks_plan_check(self) -> None:
+        self.to_plan_approval(FILLED_PLAN)
+        self.write(".ai-dev-workflow/tasks/favorites/plan.md", plan_citing("ADR‑0001"))
+        result = api.plan_check(repo=self.repo, task="favorites")
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("ADR-0001" in p["message"] for p in result["mandatory"]))
+
+    def test_plan_edited_after_binding_cannot_freeze_an_unbound_citation(self) -> None:
+        """I-1: the A0 approval binds and freezes the same bytes, even when plan.md changes in between."""
+        record = self.approved_adr("store")
+        unapproved = eligible_adr(self.store, "other")
+        self.to_plan_approval(plan_citing(record["id"]))
+        real = staleness.plan_binding
+        plan = self.task / "plan.md"
+
+        def racing(repo: Path, text: str) -> list:
+            bound = real(repo, text)
+            plan.write_text(plan_citing(record["id"], unapproved["id"]), encoding="utf-8")
+            return bound
+
+        with mock.patch.object(staleness, "plan_binding", side_effect=racing):
+            result = self.approve_plan()
+        snapshot = (self.task / result["snapshot"]).read_text(encoding="utf-8")
+        self.assertNotIn(unapproved["id"], snapshot)
+        self.assertEqual(staleness.citations(snapshot)[0], [e["id"] for e in result["decisions"]])
+
+    def test_binding_that_differs_from_the_snapshot_citations_is_not_valid(self) -> None:
+        """I-1: an empty or partial binding of a snapshot that cites ADRs is never read as valid."""
+        record = self.approved_adr("store")
+        other = self.approved_adr("other")
+        state = {"id": "favorites", "status": "active"}
+        entry = staleness.binding(staleness.adr_validity(self.repo, record["id"]))
+        snapshot = plan_citing(record["id"], other["id"])
+        empty = staleness.plan_problem(self.repo, state, {"version": 1, "decisions": []}, snapshot)
+        self.assertIn(f"cited but not bound: {record['id']}, {other['id']}", empty or "")
+        partial = staleness.plan_problem(self.repo, state, {"version": 1, "decisions": [entry]}, snapshot)
+        self.assertIn(f"cited but not bound: {other['id']}", partial or "")
+        extra = staleness.plan_problem(self.repo, state, {"version": 1, "decisions": [entry]}, FILLED_PLAN)
+        self.assertIn(f"bound but not cited: {record['id']}", extra or "")
+        self.assertIsNone(staleness.plan_problem(self.repo, state, {"version": 1, "decisions": [entry]},
+                                                 plan_citing(record["id"])))
+        self.assertIn(staleness.LEGACY, staleness.plan_problem(self.repo, state, {"version": 1}, snapshot) or "")
+        self.assertIsNone(staleness.plan_problem(self.repo, state, {"version": 1}, FILLED_PLAN))
+
+    def test_report_and_gate_agree_on_a_tampered_receipt_of_another_decision(self) -> None:
+        """M-1: a well-formed receipt that lists other decisions only is filtered the same way by both."""
+        record = self.approved_adr("store")
+        other = eligible_adr(self.store, "other")
+        self.approve_scope("set:other", ["decision:" + other["id"]])
+        self.to_plan_approval(plan_citing(record["id"]))
+        self.approve_plan()
+        path = self.repo / approvals._relative("set:other")
+        value = json.loads(path.read_text(encoding="utf-8"))
+        value["history"][-1]["channel"] = "A9"
+        path.write_text(json.dumps(value), encoding="utf-8")
+        ok, _ = self.plan_status()
+        report = staleness.report(self.repo)
+        self.assertTrue(ok)
+        self.assertEqual([], report["tasks"])
+        self.assertIn({"scope": "set:other", "receipt": path.name}, report["unavailable"])
+
+    def test_delegated_decision_with_a_changed_basis_is_presented_again_not_reviewed(self) -> None:
+        """M-4."""
+        self.policy()
+        req = self.req()
+        record = decisions.write(self.store, {"slug": "naming", "title": "Naming", "problem": "How to name files?",
+                                              "requirements": [req["id"]]})
+        record = decisions.delegate(self.store, record["id"], record["revision"],
+                                    "Naming only; no D-023 test applies.", cli_decisions.policy_state(self.repo))
+        decisions.mark_listed(self.store, [self.store.read(record["id"])], "set:gate")
+        self.edit_req(req["id"], "Saving never loses a favorite, even offline.")
+        entry = staleness.adr_validity(self.repo, record["id"])
+        self.assertEqual(("delegated", f"needs re-evaluation: {req['id']} changed"), (entry["class"], entry["reason"]))
+        step = staleness.next_step(entry)
+        self.assertIn("decisions reevaluate", step)
+        self.assertIn(f"decisions present single:decision:{record['id']}", step)
+        self.assertNotIn("engineering-approvals review", step)
+        row = staleness.report(self.repo)["decisions"][0]
+        self.assertTrue(row["next"][1].startswith(f"decisions present single:decision:{record['id']}"))
+
+    def test_unreadable_task_list_is_reported_unavailable(self) -> None:
+        """M-8."""
+        with mock.patch.object(staleness, "list_tasks", side_effect=OSError("denied")):
+            report = staleness.report(self.repo)
+        self.assertIn({"tasks": "task list cannot be read"}, report["unavailable"])
+        self.assertNotIn("Nothing is stale", "\n".join(staleness.render_report(report)))
