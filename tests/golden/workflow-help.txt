@@ -1,10 +1,10 @@
 === workflow.py --help ===
-usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,requirements,constraints,engineering-approvals} ...
+usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,engineering-approvals} ...
 
 AIDevWorkflow engine for the ai-dev-workflow skill.
 
 positional arguments:
-  {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,requirements,constraints,engineering-approvals}
+  {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,engineering-approvals}
     init                Set up AIDevWorkflow in a project (after asking the user).
     new                 Create a task (only after an explicit invocation).
     status              List tasks, or show one task with its next step.
@@ -29,6 +29,7 @@ positional arguments:
     hook                Agent hook entry points (used by the skill's Claude Code hooks).
     profiles            Review and explicitly confirm project profiles.
     questions           Record and review engineering questions.
+    topics              Show the profile topics of a task and whether each applies (read-only).
     requirements        Manage existing engineering records.
     constraints         Manage existing engineering records.
     engineering-approvals
@@ -97,7 +98,7 @@ options:
   --json         Machine-readable output where supported.
 
 === workflow.py depth --help ===
-usage: workflow.py depth [-h] [--repo REPO] [--agent AGENT] [--json] [--observe SIGNAL=EVIDENCE | --resolve {L0,L1,L2,L3} | --experience {quick,standard,deep}] [--affected-path AFFECTED_PATH] [--topic TOPIC] [--expect-revision EXPECT_REVISION] [--reason REASON] task
+usage: workflow.py depth [-h] [--repo REPO] [--agent AGENT] [--json] [--observe SIGNAL=EVIDENCE | --resolve {L0,L1,L2,L3} | --experience {quick,standard,deep}] [--affected-path AFFECTED_PATH] [--topic TOPIC] [--topic-na ID=REASON] [--expect-revision EXPECT_REVISION] [--reason REASON] task
 
 positional arguments:
   task
@@ -117,6 +118,7 @@ options:
   --affected-path AFFECTED_PATH
                         Add an observed affected repository path.
   --topic TOPIC         Add an applicable profile topic ID.
+  --topic-na ID=REASON  Record that a profile topic does not apply, with the reason.
   --expect-revision EXPECT_REVISION
                         Depth revision shown by the previous review.
   --reason REASON       Reason for the explicit resolution.
@@ -397,6 +399,18 @@ options:
   --repo REPO           Path inside the project's git repository (default: current directory).
   --agent AGENT         Your agent name: claude-code, codex, gemini-cli, antigravity or other.
   --json                Machine-readable output where supported.
+
+=== workflow.py topics --help ===
+usage: workflow.py topics [-h] [--repo REPO] [--agent AGENT] [--json] task
+
+positional arguments:
+  task
+
+options:
+  -h, --help     show this help message and exit
+  --repo REPO    Path inside the project's git repository (default: current directory).
+  --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+  --json         Machine-readable output where supported.
 
 === workflow.py requirements --help ===
 usage: workflow.py requirements [-h] [--repo REPO] [--agent AGENT] [--json] {list,show,create,edit,map} ...

@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "frontend",
+  "name": "Frontend Engineering",
+  "applicability": [
+    {"kind": "framework", "value": "React"},
+    {"kind": "framework", "value": "Next.js"},
+    {"kind": "framework", "value": "Vue"},
+    {"kind": "framework", "value": "Angular"},
+    {"kind": "path", "value": "frontend/*"},
+    {"kind": "path", "value": "web/*"}
+  ],
+  "topics": {
+    "ui-ux-design": {"question": "Who uses this page or flow, what task are they completing, and which existing page or pattern in this product already solves a similar task?", "reason": "A coherent flow comes from the user's task and the product's existing patterns, not from a new layout."},
+    "visual-interaction-design": {"question": "Which design system tokens, components, icons and motion rules apply, and does anything need a new component or style?", "reason": "Visual consistency and approval boundaries depend on reusing the design system or asking before extending it."},
+    "accessibility": {"question": "How do keyboard navigation, focus order, screen readers, semantic markup, contrast, zoom and reduced motion work for this page?", "reason": "Accessibility defects exclude users, can carry legal risk and are costly to retrofit."},
+    "interaction-states": {"question": "Which loading, empty, error, offline, partial, disabled, hover, focus and success states does each element have, and what does the user see and do in each?", "reason": "Most real usage is outside the happy path."},
+    "responsive-behavior": {"question": "How does the layout behave across viewport widths, zoom and text size, input types, browsers and right-to-left languages?", "reason": "A page that only fits one viewport or direction fails on others."},
+    "state-data-flow": {"question": "Where does the data come from, where is state held, and how do loading, caching and updates reach the interface?", "reason": "Unclear state ownership causes stale or inconsistent screens."},
+    "routing-navigation": {"question": "Which routes, links and history entries change, and what happens on reload, deep link and back?", "reason": "Users enter and leave pages in ways the happy path does not show."},
+    "forms-validation": {"question": "Which fields are validated where, what does the user see on error, and how is double submission prevented?", "reason": "Forms are where user input meets the system and mistakes are common."},
+    "rendering-performance": {"question": "What are the page weight, render and interaction budgets, and which list, image or script grows with data?", "reason": "Slow pages lose users and fail on low-end devices."},
+    "browser-support": {"question": "Which browsers, versions and devices must work, and which features need a fallback?", "reason": "Support scope decides which features and tests are required."},
+    "client-security": {"question": "How are untrusted data, tokens and third-party scripts handled so the page resists script injection and data exposure?", "reason": "Client code runs in the user's browser with the user's access."},
+    "localization": {"question": "Which languages, formats and text directions are supported, and which strings, dates or numbers change?", "reason": "Text length, direction and formats change layout and meaning."},
+    "design-system-use": {"question": "Which shared components and tokens does this reuse, and does anything need to extend the design system?", "reason": "Reuse keeps the product coherent and avoids unapproved one-off styles."}
+  },
+  "decision_triggers": [
+    "Review a new page, flow or navigation structure, and any departure from the existing design system.",
+    "Review a change to how data is fetched, cached or stored in the browser.",
+    "Review a change that adds a third-party script, a new dependency or a new way to handle sign-in tokens.",
+    "Review a change to browser support, performance budgets or accessibility commitments.",
+    "When the user delegates design, review the proposed interface against the design topics before building it."
+  ],
+  "minimum_depth": [
+    {"kind": "topic", "value": "client-security", "level": "L2", "mandatory": false},
+    {"kind": "topic", "value": "state-data-flow", "level": "L2", "mandatory": false}
+  ],
+  "spec_suggestions": [
+    "Describe each page element's states (loading, empty, error, offline, success) and what the user can do in each.",
+    "Name the design source (supplied design, existing page or design system) and state how the result is compared with it.",
+    "State accessibility expectations: keyboard use, labels, focus order, contrast and zoom.",
+    "State the supported browsers, viewport widths and languages."
+  ],
+  "planning_suggestions": [
+    "Reuse existing components and tokens first; plan any new component as its own step with its states.",
+    "Plan the rendered-result check as a separate TESTING item from code tests, naming browsers, viewport widths and states to capture.",
+    "Plan accessibility and state coverage with the page, not as a later pass.",
+    "Plan data fetching and error handling before the components that display it."
+  ],
+  "diagrams": [
+    "Page or route flow diagram when navigation changes.",
+    "Component or data-flow diagram when state ownership changes."
+  ],
+  "verification": [
+    "Rendered-result verification is a required check recorded in TESTING, kept apart from code tests: render the actual page at the stated viewport widths and states and compare it with the design source.",
+    "When no rendered result or design file is available, record the visual check as Not Verified, or Blocked when something outside the task prevents it; never describe UI output as verified before the rendered result is checked.",
+    "Exercise the loading, empty, error and offline states and the form validation paths.",
+    "Check keyboard navigation, focus order, labels, contrast and zoom on the changed pages.",
+    "Run the build, type check, lint and tests the project defines."
+  ],
+  "failure_cases": [
+    "The layout breaks at a narrow or wide viewport, with zoom or with right-to-left text.",
+    "The page shows stale or empty data because a request failed silently.",
+    "A form accepts a double submission or hides the error from keyboard and screen reader users.",
+    "A control cannot be reached or operated with the keyboard, or has no accessible name.",
+    "Untrusted data is rendered as markup, or a token is exposed to a script.",
+    "A new dependency or image makes the page much slower on a low-end device."
+  ],
+  "guides": [
+    "guidance.md"
+  ]
+}

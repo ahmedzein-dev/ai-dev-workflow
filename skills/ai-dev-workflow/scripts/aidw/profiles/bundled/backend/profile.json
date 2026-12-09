@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "backend",
+  "name": "Backend Engineering",
+  "applicability": [
+    {"kind": "technology", "value": "Go"},
+    {"kind": "technology", "value": "Ruby"},
+    {"kind": "technology", "value": ".NET"},
+    {"kind": "path", "value": "backend/*"},
+    {"kind": "path", "value": "server/*"},
+    {"kind": "path", "value": "api/*"},
+    {"kind": "path", "value": "services/*"}
+  ],
+  "topics": {
+    "api-contract": {"question": "Which endpoints, messages or events change, who calls them, and which existing callers must keep working?", "reason": "Interface changes break consumers you may not control."},
+    "data-model": {"question": "Which stored data is created, changed or removed, and what happens to existing rows or documents?", "reason": "Persisted data outlives the code that wrote it."},
+    "migrations": {"question": "How is the schema or data change applied, verified and reversed, and can old and new code run together during rollout?", "reason": "A migration that cannot be reversed or overlapped turns a defect into an outage."},
+    "authn-authz": {"question": "Who may call this, how are they identified, and which permission check protects each new or changed operation?", "reason": "Missing or misplaced checks are the most common backend security defect."},
+    "validation-errors": {"question": "Which inputs are untrusted, how are they validated, and which error does the caller see for each failure?", "reason": "Predictable failures keep clients and operators able to recover."},
+    "idempotency-concurrency": {"question": "What happens when the same request is retried or two requests change the same data at once?", "reason": "Retries and parallel writes cause duplicates and lost updates."},
+    "reliability-failure": {"question": "What happens when a dependency is slow, down or returns bad data, and what are the timeout, retry and fallback rules?", "reason": "Failure behavior must be decided, not discovered in production."},
+    "observability": {"question": "Which logs, metrics or traces show that this works, and what would an operator see when it fails?", "reason": "Unobservable failures are found by users first."},
+    "performance-scale": {"question": "What load, data volume and latency does this need to handle, and which query or loop grows with it?", "reason": "Cost and speed limits are cheaper to set before the design is fixed."},
+    "security-privacy": {"question": "Which personal or sensitive data is handled, where is it stored or logged, and how long is it kept?", "reason": "Privacy and retention obligations constrain design and testing."},
+    "dependencies-integrations": {"question": "Which external services, queues or libraries does this rely on, who owns them, and what are their limits?", "reason": "External dependencies add owners, quotas and failure modes."},
+    "rollout-compatibility": {"question": "How is this released, can it be switched off or rolled back, and which clients or jobs run an older version meanwhile?", "reason": "A safe rollout path limits the impact of a wrong decision."},
+    "test-strategy": {"question": "Which unit, integration and contract checks prove the behavior, including failure and legacy paths?", "reason": "Backend defects hide in boundaries that unit tests alone do not cross."}
+  },
+  "decision_triggers": [
+    "Review any change to a public endpoint, message format or event, because other systems depend on it.",
+    "Review any change to stored data, schema or retention, because rollback may not restore it.",
+    "Review any change to authentication, authorization or handling of personal data.",
+    "Review any change to retries, timeouts, queues or concurrency behavior.",
+    "Review adding a new external dependency or a new way to deploy or release the service."
+  ],
+  "minimum_depth": [
+    {"kind": "topic", "value": "migrations", "level": "L2", "mandatory": false},
+    {"kind": "topic", "value": "authn-authz", "level": "L2", "mandatory": false},
+    {"kind": "topic", "value": "security-privacy", "level": "L2", "mandatory": false}
+  ],
+  "spec_suggestions": [
+    "State the contract change and the callers it affects, including the behavior for existing callers.",
+    "State the expected result and error for each failure path, including invalid input, an unavailable dependency and a repeated request.",
+    "State how existing data is handled and how the change is rolled back."
+  ],
+  "planning_suggestions": [
+    "Order steps so each can be released and rolled back on its own: add the new shape, migrate, switch callers, then remove the old shape.",
+    "Plan the migration, the rollback and the verification of both before the code that depends on them.",
+    "Keep contract, data and behavior changes in separate steps where a failure would need a different recovery."
+  ],
+  "diagrams": [
+    "Sequence diagram of the request path across services and stores when more than one component is involved.",
+    "Data model or state diagram when stored data or an entity lifecycle changes."
+  ],
+  "verification": [
+    "Exercise the changed contract with a real call, and with a call shaped like an existing caller.",
+    "Exercise each recorded failure path: invalid input, an unavailable dependency, a repeated request and a concurrent change.",
+    "Run the migration forward and backward on representative data, and record the result.",
+    "Check that logs and metrics show success and failure without exposing secrets or personal data."
+  ],
+  "failure_cases": [
+    "A retried request creates a duplicate or applies twice.",
+    "A migration locks a large table or cannot be reversed.",
+    "A dependency timeout exhausts threads or connections and spreads to unrelated requests.",
+    "An older client or job sends a request that the new version rejects.",
+    "A permission check is missing on a new path, or an error response leaks internal detail."
+  ],
+  "guides": ["guidance.md"]
+}

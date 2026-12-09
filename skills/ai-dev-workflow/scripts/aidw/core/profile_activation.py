@@ -45,6 +45,16 @@ def _selection(profile: Profile) -> dict[str, str]:
     return {"id": profile.id, "digest": profile.digest, "origin": profile.origin}
 
 
+def selected_ids(repo: Path) -> list[str]:
+    """IDs named in the confirmed selection, without verifying them (for reports only)."""
+    try:
+        chosen = _config(repo)[0].get("engineering_profiles", [])
+    except WorkflowError:
+        return []
+    return [item["id"] for item in chosen if isinstance(item, dict) and isinstance(item.get("id"), str)] \
+        if isinstance(chosen, list) else []
+
+
 def confirmed_profiles(repo: Path) -> tuple[Profile, ...]:
     """Resolve only the exact current confirmed selection, or request re-review."""
     config, revision = _config(repo)

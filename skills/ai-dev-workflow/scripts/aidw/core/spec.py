@@ -8,6 +8,7 @@ from aidw.constants import DEFAULT_VAGUE_WORDS, PLAN_NONE_OK, PLAN_SECTIONS
 from aidw.errors import WorkflowError
 from aidw.infra.text import read_text, sha256_file
 from aidw.records.markdown import CHECKBOX_RE, Doc, ID_RE, TemplateInfo, block_entries, check_ids, check_markers, check_placeholders, check_structure, clean_tokens, is_none_entry, issue, strip_md, target_entries, target_texts
+from aidw.core.topics import ui_advisories
 from aidw.records.parsers import blocking_deps
 from aidw.store.config import load_rules, record_template, task_dir, template_path
 
@@ -201,6 +202,7 @@ def spec_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[s
         judgment[rule["id"]] = {"rule": rule["rule"], "source": rule.get("source", ""),
                                 "status": recorded.get("status", "pending"), "note": recorded.get("note", "")}
     warnings, prompts = advisory_warnings(doc, rules, tokens, state)
+    warnings += [issue("T-design", message) for message in ui_advisories(repo, state)]
     template_changed = bool(state.get("template", {}).get("sha256")) and \
         state["template"]["sha256"] != sha256_file(template_path(repo, cfg))
     return {

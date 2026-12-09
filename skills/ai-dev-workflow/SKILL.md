@@ -128,6 +128,8 @@ is always allowed with `--reason`. Stage details:
 [testing-and-fixing](references/testing-and-fixing.md) ·
 [audit-and-report](references/audit-and-report.md) ·
 gates, resuming and handoff: [lifecycle](references/lifecycle.md).
+How to advise, challenge and report as an engineering partner, including the Brief, Standard and Deep presentation
+lengths: [engineering-partner](references/engineering-partner.md).
 
 Scale the depth to the task: a small fix gets a short spec and plan, a large feature gets as much detail as it needs.
 The gates are the same for every active workflow task; an explicit user override is recorded by pausing, not by

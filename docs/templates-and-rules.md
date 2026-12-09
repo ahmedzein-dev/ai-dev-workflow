@@ -90,6 +90,9 @@ code each proposal follows).
 `questions` (the agent records each as covered by an EC or not relevant), `label-mentions` (warn when a field lacks
 certain words), `none-entry` (warn when a field says None), `prompts` (reminders shown with the check).
 
+Independent of the rules file, `spec-check` adds one advisory `T-design` for each design topic of UI work that has no
+recorded disposition (applied or not applicable with a reason; see `workflow.py topics`). It never blocks approval.
+
 ## Writing rules for your own template
 
 1. Start from the example rules file.

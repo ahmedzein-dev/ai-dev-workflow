@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "mobile",
+  "name": "Mobile App Engineering",
+  "applicability": [
+    {"kind": "framework", "value": "Flutter"},
+    {"kind": "technology", "value": "Swift"},
+    {"kind": "path", "value": "mobile/*"},
+    {"kind": "path", "value": "android/*"},
+    {"kind": "path", "value": "ios/*"}
+  ],
+  "topics": {
+    "ui-ux-design": {"question": "Who uses this screen, what task are they completing, and which existing screen or pattern in this app already solves a similar task?", "reason": "A coherent flow comes from the user's task and the app's existing patterns, not from a new layout."},
+    "visual-interaction-design": {"question": "Which design system tokens, components, icons and motion rules apply, and does anything need a new component or style?", "reason": "Visual consistency and approval boundaries depend on reusing the design system or asking before extending it."},
+    "accessibility": {"question": "How do screen readers, large text, contrast, touch target size, focus order and reduced motion work for this screen?", "reason": "Accessibility defects exclude users and are costly to retrofit."},
+    "interaction-states": {"question": "Which loading, empty, error, offline, partial, disabled, success and permission-denied states does each element have, and what does the user see and do in each?", "reason": "Most real usage is outside the happy path."},
+    "responsive-behavior": {"question": "How does the layout behave across phone and tablet sizes, orientation, text scale, safe areas, keyboard and right-to-left languages?", "reason": "A screen that only fits one device size or direction fails on others."},
+    "navigation-lifecycle": {"question": "How does the user reach and leave this screen, and what happens to its state on back navigation, backgrounding, process death and deep links?", "reason": "Mobile apps are interrupted and restored constantly."},
+    "offline-connectivity": {"question": "What works without a connection or on a weak one, and how are queued changes synced and conflicts resolved?", "reason": "Connectivity is unreliable and data can diverge."},
+    "permissions-privacy": {"question": "Which device permissions or personal data does this use, when is consent requested, and what happens when it is refused?", "reason": "Platform rules and privacy law constrain how data and permissions are used."},
+    "platform-conventions": {"question": "Which iOS and Android conventions apply, and where may the app differ on purpose?", "reason": "Users expect platform behavior; deviations need a reason."},
+    "device-performance": {"question": "Which devices, OS versions, memory, battery and startup limits matter, and which list or image is expensive?", "reason": "Low-end devices and old OS versions expose performance and compatibility defects."},
+    "local-data": {"question": "What is stored on the device, how is it secured, and how is old data migrated across app versions?", "reason": "Local data survives updates and can be read if stored insecurely."},
+    "release-compatibility": {"question": "Which app and API versions must work together, and how are store review, staged rollout and forced upgrade handled?", "reason": "Users keep old versions and a release cannot be recalled instantly."},
+    "localization": {"question": "Which languages, formats and text directions are supported, and which strings, dates or numbers change?", "reason": "Text length, direction and formats change layout and meaning."}
+  },
+  "decision_triggers": [
+    "Review a new screen, flow or navigation structure, and any departure from the existing design system.",
+    "Review a change that requests a new device permission or handles personal data.",
+    "Review a change to local storage, caching or sync that older app versions must still read.",
+    "Review a change that needs a new minimum OS or API version, or a new dependency with native code.",
+    "When the user delegates design, review the proposed interface against the design topics before building it."
+  ],
+  "minimum_depth": [
+    {"kind": "topic", "value": "permissions-privacy", "level": "L2", "mandatory": false},
+    {"kind": "topic", "value": "local-data", "level": "L2", "mandatory": false},
+    {"kind": "topic", "value": "release-compatibility", "level": "L2", "mandatory": false}
+  ],
+  "spec_suggestions": [
+    "Describe each screen element's states (loading, empty, error, offline, success) and what the user can do in each.",
+    "Name the design source (supplied design, existing screen or design system) and state how the result is compared with it.",
+    "State accessibility expectations: labels, text scaling, contrast, touch targets and focus order.",
+    "State the supported devices, orientations and languages, and the minimum OS version."
+  ],
+  "planning_suggestions": [
+    "Reuse existing components and tokens first; plan any new component as its own step with its states.",
+    "Plan the rendered-result check as a separate TESTING item from code tests, naming devices or simulators, sizes and states to capture.",
+    "Plan accessibility and state coverage with the screen, not as a later pass.",
+    "Plan data and version compatibility before the screen that depends on it."
+  ],
+  "diagrams": [
+    "Screen flow or navigation diagram when a flow or entry point changes.",
+    "State diagram for a screen or sync process with more than two states."
+  ],
+  "verification": [
+    "Rendered-result verification is a required check recorded in TESTING, kept apart from code tests: capture or inspect the actual screen at the stated sizes and states and compare it with the design source.",
+    "When no rendered result or design file is available, record the visual check as Not Verified, or Blocked when something outside the task prevents it; never describe UI output as verified before the rendered result is checked.",
+    "Exercise the loading, empty, error and offline states and the permission-refused path.",
+    "Check screen reader labels, text scaling, contrast and touch target size on the changed screens.",
+    "Run the build and tests for each supported platform the change touches."
+  ],
+  "failure_cases": [
+    "The layout breaks with large text, a small device, landscape or right-to-left text.",
+    "The screen has no state for a slow or failed request, or an empty list.",
+    "A permission refusal leaves the user stuck with no explanation or alternative.",
+    "State is lost when the app is backgrounded, rotated or killed.",
+    "An update cannot read data written by an older version, or an old app version cannot talk to the new API.",
+    "A control has no accessible label or its touch target is too small to use."
+  ],
+  "guides": [
+    "guidance.md"
+  ]
+}

@@ -1,6 +1,7 @@
 """Validation and vocabulary for task depth records."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from aidw.errors import WorkflowError
@@ -18,6 +19,7 @@ SIGNALS = {
     "unknown": ("L1", "Material impact or risk is unknown"),
 }
 MAX_OBSERVATIONS = 16
+TOPIC_ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
 def _text(value: Any) -> bool:
@@ -26,12 +28,17 @@ def _text(value: Any) -> bool:
 
 
 def valid_metadata(value: Any) -> bool:
-    if not isinstance(value, dict) or set(value) - {"observations", "resolved", "reason", "affected_paths", "topics"}:
+    if not isinstance(value, dict) or set(value) - {"observations", "resolved", "reason", "affected_paths", "topics", "topics_na"}:
         return False
     for field in ("affected_paths", "topics"):
         items = value.get(field, [])
         if not isinstance(items, list) or len(items) > 64 or not all(_text(item) for item in items):
             return False
+    not_applicable = value.get("topics_na", {})
+    if not isinstance(not_applicable, dict) or len(not_applicable) > 64 \
+            or not all(isinstance(k, str) and TOPIC_ID.fullmatch(k) and _text(v) for k, v in not_applicable.items()) \
+            or set(not_applicable) & set(value.get("topics", [])):
+        return False
     observations = value.get("observations")
     if not isinstance(observations, list) or len(observations) > MAX_OBSERVATIONS:
         return False

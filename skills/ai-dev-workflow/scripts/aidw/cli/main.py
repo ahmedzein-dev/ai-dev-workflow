@@ -9,6 +9,7 @@ from aidw.agents.claude_hooks import cmd_hook
 from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
 from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
+from aidw.cli.topics import register as register_topics
 from aidw.cli.constraints import register as register_constraints
 from aidw.cli.generic_approvals import register as register_engineering_approvals
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
@@ -66,6 +67,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Request Quick, Standard or Deep using the same depth policy.")
     p.add_argument("--affected-path", action="append", default=[], help="Add an observed affected repository path.")
     p.add_argument("--topic", action="append", default=[], help="Add an applicable profile topic ID.")
+    p.add_argument("--topic-na", action="append", default=[], metavar="ID=REASON",
+                   help="Record that a profile topic does not apply, with the reason.")
     p.add_argument("--expect-revision", help="Depth revision shown by the previous review.")
     p.add_argument("--reason", help="Reason for the explicit resolution.")
     p.set_defaults(func=cmd_depth)
@@ -182,6 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_profiles)
 
     register_questions(sub, common)
+    register_topics(sub, common)
     register_requirements(sub, common)
     register_constraints(sub, common)
     register_engineering_approvals(sub, common)

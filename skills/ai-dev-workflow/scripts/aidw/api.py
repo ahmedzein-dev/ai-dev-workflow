@@ -39,12 +39,13 @@ from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
 from aidw.core.spec import judgment_flags, spec_rules_and_template, verification_items
 from aidw.core.spec import plan_check as _plan_check
+from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
 from aidw.errors import ReviewChanged, WorkflowError
 from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
-from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, checked_text
+from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, TOPIC_ID, checked_text
 from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
@@ -120,6 +121,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
             if freshness != "fresh":
                 warnings.append(freshness_problem(check, freshness) if freshness == "invalid"
                                 else f"{check_label(check)} is {freshness}.")
+    warnings.extend(topic_report.ui_advisories(repo, state))
     active = read_active(repo)
     summary["active_here"] = bool(active and active.get("task") == slug)
     summary["warnings"] = warnings
@@ -938,7 +940,8 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                  observations: Optional[Sequence[Tuple[str, str]]] = None,
                  level: Optional[str] = None, reason: Optional[str] = None,
                  affected_paths: Sequence[str] = (), topics: Sequence[str] = (),
-                 experience: Optional[str] = None) -> Dict[str, Any]:
+                 experience: Optional[str] = None,
+                 topics_na: Sequence[Tuple[str, str]] = ()) -> Dict[str, Any]:
     """Validate current profile policy under the task and config locks before saving."""
     root, _, state = _task(repo, task)
     with project_config_lock(root):
@@ -955,7 +958,8 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
             raise WorkflowError("Supply one experience, observations or an explicit depth resolution.")
         if level is not None and observations is not None:
             raise WorkflowError("Supply observations or one explicit depth resolution.")
-        if observations is None and level is None and experience is None and not (affected_paths or topics):
+        if observations is None and level is None and experience is None \
+                and not (affected_paths or topics or topics_na):
             raise WorkflowError("Supply observations, affected paths, topics or one explicit depth resolution.")
         metadata = state.setdefault("depth", {"observations": []})
         for field, inputs in (("affected_paths", affected_paths), ("topics", topics)):
@@ -967,6 +971,22 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                 if len(combined) > 64:
                     raise WorkflowError("Depth scope evidence exceeds 64 entries.")
                 metadata[field] = combined
+        if topics_na:
+            recorded = {}
+            for topic, why in topics_na:
+                if not TOPIC_ID.fullmatch(topic):
+                    raise WorkflowError(f"'{topic}' is not a topic ID. Use --topic-na ID=REASON.")
+                recorded[topic] = checked_text(why, f"The reason topic '{topic}' does not apply")
+            both = sorted((set(recorded) | set(metadata.get("topics_na", ()))) & (set(topics) | set(metadata.get("topics", ()))))
+            if both:
+                raise WorkflowError("A topic cannot be both applicable and not applicable: " + ", ".join(both) + ".")
+            merged = {**metadata.get("topics_na", {}), **recorded}
+            if len(merged) > 64:
+                raise WorkflowError("Topic dispositions exceed 64 entries.")
+            metadata["topics_na"] = dict(sorted(merged.items()))
+        elif topics and set(topics) & set(metadata.get("topics_na", ())):
+            raise WorkflowError("A topic cannot be both applicable and not applicable: "
+                                + ", ".join(sorted(set(topics) & set(metadata["topics_na"]))) + ".")
         if observations is not None:
             if reason is not None or len(observations) > MAX_OBSERVATIONS:
                 raise WorkflowError("Supply at most 16 observations without a resolution reason.")
@@ -990,8 +1010,9 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
             rationale = checked_text(reason, "Resolution reason")
             metadata.update(resolved=level, reason=rationale)
             add_history(state, "depth-resolution", agent, previous=current["resolved"], level=level, reason=rationale)
-        if affected_paths or topics:
-            add_history(state, "depth-scope", agent, paths=len(affected_paths), topics=len(topics))
+        if affected_paths or topics or topics_na:
+            extra = {"topics_na": len(topics_na)} if topics_na else {}
+            add_history(state, "depth-scope", agent, paths=len(affected_paths), topics=len(topics), **extra)
         save_state(root, state)
     return _depth_report(root, state)
 

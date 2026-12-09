@@ -1,11 +1,16 @@
 """Question selection, contradictions, budget, discovery, requirement mapping and unknowns (Bundle 1)."""
 import json
+from pathlib import Path
 
 from helpers import WorkflowTestCase
 from aidw import api
 from aidw.core import questions
 from aidw.errors import WorkflowError
 from aidw.store.engineering import EngineeringStore
+
+
+GENERIC_TOPICS = len(json.loads((Path(__file__).resolve().parents[1] / (
+    "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/profile.json")).read_text())["topics"])
 
 
 def q(rid, key, impact="medium", gate="SPEC_APPROVAL", status="open", text=None, refs=None, disposition=None):
@@ -151,7 +156,7 @@ class DiscoveryTest(WorkflowTestCase):
         self.assertIn("generic", l1["profiles"])
         self.resolve("L2")
         l2 = json.loads(self.wf("questions", "discover", "--task", "favorites"))
-        self.assertEqual(6, len(l2["proposals"]))
+        self.assertEqual(GENERIC_TOPICS, len(l2["proposals"]))
 
     def test_record_creates_questions_and_omits_asked_topics(self):
         self.resolve("L2")
@@ -159,7 +164,7 @@ class DiscoveryTest(WorkflowTestCase):
                 "--impact", "high", "--needed-by", "SPEC_APPROVAL")
         result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
         self.assertNotIn("purpose", [p["key"] for p in result["proposals"]])
-        self.assertEqual(5, len(result["recorded"]))
+        self.assertEqual(GENERIC_TOPICS - 1, len(result["recorded"]))
         again = json.loads(self.wf("questions", "discover", "--task", "favorites"))
         self.assertEqual([], again["proposals"])
 
@@ -263,7 +268,7 @@ class ReviewRegressionTest(WorkflowTestCase):
         result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
         self.assertNotIn("verification", [p["key"] for p in result["proposals"]])
         self.assertEqual(len(result["proposals"]), len(result["recorded"]))
-        self.assertEqual(5, len(result["recorded"]), done["id"])
+        self.assertEqual(GENERIC_TOPICS - 1, len(result["recorded"]), done["id"])
 
     def test_discover_is_read_only_without_record_and_skips_derived(self):
         current = api.depth_status(repo=self.repo, task="favorites")

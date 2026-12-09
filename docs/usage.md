@@ -261,6 +261,25 @@ questions. `requirements map --task TASK` reports which spec FR items are cited 
 "LABEL=EFFECT" --recommendation TEXT --revision REVISION` stores the options and prints a ready-to-forward
 message; the question stays open until it is answered, assumed or deferred.
 
+### Topics and applicability
+
+`workflow.py topics TASK` is a read-only report of the topics of the confirmed profiles (the generic topics when
+no profile is confirmed, or when a confirmed profile is missing, modified or invalid, with the reason). Topics with the
+same ID from several profiles are merged and list every source profile. Each topic shows whether it is applied,
+not applicable with a recorded reason, or unrecorded. Record a topic as applied with `depth TASK --topic ID` and as not
+applicable with `depth TASK --topic-na ID=REASON --expect-revision REVISION`; the reason is required, is checked for
+secrets, and a topic cannot be both. The record is an optional `topics_na` field of the depth metadata, so older tasks
+read unchanged and the report never rewrites them.
+
+For UI work (a confirmed frontend or mobile profile, or affected paths that match their applicability) the design topics
+`ui-ux-design`, `visual-interaction-design`, `accessibility`, `interaction-states` and `responsive-behavior` default to
+applied, including in Quick. An unrecorded design topic is shown as an advisory in `status`, `spec-check` and `topics`;
+it never blocks a gate. The bundled `backend`, `mobile` and `frontend` profiles are proposed by `profiles` when the
+repository matches and apply only after you confirm them. Frontend and mobile work records the rendered-result check in
+TESTING as a required check kept apart from code tests, as Not Verified or Blocked when no evidence is available. For
+discovery interviews, design review (design problems recorded as `design-<n>` questions) and the engineering-partner
+presentation lengths, see the skill references `discovery-and-dependencies.md` and `engineering-partner.md`.
+
 ### Profile minimums
 
 Use `workflow.py depth TASK --affected-path PATH --topic TOPIC --expect-revision REVISION`
