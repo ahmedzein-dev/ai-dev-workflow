@@ -66,30 +66,34 @@ ITEM_TOOLS = {("databases", "PostgreSQL"): "psql", ("databases", "MySQL"): "mysq
               ("infrastructure", "Kustomize"): "kubectl", ("infrastructure", "Ansible playbook"): "ansible-playbook",
               ("infrastructure", "Ansible config"): "ansible-playbook"}
 
-_VALUE = r"(?:\"[^\"]*\"|'[^']*'|[^\s\"']+)"
-SECRET_ASSIGNMENT = re.compile(
-    r"(?i)((?:pass(?:word|wd)?|secret|token|api[_-]?key|apikey|access[_-]?key)[\w-]*\s*[=:]\s*)"
-    r"(?![$*{])" + _VALUE)
-AUTHORIZATION = re.compile(r"(?i)(authorization\s*[:=]\s*[\"']?)(?:(?:bearer|basic|token|digest)\s+)?(?![$*{])[^\s\"']+")
-SECRET_FLAG = re.compile(r"(?i)(--(?:pass(?:word|wd)?|secret|token|api-?key|auth-?token|access-?key)(?:=|\s+))"
-                         r"(?![-$*{])" + _VALUE)
-SHORT_PASSWORD = re.compile(r"(?<![\w-])(-p\s*)(?![-$*{])(?!\d+(?:\s|$))(?=[^\s\"']|[\"'])" + _VALUE)
-USER_PASSWORD = re.compile(r"(?<![\w-])((?:-u|--user|--proxy-user)(?:=|\s+)[\"']?[^\s:\"']+:)(?![$*{])[^\s\"']+")
-BEARER = re.compile(r"(?i)\b(bearer|basic)\s+(?![$*{])[A-Za-z0-9._~+/=-]{6,}")
-URL_USERINFO = re.compile(r"(?<=://)[^/\s:@]+:[^/\s@]+@|(?<=://)[A-Za-z0-9._~%-]{12,}@")
+WITHHELD = "[command withheld: contains credential-like text]"
+# A deliberately conservative keyword rule: any command containing one of these is never printed.
+CREDENTIAL_WORDS = re.compile(
+    r"(?i)secret|token|passw|(?<=[_-])pwd|pwd(?=[_=:-])|credential|auth|api[-_]?key|private[-_]?key|cookie|bearer|login|session"
+    r"|--key\b|<<<|\w*_pat\s*=|\bpat\s*=|\w*key\s*=")
+URL_USERINFO = re.compile(r"://[^/\s]*@")
+USER_FLAG = re.compile(r"(?<![\w-])(?:-u\s*|--user[=\s]\s*)[^\s]*:")
+CREDENTIAL_TOOLS = {"redis-cli", "zip", "unzip", "7z", "mysql", "mysqldump", "mariadb", "psql", "ssh", "sshpass", "scp",
+                    "sftp", "openssl", "gpg"}
+TOOL_SECRET_FLAG = re.compile(r"(?<!\S)-(?:a|P|p|k|K|e|pass|passin|passout)\S*")
+URL_USERINFO_MASK = re.compile(r"(?<=://)[^/\s]*@")
 BLOCK_SCALAR = re.compile(r"^[|>][+\-0-9]*\s*(?:#.*)?$")
 KEY_LINE = re.compile(r"^(\s*)((?:-\s+)*)([A-Za-z_][\w-]*)\s*:(?:\s+(.*?))?\s*$")
 
 
-def redact(text: str) -> str:
-    """Mask credential-looking values so reported commands and names never carry them."""
-    text = URL_USERINFO.sub("***@", text)
-    text = AUTHORIZATION.sub(lambda m: m.group(1) + "***", text)
-    text = BEARER.sub(lambda m: m.group(1) + " ***", text)
-    text = USER_PASSWORD.sub(lambda m: m.group(1) + "***", text)
-    text = SECRET_FLAG.sub(lambda m: m.group(1) + "***", text)
-    text = SHORT_PASSWORD.sub(lambda m: m.group(1) + "***", text)
-    return SECRET_ASSIGNMENT.sub(lambda m: m.group(1) + "***", text)
+def credential_like(text: str) -> bool:
+    """True when a command (or a joined block of lines) may carry a credential; such text is never printed."""
+    if CREDENTIAL_WORDS.search(text) or URL_USERINFO.search(text) or USER_FLAG.search(text):
+        return True
+    words = text.split()
+    while words and (re.match(r"^[A-Za-z_]\w*=", words[0]) or words[0] in ("sudo", "exec", "time", "env")):
+        words.pop(0)
+    return bool(words) and os.path.basename(words[0]) in CREDENTIAL_TOOLS and bool(TOOL_SECRET_FLAG.search(text))
+
+
+def mask_url_userinfo(text: str) -> str:
+    """Names and details only hold keys, images and paths; drop any URL user information they might contain."""
+    return URL_USERINFO_MASK.sub("***@", text)
 
 
 def _indent(line: str) -> int:
@@ -136,25 +140,35 @@ def hcl_problem(text: str) -> Optional[str]:
     return None if depth == 0 else "unclosed brace"
 
 
-def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str]]:
-    """List (line, key, command) for block scalars (`|`, `>`), inline values and `-` lists under the given keys.
+def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str, bool]]:
+    """List (line, key, command, withheld) for block scalars (`|`, `>`), inline values and `-` lists under the keys.
 
-    Blank lines and comments are skipped and each distinct command is returned once, with its first line.
+    Blank lines and comments are skipped and each distinct command is returned once, with its first line. A command
+    is `withheld` when it, or any line of the folded, continued or heredoc block it belongs to, is credential-like.
     """
     lines = text.split("\n")
-    found: List[Tuple[int, str, str]] = []
+    found: List[List[Any]] = []
     seen: Set[str] = set()
 
-    def add(number: int, key: str, command: str) -> None:
+    def add(number: int, key: str, command: str, flagged: bool = False) -> None:
         command = command.strip()
         if command and command not in seen:
             seen.add(command)
-            found.append((number, key, command))
+            found.append([number, key, command, flagged or credential_like(command)])
 
-    def block(start: int, parent_indent: int, key: str) -> int:
+    def block(start: int, parent_indent: int, key: str, folded: bool) -> int:
         """Block scalar lines: one command per line; `\\` continuations are joined and heredoc bodies skipped."""
         j, heredoc = start, None
+        first = len(found)
         pending: Optional[Tuple[int, str]] = None
+        last_heredoc: Optional[int] = None
+
+        def flush() -> None:
+            nonlocal pending
+            if pending:
+                add(pending[0], key, pending[1])
+                pending = None
+
         while j < len(lines):
             raw = lines[j]
             if raw.strip() and _indent(raw) <= parent_indent:
@@ -162,19 +176,26 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str]
             content = raw.strip()
             j += 1
             if heredoc is not None:
-                heredoc = None if content == heredoc else heredoc
+                if content == heredoc:
+                    heredoc = None
+                elif last_heredoc is not None and credential_like(content):
+                    found[last_heredoc][3] = True
                 continue
             if not content or content.startswith("#"):
+                flush()  # a continuation never joins across a blank or comment line
                 continue
             pending = (pending[0], pending[1].rstrip("\\").rstrip() + " " + content) if pending else (j, content)
             if pending[1].endswith("\\"):
                 continue
-            marker = re.search(r"<<-?\s*[\"']?(\w+)[\"']?", content)
+            marker = None if "$((" in content else re.search(r"(?<!<)<<(?!<)-?\s*[\"']?([A-Za-z_]\w*)[\"']?", content)
             heredoc = marker.group(1) if marker else None
-            add(pending[0], key, pending[1])
-            pending = None
-        if pending:
-            add(pending[0], key, pending[1])
+            before = len(found)
+            flush()
+            last_heredoc = before if heredoc is not None and len(found) > before else None
+        flush()
+        if folded and any(entry[3] for entry in found[first:]):
+            for entry in found[first:]:
+                entry[3] = True
         return j
 
     i = 0
@@ -189,7 +210,7 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str]
         if value.startswith("#"):
             value = ""
         if BLOCK_SCALAR.match(value):
-            i = block(i + 1, key_col, key)
+            i = block(i + 1, key_col, key, value.startswith(">"))
         elif value:
             if value.startswith("["):
                 for part in re.findall(r"\"([^\"]*)\"|'([^']*)'|([^,\[\]]+)", value):
@@ -215,7 +236,7 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str]
                     if indent == item_indent:
                         body = stripped[1:].strip()
                         if BLOCK_SCALAR.match(body):
-                            j = block(j + 1, indent, key)
+                            j = block(j + 1, indent, key, body.startswith(">"))
                             last = None
                             continue
                         if body and not body.startswith(("*", "!", "#")):
@@ -224,12 +245,14 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str]
                             last = before if len(found) > before else None
                     j += 1
                 elif item_indent is not None and indent > item_indent and last is not None:
-                    found[last] = (found[last][0], key, found[last][2] + " " + _plain(stripped))
+                    joined = found[last][2] + " " + _plain(stripped)
+                    found[last][2] = joined
+                    found[last][3] = bool(found[last][3]) or credential_like(joined)
                     j += 1
                 else:
                     break
             i = i + 1 if item_indent is None else j
-    return found
+    return [(int(n), str(k), str(c), bool(w)) for n, k, c, w in found]
 
 
 class _Context:
@@ -268,7 +291,9 @@ class _Context:
             return self._cache[rel]
         result: Optional[str] = None
         checked = self._unsafe(rel)
-        if checked is not None:
+        if checked is None:
+            self._skip(rel, "not accessible (missing or lstat failed)")
+        else:
             meta, reason = checked
             assert meta is not None
             if reason is None and meta.st_size > MAX_MANIFEST_BYTES:
@@ -288,6 +313,7 @@ class _Context:
         """A regular, non-symlink file exists (its content is not read)."""
         checked = self._unsafe(rel)
         if checked is None:
+            self._skip(rel, "not accessible (missing or lstat failed)")
             return False
         if checked[1]:
             self._skip(rel, checked[1])
@@ -295,18 +321,20 @@ class _Context:
         return True
 
     def add(self, category: str, name: str, path: str, detail: str, confidence: str, line: Optional[int] = None,
-            note: Optional[str] = None) -> None:
+            note: Optional[str] = None, tool: Optional[str] = None) -> None:
         key = (category, name, path, line, detail)
         if key in self._keys:
             return
         self._keys.add(key)
-        evidence: Dict[str, Any] = {"path": path, "detail": redact(detail)}
+        evidence: Dict[str, Any] = {"path": path, "detail": mask_url_userinfo(detail)}
         if line is not None:
             evidence["line"] = line
-        item: Dict[str, Any] = {"category": category, "name": redact(name), "evidence": evidence,
+        item: Dict[str, Any] = {"category": category, "name": mask_url_userinfo(name), "evidence": evidence,
                                 "confidence": confidence}
         if note:
             item["note"] = note
+        if tool:
+            item["tool"] = tool
         self.items.append(item)
 
 
@@ -577,9 +605,11 @@ def _ci(ctx: _Context) -> None:
                 ctx.add("ci", system, rel, "CI file name", "low", note=f"parse note: {problem}")
                 break
             ctx.add("ci", system, rel, "CI configuration file", "high")
-            for number, key, command in scan_commands(body, keys):
-                masked = redact(command)  # mask first, then truncate, so a cut can never expose a value
-                shown = masked if len(masked) <= MAX_COMMAND_CHARS else masked[:MAX_COMMAND_CHARS] + "..."
+            for number, key, command, withheld in scan_commands(body, keys):
+                if withheld:
+                    ctx.add("ci", WITHHELD, rel, f"{key}:", "high", number, tool=_command_tool(command))
+                    continue
+                shown = command if len(command) <= MAX_COMMAND_CHARS else command[:MAX_COMMAND_CHARS] + "..."
                 ctx.add("ci", shown, rel, f"{key}:", "high", number)
             break
 
@@ -623,7 +653,7 @@ def _tools(ctx: _Context) -> None:
             confidence = item["confidence"]
             label = item["name"]
         elif item["category"] == "ci" and item["evidence"].get("line") is not None:
-            tool = _command_tool(item["name"])
+            tool = item.get("tool") or _command_tool(item["name"])
             confidence = "medium"  # inferred from a command
             label = "CI command"
         else:

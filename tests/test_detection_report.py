@@ -11,10 +11,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import WorkflowTestCase
+from helpers import WorkflowTestCase, git
 
 from aidw.adapters.detect import project_files
-from aidw.adapters.report import detect_report, redact, render_report, scan_commands
+from aidw.adapters.report import WITHHELD, credential_like, detect_report, render_report, scan_commands
 from aidw.adapters.safe_manifest import MAX_MANIFEST_BYTES
 
 SENTINEL = "s3cr3t-sentinel-9f2"
@@ -131,7 +131,7 @@ class DetectionReportTests(WorkflowTestCase):
         self.assertEqual({i["name"] for i in report["items"] if i["category"] == "instructions"},
                          {"CLAUDE.md", "AGENTS.md", "GEMINI.md", "Cursor rules", "Copilot instructions"})
         for entry in report["items"]:
-            self.assertEqual(set(entry) - {"note", "found"}, {"category", "name", "evidence", "confidence"})
+            self.assertEqual(set(entry) - {"note", "found", "tool"}, {"category", "name", "evidence", "confidence"})
             self.assertIn(entry["confidence"], ("high", "medium", "low"))
             self.assertIn("path", entry["evidence"])
 
@@ -162,7 +162,7 @@ class DetectionReportTests(WorkflowTestCase):
     def test_scan_commands_edge_shapes(self):
         text = "  script:\n  - one\n  - two\n    cont\nother: x\nrun: a # c\nrun: \"b # d\"\n"
         got = scan_commands(text, ("script", "run"))
-        self.assertEqual([(n, c) for n, _, c in got], [(2, "one"), (3, "two cont"), (6, "a"), (7, "b # d")])
+        self.assertEqual([(n, c) for n, _, c, _ in got], [(2, "one"), (3, "two cont"), (6, "a"), (7, "b # d")])
 
     def test_empty_repository(self):  # EC-1
         empty = Path(tempfile.mkdtemp(prefix="aidw-empty-", dir=self.tmp))
@@ -222,8 +222,7 @@ class DetectionReportTests(WorkflowTestCase):
         self.assertFalse((self.repo / ".ai-dev-workflow").exists())
         for output in (text, as_json):
             self.assertNotIn(SENTINEL, output)
-        self.assertIn("echo $TOKEN", text)
-        self.assertEqual(redact("TOKEN=$X"), "TOKEN=$X")
+        self.assertIn(WITHHELD, text)
 
     def test_discover_and_recommended_checks_unchanged(self):  # AC-3
         self.write("pyproject.toml", "[project]\nname='x'\n")
@@ -259,27 +258,71 @@ class DetectionReportTests(WorkflowTestCase):
         self.assertIn("implied by", tools["docker"]["evidence"]["detail"])
         self.assertFalse(marker.exists())
 
-    def test_masking_covers_common_credential_forms(self):  # AC-4
-        forms = [f"curl -H 'Authorization: token ghp_{SENTINEL}' x", f"curl -H \"Authorization: Bearer {SENTINEL}\" x",
-                 f"docker login -p {SENTINEL} reg", f"docker login --{PW}={SENTINEL} reg", f"mysql -p{SENTINEL} db",
+    def ci_report(self, commands: list, folded: list | None = None) -> tuple:
+        body = "t:\n  script:\n" + "".join(f"    - {c}\n" for c in commands)
+        if folded:
+            body += "    - >\n" + "".join(f"      {c}\n" for c in folded)
+        self.write(".gitlab-ci.yml", body)
+        return self.report(), self.wf("detect"), self.wf("detect", "--json")
+
+    def test_credential_commands_are_withheld(self):  # AC-4
+        forms = [f"aws configure set aws_secret_access_key {SENTINEL}", f"curl -uadmin:{SENTINEL} https://h",
                  f"curl -u admin:{SENTINEL} https://h", f"curl --user admin:{SENTINEL} https://h",
-                 f"git clone https://{USERINFO}host/r.git", f"git clone https://tok{SENTINEL}@host/r.git",
-                 f"export API_TOKEN={SENTINEL}", f"run --api-key {SENTINEL}", "x -H 'X-Api-" + f"Key: {SENTINEL}'",
-                 f"PG{PW.upper()}={SENTINEL} psql", f"deploy --{PW} \"{SENTINEL} two\""]
+                 f"redis-cli -a {SENTINEL} ping", f"MYSQL_PWD={SENTINEL} mysql db", f"zip -P {SENTINEL} a.zip f",
+                 f"deploy --client-secret {SENTINEL}", f"deploy --api_key {SENTINEL}",
+                 f"pwsh -Command x -{PW.capitalize()} {SENTINEL}", f"npm config set //reg/:_authToken {SENTINEL}",
+                 f"export GH_PAT={SENTINEL}", f"curl -H 'Cookie: session={SENTINEL}' h",
+                 f"echo {SENTINEL} | docker login --{PW}-stdin", f"docker login -p {SENTINEL} reg",
+                 f"mysql -p{SENTINEL} db", f"cat <<< {SENTINEL}", "git clone https://u" + ":" + f"{SENTINEL}@ss@h/r.git",
+                 f"curl -H 'X-Thing: Bearer {SENTINEL}' h", f"x --key {SENTINEL}", f"ssh -k {SENTINEL} h",
+                 f"curl -H 'Authorization: token ghp_{SENTINEL}' x", f"export API_TOKEN={SENTINEL}",
+                 "x" * 400 + f" --{PW} {SENTINEL}"]
         for form in forms:
-            self.assertNotIn(SENTINEL, redact(form), form)
-            self.assertNotIn(" two", redact(form), form)
-        self.assertEqual(redact("psql -p 5432 -h db"), "psql -p 5432 -h db")  # a port is not a credential
-        self.assertEqual(redact("curl -u $USER:$PASS x"), "curl -u $USER:$PASS x")
-        self.write(".gitlab-ci.yml", "t:\n  script:\n" + "".join(f"    - {f}\n" for f in forms)
-                   + f"    - {'x' * 285} --{PW} {SENTINEL}\n")
-        for output in (self.wf("detect"), self.wf("detect", "--json")):
+            self.assertTrue(credential_like(form), form)
+        report, text, as_json = self.ci_report(forms, folded=["deploy", f"--{PW} {SENTINEL}", "after"])
+        commands = [i for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
+        self.assertEqual({i["name"] for i in commands}, {WITHHELD})
+        self.assertEqual(len(commands), len(forms) + 3)  # the whole folded block is withheld, every line of it
+        for output in (text, as_json):
             self.assertNotIn(SENTINEL, output)
+            self.assertNotIn("deploy", output)
+            self.assertNotIn("after", output)
+        self.assertIn("docker", {i["tool"] for i in commands if "tool" in i})
+
+    def test_ordinary_commands_print_unchanged(self):
+        ordinary = ["mkdir -p a/b", "cp -pr a b", "docker run -p 8080:80 img", "pytest -p no:cacheprovider",
+                    "psql -c 'select 1'", "make test", "pwd"]
+        report, text, _ = self.ci_report(ordinary)
+        names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
+        self.assertEqual(names, ordinary)
+        self.assertNotIn(WITHHELD, text)
+
+    def test_withholding_is_applied_before_truncation(self):
+        report, text, _ = self.ci_report(["x" * 400 + f" --{PW} {SENTINEL}", "y" * 400])
+        names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
+        self.assertEqual(names, [WITHHELD, "y" * 300 + "..."])
+        self.assertNotIn(SENTINEL, text)
+
+    def test_withheld_command_still_implies_its_tool(self):
+        self.write(".gitlab-ci.yml", f"t:\n  script:\n    - docker login -p {SENTINEL} reg\n")
+        tools = {i["name"]: i for i in self.report()["items"] if i["category"] == "tools"}
+        self.assertEqual(tools["docker"]["evidence"]["detail"], "implied by CI command")
+        self.assertEqual(tools["docker"]["confidence"], "medium")
+
+    def test_heredoc_bodies_with_credentials_withhold_the_command(self):
+        self.write(".gitlab-ci.yml", f"t:\n  script:\n    - |\n      cat > f <<EOF\n      token={SENTINEL}\n      EOF\n"
+                   "      echo $((1<<2))\n      make x\n")
+        report = self.report()
+        names = [i["name"] for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
+        self.assertEqual(names, [WITHHELD, "echo $((1<<2))", "make x"])
+        self.assertNotIn(SENTINEL, self.wf("detect") + self.wf("detect", "--json"))
 
     def test_heredoc_bodies_and_continuations(self):
         text = ("  run: |\n    cat > f <<'EOF'\n    body line\n    EOF\n    make a \\\n      --flag\n    make b\n")
-        got = [(n, c) for n, _, c in scan_commands(text, ("run",))]
+        got = [(n, c) for n, _, c, _ in scan_commands(text, ("run",))]
         self.assertEqual(got, [(2, "cat > f <<'EOF'"), (5, "make a --flag"), (7, "make b")])
+        broken = "  run: |\n    make a \\\n\n    make b\n"
+        self.assertEqual([c for _, _, c, _ in scan_commands(broken, ("run",))], ["make a \\", "make b"])
 
     def test_kustomize_ansible_cfg_and_other_malformed_yaml(self):  # M1
         self.write("k/kustomization.yaml", "resources:\n  - a.yaml\n")
@@ -323,6 +366,14 @@ class DetectionReportTests(WorkflowTestCase):
             path.chmod(stat.S_IRUSR | stat.S_IWUSR)
         self.assertIn("unreadable", {s["path"]: s["reason"] for s in report["skipped"]}["Dockerfile"])
         self.assertEqual(self.find(report, "docker", "Dockerfile"), [])
+
+    def test_deleted_tracked_file_is_listed_as_skipped(self):
+        self.write("Dockerfile", "FROM node:20\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "dockerfile")
+        (self.repo / "Dockerfile").unlink()
+        skipped = {s["path"]: s["reason"] for s in self.report()["skipped"]}
+        self.assertIn("not accessible", skipped["Dockerfile"])
 
     def test_cli_json_and_text(self):
         self.write("Dockerfile", "FROM node:20\n")

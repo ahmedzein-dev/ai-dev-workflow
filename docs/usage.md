@@ -145,9 +145,14 @@ as skipped with the reason (the first 50, then a count). The scanner reads lines
 can be missed or reported at lower confidence.
 
 The command is read-only: it writes and applies nothing, runs no detected tool, and prints only keys, names and
-commands, never configuration values. Credential-looking values in reported commands are masked (`KEY=value`,
-`--password`/`-p` values, `curl -u user:pw`, `Authorization` and Bearer/Basic tokens, URL user information); the masking
-is pattern-based, so keep secrets out of CI command lines regardless. `discover` and the setup
+commands, never configuration values. A reported CI command that contains credential-like text is withheld: its
+line shows `[command withheld: contains credential-like text]` and only the tool it implies is kept. The rule is a
+conservative keyword match (secret, token, password, pwd, credential, auth, API or private key, cookie, bearer, login,
+session, `--key`, URL user information, `-u user:password`, `<<<`, and the password flags of tools such as redis-cli,
+zip, mysql, psql, ssh and openssl). A folded `>` block, a heredoc or a continued line is withheld as a whole if any line
+of it matches. Nothing beyond that rule is claimed, so keep secrets out of CI command lines regardless; withholding can
+also hide harmless commands that happen to contain one of those words. Items other than commands carry only keys, names
+and images, with URL user information removed. `discover` and the setup
 recommendations are unchanged.
 
 ## Task-state migration and recovery
