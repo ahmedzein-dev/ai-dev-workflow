@@ -7,8 +7,8 @@
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-C (owner directive: accelerated continuous execution)",
   "stage": "FINAL_REPORT",
-  "status": "active",
-  "outcome": null,
+  "status": "closed",
+  "outcome": "Completed with Limitations",
   "template": {
     "path": ".ai-dev-workflow/templates/spec-kit.md",
     "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
@@ -731,6 +731,34 @@
       "agent": "claude-code",
       "from": "AUDIT",
       "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T18:12:26Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "TESTING",
+      "reason": "Record the passing supported-platform CI run (DW-4) after the candidate was verified; no code change"
+    },
+    {
+      "at": "2026-12-09T18:12:32Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T18:16:16Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T18:16:30Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed with Limitations"
     }
   ],
   "baseline": {
@@ -745,7 +773,7 @@
       "captured_at": "2026-12-09T16:39:22Z"
     }
   },
-  "updated_at": "2026-12-09T17:42:52Z",
+  "updated_at": "2026-12-09T18:16:30Z",
   "depth": {
     "observations": [
       {
@@ -798,6 +826,15 @@
     }
   },
   "matrix_context": "9b2fce53b997def3052f7001885b305e5d5e3568dce200fa0aab17a32cc47b47",
-  "audit_context": "fbd60c4756e0a42a425c43496d885b42b2f84f7753d8be19505c5ebd51bb765e",
-  "report_context": "88ab3c5523deca1d9eb27a5dbaf150b59438a064f75ce3e4bc9333acc0027217"
+  "audit_context": "875528648c82c87111e8e72c76364e4193de461bc7c164ce2c3d0b72ccc651bc",
+  "unresolved_evidence_findings": {
+    "F-8": "Minor",
+    "F-9": "Minor",
+    "F-10": "Minor",
+    "F-11": "Minor",
+    "F-12": "Minor",
+    "F-13": "Minor"
+  },
+  "report_context": "17134895e2f354da7de0986f2728962b24a9953dce4aaa2609891e554ac13a35",
+  "closed_at": "2026-12-09T18:16:30Z"
 }

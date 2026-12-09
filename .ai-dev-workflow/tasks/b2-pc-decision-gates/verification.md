@@ -53,7 +53,7 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | DW-1 | Passed | check:unit — focused tests cover citation parsing, validity, plan-approval refusal and binding (A0 and A1), basis and re-evaluation, dependent plan and spec invalidation, the staleness report, the amendment delta, legacy and closed tasks and fail-closed cases (95 focused tests). |
 | DW-2 | Passed | check:unit — tests/test_staleness.py and tests/test_decisions.py pass, with the Scenario-G-style and PHASE_05 AC-5 unit tests. |
 | DW-3 | Passed | Decisions guide (citation table), usage guide, planning and specification references, CHANGELOG and the help golden are updated; the golden diff e1d02304 was approved by the owner on 2026-12-09 and the regenerated diff was byte-identical. |
-| DW-4 | Not Verified | check:unit, check:privacy, Ruff and Mypy pass and the L3 independent audit and re-review found no open blocking issue; supported-platform CI has not yet run on this exact candidate. |
+| DW-4 | Passed | check:unit, check:privacy, Ruff and Mypy pass, the L3 independent audit and re-review found no open blocking issue, and supported-platform CI passed on this exact candidate: GitHub Actions run 48365067620 on commit 23a23cc91d42 (phase-5/b2-pc-decision-gates), 7 of 7 jobs green (lint with ruff and mypy; Ubuntu, macOS and Windows on Python 3.9 and 3.13). |
 
 ## Behavioral checks
 
@@ -61,7 +61,7 @@ Focused and package tests on Python 3.13 and the new classes on Python 3.9.6; ad
 
 ## Limitations
 
-- Supported-platform CI has not run on this candidate (DW-4).
+- Supported-platform CI passed on this candidate (DW-4, run 48365067620, 7 of 7 jobs).
 - Performance is a recorded accepted risk, not optimised (see audit F-9).
 - Detection of ADR citations does not cover look-alike letters from other scripts or an ID split across lines (documented).
 - A one-time owner-authorized redaction of three absolute home-directory paths in this task's discovery metadata was made before the privacy check passed; no other task state, approval, check result or fingerprint changed.
