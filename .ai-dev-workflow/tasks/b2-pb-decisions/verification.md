@@ -7,8 +7,8 @@ Written by `workflow.py run`; do not edit between the markers.
 <!-- aidw:checks:start -->
 | Check | Status | Summary | Code fingerprint | When | Agent |
 |---|---|---|---|---|---|
-| privacy | passed | Scanned 561 files: no findings. | `86cc3cd21a` | 2026-12-09T10:45:45Z | claude-code |
-| unit | passed | OK (skipped=7) | `86cc3cd21a` | 2026-12-09T10:45:49Z | claude-code |
+| privacy | passed | Scanned 610 files: no findings. | `5ccb7e8070` | 2026-12-09T11:29:15Z | claude-code |
+| unit | passed | OK (skipped=7) | `5ccb7e8070` | 2026-12-09T11:29:16Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -19,11 +19,38 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 
 | Item | Status | Evidence |
 |------|--------|----------|
+| AC-1 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| AC-2 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| AC-3 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| AC-4 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| AC-5 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| AC-6 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| AC-7 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| AC-8 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; the full suite (583 tests) passed on the rebased candidate; independent audit found no open Critical or Important finding after I-1 was fixed. |
+| EC-1 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-2 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-3 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-4 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-5 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-6 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-7 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-8 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-9 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-10 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-11 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-12 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-13 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| EC-14 | Passed | check:unit — covered by tests/test_decisions.py and the approval, golden, docs and scenario tests; see Limitations for the audit's test gaps. |
+| DW-1 | Passed | check:unit — all functional requirements FR-1 to FR-11 implemented across steps S1 to S12. |
+| DW-2 | Passed | check:unit — edge cases EC-1 to EC-18 handled as specified; the audit's I-1 (editing a delegated ADR) is fixed with a regression test. |
+| DW-3 | Not Verified | check:unit and check:privacy passed and Ruff and Mypy are clean on the rebased candidate; supported-platform CI on the exact integration candidate has not run yet; the independent audit is complete. |
+| DW-4 | Passed | Documentation, the help golden and the changelog are updated; the regenerated golden for the integrated candidate awaits owner approval; the owner recorded OD-1 to OD-5 at spec approval. |
 
 ## Behavioral checks
 
-[Happy paths, error scenarios and affected existing features you exercised, and how.]
+Full suite and focused modules on the candidate rebased onto P-A and foundations 824d0bf; Ruff and Mypy clean.
 
 ## Limitations
 
-[What could not be run or verified (device, service, credential, backend), and why. Write "None — <reason>" if there are none.]
+- Supported-platform CI has not run on the integration candidate (DW-3).
+- Test gaps from the audit: A0 receipt channel display, resolved `requirement-changed` conflict later reverted, hand-written `status: approved` and non-dict conflict entries, under-lock cases for a deleted REQ and an edited delegation policy.

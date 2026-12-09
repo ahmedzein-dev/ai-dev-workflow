@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:53:55Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-B (owner directive: accelerated continuous execution)",
-  "stage": "TESTING",
+  "stage": "FINAL_REPORT",
   "status": "active",
   "outcome": null,
   "template": {
@@ -347,6 +347,82 @@
       "status": "passed",
       "summary": "OK (skipped=7)",
       "fingerprint": "86cc3cd21a05ac8133cba40f280f69641503620de5e6d9f9ce4af1b6d3a06789"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T11:03:22Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "2230a911b4e3cc40fe4bd8bb4b524b8f857f9c3ccaa8a7fa8c73f8eb6d51c320",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 609 files: no findings.",
+      "fingerprint": "5ccb7e8070da88540b68d54bcbca4626e8581c5681cac8b012ad1c312d0cb25a"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T11:03:23Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "5bbc36c6fd03489ecbb7837a900d0711333739b30cabf47902dae39e7d8b3b29",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 520.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "5ccb7e8070da88540b68d54bcbca4626e8581c5681cac8b012ad1c312d0cb25a"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T11:29:15Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "2230a911b4e3cc40fe4bd8bb4b524b8f857f9c3ccaa8a7fa8c73f8eb6d51c320",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 610 files: no findings.",
+      "fingerprint": "5ccb7e8070da88540b68d54bcbca4626e8581c5681cac8b012ad1c312d0cb25a"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T11:29:16Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "5bbc36c6fd03489ecbb7837a900d0711333739b30cabf47902dae39e7d8b3b29",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 500.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "5ccb7e8070da88540b68d54bcbca4626e8581c5681cac8b012ad1c312d0cb25a"
     }
   ],
   "checkpoints": [
@@ -711,6 +787,64 @@
       "agent": "claude-code",
       "check": "unit",
       "status": "passed"
+    },
+    {
+      "at": "2026-12-09T11:03:22Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T11:12:03Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T11:29:14Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Re-enter TESTING so acceptance evidence inputs match the rebased candidate"
+    },
+    {
+      "at": "2026-12-09T11:29:14Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING after the rebase and the I-1 fix"
+    },
+    {
+      "at": "2026-12-09T11:29:16Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T11:37:37Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T11:37:43Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T11:37:43Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -725,7 +859,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T10:53:02Z",
+  "updated_at": "2026-12-09T11:37:43Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -763,5 +897,17 @@
       "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
     }
   },
-  "matrix_context": "dd7d1b06855a0bfb814a01f6b321d8bf9dea2a2c214396d7157f0da543f377e8"
+  "matrix_context": "15a7d96cdabfae23188f9063f49be890d57bbbd19d5612a167a8e8328dfb3624",
+  "unresolved_evidence_findings": {
+    "F-2": "Minor",
+    "F-3": "Minor",
+    "F-4": "Minor",
+    "F-5": "Minor",
+    "F-6": "Minor",
+    "F-7": "Minor",
+    "F-8": "Minor",
+    "F-9": "Minor"
+  },
+  "audit_context": "85e3db9135bc935ae4a4848f6e456b10e5c84bdb65eae795fa97315d19395650",
+  "report_context": "e2f72cd201e440275e3ad60796bc9a6b3bfcc2674ae9430e199ae3be38b144ad"
 }
