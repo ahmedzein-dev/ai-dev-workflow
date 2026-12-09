@@ -127,8 +127,60 @@ python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py status            #
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py status <task>     # one task, with the next step
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py check             # validate all records and engineering references
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py outcome <task>    # highest status the evidence allows
+python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py detect [--json]   # read-only detection report
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py --help
 ```
+
+### Detection report
+
+`detect` prints what the repository contains beyond languages and package managers: databases (compose services and
+images, client dependencies, migration directories), infrastructure as code (Terraform, Pulumi, CloudFormation or SAM,
+Helm, Kubernetes, Ansible), Docker (Dockerfile, compose files, `.dockerignore`, base images), CI (GitHub Actions, GitLab
+CI, CircleCI and Azure Pipelines, with every command from `run:` and `script:` blocks and its line), instruction files
+(`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor rules, Copilot instructions) and the tools these imply, marked found or
+missing on PATH. Each item shows its evidence (file and matched key or line) and a confidence: high for an explicit file
+or key, medium for an inference from a dependency or command, low for a name match only. Clearly malformed files (tab indentation, no content, unbalanced
+Terraform braces) are reported at low confidence with a parse note. Symlinked, oversized or unreadable files are listed
+as skipped with the reason (the first 50, then a count). The scanner reads lines, not full YAML, so unusual structure
+can be missed or reported at lower confidence.
+
+The command is read-only: it writes and applies nothing, runs no detected tool, and prints only keys, names and
+commands, never configuration values.
+
+CI commands are shown only when every token is on a fixed list; everything else is withheld. A command is printed only
+if it is plain ASCII and each shell segment (split on `&&`, `||`, `;` and `|`) is `cd` with a fixed path word or starts
+with a known build, test or lint tool (npm, yarn, pnpm, pip, pipx, uv, poetry, python and python3 with `-m pytest`,
+`-m unittest`, `-m ruff` or `-m mypy`, pytest, tox, go, cargo, make, cmake, mvn, mvnw, gradle, gradlew, dotnet, flutter,
+dart, bundle, rake, composer, php, ruff, mypy, eslint, prettier, black; `terraform` fmt, validate, plan or init;
+`docker` build, compose config or compose build; `kubectl` apply, get or diff; `helm` lint or template; `git` status,
+diff or log). Every other token must be on one of two closed lists: a value-free flag (for example `-q`, `-v`, `--ci`,
+`--check`, `--fix`, `--locked`, `--frozen-lockfile`, `--no-cache-dir`; a flag that takes a value is not listed) or a
+fixed word or path (for example `test`, `tests`, `build`, `lint`, `check`, `install`, `ci`, `run`, `.`, `src`, `tests/`).
+A token is never accepted because it merely looks like a word, a flag or a path, so an argument such as a passphrase, an
+identifier or a flag value is withheld. Any uppercase letter, quote, `=`, `:`, `@`, `$`, redirect or other character, any
+tool outside the list, or a word such as login, logout, auth, config, secret, exec, publish or token makes the whole
+command withheld, as does text containing secret, token, passw, credential, auth, cookie, bearer, login, session, an API
+or private key, a `NAME_PAT=` or `...key=` assignment, `--key`, `<<<`, or a password flag of a credential tool.
+Multi-line items and `\` continuations are withheld, and a block scalar (`|`, `>`, `|-`, `>-`, `|+`) prints only if
+every line of it prints, otherwise the whole block is withheld.
+
+A withheld command shows `[command withheld]` with its file and line, and the tool it implies when that tool is a known
+one, so the tool still appears under tools on PATH. Many ordinary commands (`echo`, `mkdir -p`, scripts, custom `npm run`
+script names, `Makefile` targets outside the fixed words, anything with an argument value) are therefore not shown. A
+file path is printed only in a plain bounded shape without a key-like prefix or a long opaque run, and the file name of a CI file only when it is one of a few fixed
+names (`ci`, `main`, `test`, `build`, `lint`, `release`, `deploy` and similar); otherwise it shows as `[path withheld]`. Limits of secret protection, stated plainly: the report is a structure report, not a secret scanner. The closed
+vocabulary protects CI command text only. Names and paths of other items (directories, dependency files, migration
+folders, image repositories, dependency, service and resource names) come from the repository and are printed as found,
+after only masking of URL user information, a check for key-like prefixes and long opaque runs, and the image tag
+rules; a short or unprefixed secret-like directory name is therefore printed, in the text and the JSON output and in the
+skipped-files list. Withholding hides a CI command, not its existence: its line number, key and file presence, and the
+tool it implies, are still reported. Only GitHub Actions, GitLab CI, CircleCI and Azure Pipelines files are read. The
+report never reads `.env` or other secret files and never runs anything. Keep secrets out of CI command
+lines. Image names and other items carry only keys, names and images: user information (everything before the last `@`)
+and digests are removed, and a key-like or long mixed tag is replaced by `[tag withheld]`.
+
+`discover` and the setup
+recommendations are unchanged.
 
 ## Task-state migration and recovery
 
