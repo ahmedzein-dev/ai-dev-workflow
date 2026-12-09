@@ -83,6 +83,28 @@ class EngineeringStoreTest(unittest.TestCase):
         self.assertNotIn(synthetic, str(error.exception))
         self.assertFalse((self.repo / ROOT).exists())
 
+    def test_adr_lifecycle_statuses_are_writable_but_approved_is_not(self) -> None:
+        base = {"title": "Decision", "problem": "Tradeoffs"}
+        statuses = ("draft", "proposed", "under-discussion", "rejected", "deferred", "superseded",
+                    "needs-re-evaluation")
+        for number, status in enumerate(statuses, 1):
+            with self.subTest(status=status):
+                record = self.store.create("ADR", {**base, "slug": f"s{number}", "status": status})
+                self.assertEqual(status, self.store.read(record["id"])["fields"]["status"])
+        record = self.store.read("ADR-0001")
+        for status in ("approved", "as-is", "Approved", 1):
+            with self.subTest(refused=status):
+                with self.assertRaisesRegex(WorkflowError, "approved is derived"):
+                    self.store.update(record["id"], record["revision"], {**record["fields"], "status": status})
+        self.assertEqual("draft", self.store.read("ADR-0001")["fields"]["status"])
+        for family, fields in (("CMP", {"name": "Library", "responsibility": "Core"}),
+                               ("DGM", {"title": "Diagram", "type": "flowchart", "slug": "d"})):
+            for status in ("under-discussion", "approved"):
+                with self.subTest(family=family, status=status):
+                    with self.assertRaisesRegex(WorkflowError, "draft or proposed"):
+                        self.store.create(family, {**fields, "status": status},
+                                          diagram="flowchart TD\n  A --> B\n" if family == "DGM" else None)
+
     def test_concurrent_allocation_and_revision(self) -> None:
         self.store.initialize()
         ctx = multiprocessing.get_context("spawn")
