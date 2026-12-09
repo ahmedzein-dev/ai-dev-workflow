@@ -85,7 +85,7 @@ options:
   --session SESSION     Agent session id (Claude Code: ${CLAUDE_SESSION_ID}).
 
 === workflow.py status --help ===
-usage: workflow.py status [-h] [--repo REPO] [--agent AGENT] [--json] [task]
+usage: workflow.py status [-h] [--repo REPO] [--agent AGENT] [--json] [--details] [task]
 
 positional arguments:
   task
@@ -95,6 +95,8 @@ options:
   --repo REPO    Path inside the project's git repository (default: current directory).
   --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
   --json         Machine-readable output where supported.
+  --details      With a task: show the full approval, progress and warning details after the next
+                 action.
 
 === workflow.py depth --help ===
 usage: workflow.py depth [-h] [--repo REPO] [--agent AGENT] [--json] [--observe SIGNAL=EVIDENCE | --resolve {L0,L1,L2,L3} | --experience {quick,standard,deep}] [--affected-path AFFECTED_PATH] [--topic TOPIC] [--expect-revision EXPECT_REVISION] [--reason REASON] task
