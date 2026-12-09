@@ -1,35 +1,28 @@
-# Final Report: Bundle 2 P-C: decision-aware plan gates and staleness: F5.3.1, F5.3.2
+# Final Report: Bundle 2 P-C decision-aware plan gates and staleness
 
 ## 1. Overall Status
 
-**Status:** [Completed | Completed with Limitations | Partially Completed | Blocked]
+**Status:** Partially Completed
 
-[Why this status. If it is not Completed, what keeps it from being higher (see `workflow.py outcome`).]
+All implementation, local verification, the owner-approved golden and the independent L3 audit and re-review are complete; supported-platform CI on the exact candidate has not run (DW-4). The status is raised once it passes.
 
 ## 2. What Was Implemented
-
-[The delivered functionality and the main components changed.]
+F5.3.1: plan citations of ADRs (canonical IDs, non-canonical and hidden forms reported), the read-only decision validity check, plan-approval refusal and binding for A0 and A1, dependent plan and spec invalidation. F5.3.2: engine-owned ADR basis, `decisions reevaluate`, derived needs-re-evaluation display, the read-only `staleness` report and the `amendment` delta.
 
 ## 3. Specification Compliance
-
-[Whether the result matches the approved spec; list any failed, blocked or unverified AC, EC and Done-when items.]
+AC-1 to AC-9 and EC-1 to EC-22 pass locally; the CI part of Done-when is not yet verified.
 
 ## 4. Testing Results
-
-[Checks and tests run; what passed, what failed, what could not run; important coverage limits.]
+Full suite OK (544 s), privacy scan clean, Ruff and Mypy clean, 95 focused tests including new audit regression tests; new classes also pass on Python 3.9.6.
 
 ## 5. Code Audit
-
-[Critical, Important and Minor findings and how each was resolved. If none: "No issues were identified within the reviewed scope."]
+Two Important findings (binding race, citation escapes) fixed and re-reviewed; one further Minor fix class and several Minor limits disclosed.
 
 ## 6. Edge Cases and Regression Risks
-
-[Important edge cases and the regression risks that remain.]
+Legacy ADRs without a basis read needs re-evaluation (owner decision A). ADR validation costs about 2.2 s to 5.1 s per approval_status call at 64 cited ADRs (accepted risk). A one-time owner-authorized redaction of three absolute home paths in this task's discovery metadata was made; recorded as a usability and privacy finding for future prevention.
 
 ## 7. Pending Dependencies
-
-[What waits on the user, backend, design, API changes, configuration or more testing. Write "None — nothing is pending." if so.]
+Cross-platform CI on the exact candidate.
 
 ## 8. Next Actions
-
-[Only the necessary next steps.]
+Run CI, then raise the status and close.

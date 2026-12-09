@@ -5,7 +5,10 @@
 Written by `workflow.py run`; do not edit between the markers.
 
 <!-- aidw:checks:start -->
-_No checks recorded yet. Run `workflow.py run <task> <check>`._
+| Check | Status | Summary | Code fingerprint | When | Agent |
+|---|---|---|---|---|---|
+| privacy | passed | Scanned 715 files: no findings. | `5b06d332ba` | 2026-12-09T17:42:19Z | claude-code |
+| unit | passed | OK (skipped=7) | `5b06d332ba` | 2026-12-09T17:30:15Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -16,11 +19,49 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 
 | Item | Status | Evidence |
 |------|--------|----------|
+| AC-1 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-2 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-3 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-4 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-5 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-6 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-7 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-8 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| AC-9 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest); the full suite passed at fingerprint 5b06d332ba. |
+| EC-1 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-2 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-3 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-4 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-5 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-6 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-7 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-8 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-9 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-10 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-11 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-12 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-13 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-14 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-15 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-16 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-17 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-18 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-19 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-20 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-21 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| EC-22 | Passed | check:unit — covered by tests/test_staleness.py, tests/test_decisions.py, tests/test_api.py (DecisionGateApiTest). |
+| DW-1 | Passed | check:unit — focused tests cover citation parsing, validity, plan-approval refusal and binding (A0 and A1), basis and re-evaluation, dependent plan and spec invalidation, the staleness report, the amendment delta, legacy and closed tasks and fail-closed cases (95 focused tests). |
+| DW-2 | Passed | check:unit — tests/test_staleness.py and tests/test_decisions.py pass, with the Scenario-G-style and PHASE_05 AC-5 unit tests. |
+| DW-3 | Passed | Decisions guide (citation table), usage guide, planning and specification references, CHANGELOG and the help golden are updated; the golden diff e1d02304 was approved by the owner on 2026-12-09 and the regenerated diff was byte-identical. |
+| DW-4 | Not Verified | check:unit, check:privacy, Ruff and Mypy pass and the L3 independent audit and re-review found no open blocking issue; supported-platform CI has not yet run on this exact candidate. |
 
 ## Behavioral checks
 
-[Happy paths, error scenarios and affected existing features you exercised, and how.]
+Focused and package tests on Python 3.13 and the new classes on Python 3.9.6; adversarial citation inputs (1 MB, 0.06 to 0.19 s); forced concurrent edit between review and confirm; legacy, closed and corrupt cases; measured ADR validation cost (about 2.2 s for 64 ADRs in 4 set scopes, about 5.1 s for 64 single scopes per approval_status call; status and A0 approve about 10 s in the worst case).
 
 ## Limitations
 
-[What could not be run or verified (device, service, credential, backend), and why. Write "None — <reason>" if there are none.]
+- Supported-platform CI has not run on this candidate (DW-4).
+- Performance is a recorded accepted risk, not optimised (see audit F-9).
+- Detection of ADR citations does not cover look-alike letters from other scripts or an ID split across lines (documented).
+- A one-time owner-authorized redaction of three absolute home-directory paths in this task's discovery metadata was made before the privacy check passed; no other task state, approval, check result or fingerprint changed.

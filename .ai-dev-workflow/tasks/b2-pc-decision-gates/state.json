@@ -6,7 +6,7 @@
   "created_at": "2026-12-09T06:34:11Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-C (owner directive: accelerated continuous execution)",
-  "stage": "IMPLEMENTATION",
+  "stage": "FINAL_REPORT",
   "status": "active",
   "outcome": null,
   "template": {
@@ -32,9 +32,9 @@
       "skills/ai-dev-workflow/scripts/aidw/store/engineering.py",
       "skills/ai-dev-workflow/scripts/aidw/records/engineering.py",
       "skills/ai-dev-workflow/scripts/aidw/constants.py",
-      "/Users/ahmedalhosani/Documents/ChatGPT/AIDevWorkflow/impl-b2a/.ai-dev-workflow/tasks/b2-pa-requirements-trace/spec.md",
-      "/Users/ahmedalhosani/Documents/ChatGPT/AIDevWorkflow/impl-b2b/.ai-dev-workflow/tasks/b2-pb-decisions/spec.md",
-      "/Users/ahmedalhosani/Documents/ChatGPT/AIDevWorkflow/impl-b2b/.ai-dev-workflow/tasks/b2-pb-decisions/plan.md"
+      "[sibling worktree impl-b2a] .ai-dev-workflow/tasks/b2-pa-requirements-trace/spec.md",
+      "[sibling worktree impl-b2b] .ai-dev-workflow/tasks/b2-pb-decisions/spec.md",
+      "[sibling worktree impl-b2b] .ai-dev-workflow/tasks/b2-pb-decisions/plan.md"
     ],
     "summary": "Make plan approval decision-aware and propagate staleness (F5.3.1, F5.3.2): plans cite canonical ADR IDs; plan approval (A0 and A1) is refused unless every cited ADR is approved and current, and binds each cited ADR revision in the plan approval record; ADRs record an engine-owned per-record digest basis of the requirements, constraints and assumptions they name, so a later change derives needs-re-evaluation; an approved plan of an active task loses validity through the existing approval_status check when a bound decision changes or needs re-evaluation, and the spec loses validity when a requirement mapped to the task changed since the baseline bound at spec approval (deferred to P-C by P-A); a read-only staleness report; amendment deltas naming changed steps, matrix rows, decisions and archived evidence at renewal. Designed against approved P-A (1d656821) and P-B (340c0ac2) specs; implementation waits until both are merged. Excludes supersede chains (F5.3.3), spec ADR citations, evidence carry-over (F2.5.3), new stages, gates, approval types or receipt schema changes."
   },
@@ -252,9 +252,103 @@
       "agent": "claude-code",
       "at": "2026-12-09T17:07:55Z",
       "generation": 1
+    },
+    "S10": {
+      "status": "done",
+      "files": [
+        "CHANGELOG.md",
+        "docs/decisions.md",
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/staleness.py",
+        "tests/golden/workflow-help.txt",
+        "tests/test_staleness.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:30:09Z",
+      "generation": 1
     }
   },
-  "checks": [],
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:30:14Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "7d1d2a17e9d3d2a2376eaec6f1328eb07d3bd3b686196d394ee83a2c345bb7c1",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.0,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: Scanned 715 files: 3 finding(s).",
+      "failure_kind": "exit-nonzero",
+      "fingerprint": "5b06d332ba6fd63414b4b849b40b59ed586bfeab26e706c2ea410cfcb3bc426a"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:30:15Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "4c30ee50be1c5166d952472692d4c22a335ee1821eb718ff936fd41c3e2db401",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 543.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "5b06d332ba6fd63414b4b849b40b59ed586bfeab26e706c2ea410cfcb3bc426a"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:39:21Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "7d1d2a17e9d3d2a2376eaec6f1328eb07d3bd3b686196d394ee83a2c345bb7c1",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.0,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: Scanned 715 files: 3 finding(s).",
+      "failure_kind": "exit-nonzero",
+      "fingerprint": "5b06d332ba6fd63414b4b849b40b59ed586bfeab26e706c2ea410cfcb3bc426a"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:42:19Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "7d1d2a17e9d3d2a2376eaec6f1328eb07d3bd3b686196d394ee83a2c345bb7c1",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 715 files: no findings.",
+      "fingerprint": "5b06d332ba6fd63414b4b849b40b59ed586bfeab26e706c2ea410cfcb3bc426a"
+    }
+  ],
   "checkpoints": [
     {
       "at": "2026-12-09T16:39:22Z",
@@ -352,6 +446,15 @@
       "valid": true,
       "changed_files": 19,
       "step": "S9"
+    },
+    {
+      "at": "2026-12-09T17:30:09Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "5b06d332ba6fd63414b4b849b40b59ed586bfeab26e706c2ea410cfcb3bc426a",
+      "valid": true,
+      "changed_files": 20,
+      "step": "S10"
     }
   ],
   "decisions": [
@@ -361,6 +464,13 @@
       "by": "owner",
       "recorded_by": "claude-code",
       "at": "2026-12-09T17:26:25Z"
+    },
+    {
+      "text": "Owner decision on the FR-5 versus FR-10 conflict: option A. An approved or legacy ADR that names records but has no basis reads needs re-evaluation (fail-closed) until decisions reevaluate runs",
+      "evidence": "Owner (chat, 2026-12-09), verbatim: \"A\". In answer to the question: \"For legacy ADRs that name records but have no basis, which do you want: A (fail-closed, as implemented; they read needs re-evaluation until decisions reevaluate) or B (read as before until their first decisions reevaluate or edit)?\"",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T17:30:09Z"
     }
   ],
   "excluded": [],
@@ -560,6 +670,67 @@
       "at": "2026-12-09T17:26:25Z",
       "event": "decision",
       "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T17:30:09Z",
+      "event": "decision",
+      "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T17:30:09Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S10",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:30:09Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-09T17:30:15Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-09T17:39:19Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T17:39:22Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-09T17:42:20Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T17:42:52Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T17:42:52Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -574,7 +745,7 @@
       "captured_at": "2026-12-09T16:39:22Z"
     }
   },
-  "updated_at": "2026-12-09T17:26:25Z",
+  "updated_at": "2026-12-09T17:42:52Z",
   "depth": {
     "observations": [
       {
@@ -601,15 +772,15 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T17:07:55Z",
-    "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+    "at": "2026-12-09T17:30:09Z",
+    "fingerprint": "5b06d332ba6fd63414b4b849b40b59ed586bfeab26e706c2ea410cfcb3bc426a",
     "changes": {
-      "CHANGELOG.md": "e42d3dc875cacc2317708665b61e807526c7d962",
-      "docs/decisions.md": "eeae6b6aa8c137b7320dc3acc283b53fcb7a8460",
+      "CHANGELOG.md": "f7cff698644d5e6d7d501ccdf3daa7468e3c7cc8",
+      "docs/decisions.md": "fb3fc76456a9df6c6f5e3f8c7a9646b0c454571e",
       "docs/usage.md": "fd729132d78efd18a2064c119ecb4d06adbb7bbc",
       "skills/ai-dev-workflow/references/planning-and-implementation.md": "b1249652193eb5211a67259a4c52cd6ad08e424f",
       "skills/ai-dev-workflow/references/specification.md": "1b3f5bbc807f956ad1409ce3801afeef25715f26",
-      "skills/ai-dev-workflow/scripts/aidw/api.py": "28daa2310b239e561a20f74f050eed34361bcceb",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "3b45f10cde55bcd4dc56dd083b56c7092c3193e5",
       "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "d596b1026404bb99ecec32e4a73f18ee0e0f76c3",
       "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "42cf5e6cb4365f546e682f40820c7a62cb4342fe",
       "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "370fa4a3d18c37a84f6be46fd160de8e5b78f677",
@@ -618,11 +789,15 @@
       "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "d151e7ee27f0c5c125a66424b3398d4b8adc9153",
       "skills/ai-dev-workflow/scripts/aidw/core/requirements.py": "b7639a32a34469108ab5bd357b6fc9791e714c55",
       "skills/ai-dev-workflow/scripts/aidw/core/spec.py": "0131605a4ff0983743e3c1fc933e4c8e32ccc366",
-      "skills/ai-dev-workflow/scripts/aidw/core/staleness.py": "76ccac20c02add773f92795bc9c97b5786e46c25",
+      "skills/ai-dev-workflow/scripts/aidw/core/staleness.py": "4e33d4d24855ec5daa6d86fba01a97d9c3060b75",
       "skills/ai-dev-workflow/scripts/aidw/errors.py": "94cff99191c4fa93620c13a59257cffb53d620ec",
+      "tests/golden/workflow-help.txt": "4ad3a95b110f13501ba67a5c167ea3504a3257bd",
       "tests/test_api.py": "1ba1402424d3a7343e821456a13dd31b3bdcb6ff",
       "tests/test_decisions.py": "9b1777d444c4b6718988ae939308be846b33328f",
-      "tests/test_staleness.py": "e49871e80f012efe6acb41eb45d4c6a85b6f0e82"
+      "tests/test_staleness.py": "0bd7a44594b2f829044fd08e4cb45389a4e35d24"
     }
-  }
+  },
+  "matrix_context": "9b2fce53b997def3052f7001885b305e5d5e3568dce200fa0aab17a32cc47b47",
+  "audit_context": "fbd60c4756e0a42a425c43496d885b42b2f84f7753d8be19505c5ebd51bb765e",
+  "report_context": "88ab3c5523deca1d9eb27a5dbaf150b59438a064f75ce3e4bc9333acc0027217"
 }
