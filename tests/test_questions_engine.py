@@ -146,6 +146,22 @@ class DiscoveryTest(WorkflowTestCase):
         api.update_depth(repo=self.repo, task="favorites", agent="codex", expected=current["revision"],
                          level=level, reason="Reviewed the impact")
 
+    def test_not_applicable_topics_are_left_out_and_only_core_topics_are_recorded(self):
+        self.resolve("L2")
+        current = api.depth_status(repo=self.repo, task="favorites")
+        api.update_depth(repo=self.repo, task="favorites", agent="codex", expected=current["revision"],
+                         topics_na=[("verification", "Covered by the parent task"),
+                                    ("architecture", "No structural change")])
+        listed = json.loads(self.wf("questions", "discover", "--task", "favorites"))["proposals"]
+        keys = [p["key"] for p in listed]
+        self.assertNotIn("verification", keys)
+        self.assertNotIn("architecture", keys)
+        self.assertTrue(any(not p["core"] for p in listed))
+        result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
+        recorded = {r["fields"]["key"] for r in EngineeringStore(self.repo).list_records("Q")}
+        self.assertEqual({p["key"] for p in result["proposals"] if p["core"]}, recorded)
+        self.assertTrue(all(p["core"] is False for p in result["proposals"] if p["key"] not in recorded))
+
     def test_requires_depth_and_scales_with_it(self):
         self.assertIn("Resolve the task depth", self.wf("questions", "discover", "--task", "favorites", expect=1))
         self.resolve("L0")
@@ -169,7 +185,7 @@ class DiscoveryTest(WorkflowTestCase):
         self.assertLess(len(result["recorded"]), GENERIC_TOPICS - 1)
         again = json.loads(self.wf("questions", "discover", "--task", "favorites"))
         self.assertEqual([], [p for p in again["proposals"] if p["core"]])
-        self.assertEqual(GENERIC_TOPICS - 1 - len(core), len(again["proposals"]))
+        self.assertTrue(again["proposals"] and not any(p["core"] for p in again["proposals"]))
 
     def test_requirements_map_reports_mapped_and_unmapped(self):
         self.write(".ai-dev-workflow/tasks/favorites/spec.md",

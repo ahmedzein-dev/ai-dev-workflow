@@ -255,8 +255,9 @@ changed, repeated questions, and questions whose answer was already derived. It 
 Attach dependencies when asking with `--ref RECORD_ID`; disposing the question records those records'
 revisions. A settled key or text can be asked again only with `--because RECORD_ID` naming a changed record.
 `questions discover --task TASK` proposes profile topics that the ledger has not asked, scaled by depth
-(none for L0, four core topics for L1, all topics for L2 and L3); `--record` records them as open
-questions. `requirements map --task TASK` reports which spec FR items are cited by a REQ source of the form
+(none for L0, four core topics for L1, all topics for L2 and L3), leaving out topics recorded as not
+applicable. Each row carries `core`; `--record` records only the core topics as open questions. The other rows
+are candidates: record one with `questions ask` only when it is relevant and the code cannot answer it. `requirements map --task TASK` reports which spec FR items are cited by a REQ source of the form
 `spec:TASK#FR-n`. When an answer belongs to someone else, `questions unknown ID --owner OWNER --option
 "LABEL=EFFECT" --recommendation TEXT --revision REVISION` stores the options and prints a ready-to-forward
 message; the question stays open until it is answered, assumed or deferred.
