@@ -5,7 +5,9 @@
 Written by `workflow.py run`; do not edit between the markers.
 
 <!-- aidw:checks:start -->
-_No checks recorded yet. Run `workflow.py run <task> <check>`._
+| Check | Status | Summary | Code fingerprint | When | Agent |
+|---|---|---|---|---|---|
+| privacy | passed | Scanned 561 files: no findings. | `c899281cca` | 2026-12-09T09:30:34Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
