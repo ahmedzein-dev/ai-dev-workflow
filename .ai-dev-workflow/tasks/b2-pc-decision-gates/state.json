@@ -40,31 +40,31 @@
   },
   "approvals": {},
   "spec_review": {
-    "spec_sha256": "90638995d2725411b849235f09488f26e57a227c129885d8a8f08ac2ce51fb40",
+    "spec_sha256": "0ffa1e85fe7f45325f4eda4cb6ca7f72a58948103eb8cd88f869a4f1851f9e08",
     "rules": {
       "J1": {
         "status": "pass",
-        "note": "Each FR names checkable tokens, fields, reasons, limits (64 citations, 64 IDs per delta list) and commands, and maps to an AC and edge case",
+        "note": "Each FR states an observable validity or refusal outcome",
         "agent": "claude-code",
-        "at": "2026-12-09T09:16:47Z"
+        "at": "2026-12-09T11:14:53Z"
       },
       "J2": {
         "status": "pass",
-        "note": "Each EC row names the exact refusal, invalid reason, retained state or report line",
+        "note": "EC-1 to EC-22 name the specific behavior",
         "agent": "claude-code",
-        "at": "2026-12-09T09:16:47Z"
+        "at": "2026-12-09T11:14:53Z"
       },
       "J3": {
         "status": "pass",
-        "note": "Follows inspected code: core/gates.py approval_status and _plan_review, core/spec.py plan_check, api.py _approval_ready/_review_context/_record_approval, core/evidence.py new_revision, core/generic_approvals.py status and receipts, store/engineering.py revision, core/requirements.py spec_map, agents/claude_hooks.py; approved P-A and P-B specs and P-B plan",
+        "note": "Reuses the P-A/P-B interfaces and existing readiness checks; no new gate, receipt or record family",
         "agent": "claude-code",
-        "at": "2026-12-09T09:16:47Z"
+        "at": "2026-12-09T11:14:53Z"
       },
       "J4": {
         "status": "pass",
-        "note": "Every FR is mapped to an AC and edge cases; FR-10 also to DW-3; PHASE_05 criteria owned by F5.6.x and F5.3.3 are tracked, not counted",
+        "note": "FR to AC and EC mapping in section 4 and Done-when",
         "agent": "claude-code",
-        "at": "2026-12-09T09:16:47Z"
+        "at": "2026-12-09T11:14:53Z"
       }
     },
     "map": {
@@ -200,6 +200,20 @@
       "agent": "claude-code",
       "from": "SPECIFICATION",
       "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T11:14:47Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "previous": "L2",
+      "level": "L3",
+      "reason": "Owner selected L3 (2026-12-09): approval validity, execution gates and governance are directly affected"
+    },
+    {
+      "at": "2026-12-09T11:14:53Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "0ffa1e85"
     }
   ],
   "baseline": {
@@ -209,7 +223,7 @@
       "captured_at": "2026-12-09T06:34:12Z"
     }
   },
-  "updated_at": "2026-12-09T09:16:52Z",
+  "updated_at": "2026-12-09T11:14:53Z",
   "depth": {
     "observations": [
       {
@@ -225,7 +239,7 @@
         "evidence": "Adds an engine-owned ADR basis and reevaluations fields and an additive decisions binding in the plan approval record"
       }
     ],
-    "resolved": "L2",
-    "reason": "Directed L2; reuses existing readiness and approval_status checks, no new receipt, approval type or gate. Prep note recommended L3 for invalidation semantics; owner decides at spec approval (OD-8)"
+    "resolved": "L3",
+    "reason": "Owner selected L3 (2026-12-09): approval validity, execution gates and governance are directly affected"
   }
 }
