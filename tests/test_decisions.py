@@ -86,6 +86,16 @@ class RecordTest(DecisionTestCase):
         with self.assertRaisesRegex(WorkflowError, "slug cannot change"):
             decisions.write(self.store, {"slug": "other"}, record_id=record["id"], revision=first["revision"])
 
+    def test_control_and_invisible_characters_are_refused(self):
+        for value in ("Esc \x1b[8m hidden", "C1 \x9b2J", "Bidi \u202e txt", "Nul \x00"):
+            with self.subTest(value=repr(value)):
+                with self.assertRaisesRegex(WorkflowError, "control or invisible"):
+                    self.draft(tradeoffs=value)
+                with self.assertRaisesRegex(WorkflowError, "control or invisible"):
+                    self.draft(recommendation={"choice": "A", "reasons": [value]})
+        self.assertEqual([], self.adrs())
+        self.assertEqual("Line one\nLine\ttwo", self.draft(tradeoffs="Line one\nLine\ttwo")["fields"]["tradeoffs"])
+
     def test_credential_looking_value_is_refused(self):
         synthetic = "ghp_" + "Z" * 36
         with self.assertRaises(WorkflowError) as error:
@@ -171,23 +181,30 @@ class LifecycleTest(DecisionTestCase):
 
 class ClassificationAndConflictTest(DecisionTestCase):
     def test_classification_rules(self):
-        record = self.draft()
-        consequential = decisions.classify(self.store, record["id"], record["revision"], "consequential",
-                                           tests=["affects-data", "cost"])
-        self.assertEqual({"tests": ["affects-data", "cost"], "reason": ""}, consequential["fields"]["class_reason"])
         current = {"exists": True, "status": "current"}
-        with self.assertRaisesRegex(WorkflowError, "cannot be delegated"):
-            decisions.classify(self.store, record["id"], consequential["revision"], "delegated",
-                               tests=["security"], reason="Small", policy=current)
+        plain = self.draft(slug="plain")
         for policy, message in (({}, "missing"), ({"exists": True, "status": "draft"}, "not approved"),
                                 ({"exists": True, "status": "stale"}, "edited after approval"),
                                 ({"exists": True, "status": "unavailable"}, "cannot be verified")):
             with self.assertRaisesRegex(WorkflowError, message):
-                decisions.classify(self.store, record["id"], consequential["revision"], "delegated",
+                decisions.classify(self.store, plain["id"], plain["revision"], "delegated",
                                    reason="Internal naming only.", policy=policy)
+        self.assertNotIn("class", self.store.read(plain["id"])["fields"])
+        record = self.draft()
+        consequential = decisions.classify(self.store, record["id"], record["revision"], "consequential",
+                                           tests=["affects-data", "cost"])
+        self.assertEqual({"tests": ["affects-data", "cost"], "reason": ""}, consequential["fields"]["class_reason"])
+        with self.assertRaisesRegex(WorkflowError, "cannot be delegated"):
+            decisions.classify(self.store, record["id"], consequential["revision"], "delegated",
+                               tests=["security"], reason="Small", policy=current)
         with self.assertRaisesRegex(WorkflowError, "tests that apply or a reason"):
             decisions.classify(self.store, record["id"], consequential["revision"], "consequential")
-        delegated = decisions.classify(self.store, record["id"], consequential["revision"], "delegated",
+        with self.assertRaisesRegex(WorkflowError, "recorded as meeting a D-023"):
+            decisions.classify(self.store, record["id"], consequential["revision"], "delegated",
+                               reason="Internal naming only.", policy=current)
+        cleared = decisions.classify(self.store, record["id"], consequential["revision"], "consequential",
+                                     reason="Owner review pending; no test applies.")
+        delegated = decisions.classify(self.store, record["id"], cleared["revision"], "delegated",
                                        reason="Internal naming only.", policy=current)
         self.assertEqual("delegated", delegated["fields"]["class"])
         self.assertEqual("draft", delegated["fields"]["status"])
@@ -297,7 +314,8 @@ class EligibilityTest(DecisionTestCase):
         self.assertIn(draft["id"], message)
         self.assertNotIn(ok["id"] + ":", message)
         self.assertNotIn(MARKER, message)
-        delegated = decisions.classify(self.store, ok["id"], ok["revision"], "delegated", reason="Naming only.",
+        cleared = decisions.classify(self.store, ok["id"], ok["revision"], "consequential", reason="No test applies.")
+        delegated = decisions.classify(self.store, ok["id"], cleared["revision"], "delegated", reason="Naming only.",
                                        policy={"exists": True, "status": "current"})
         self.assertEqual(["classified delegated"], decisions.eligibility(self.store, [delegated["id"]])[ok["id"]])
 
@@ -331,6 +349,29 @@ class PresentationTest(DecisionTestCase):
         self.assertIn("Delegated decisions awaiting veto", text)
         self.assertIn(veto["id"], text)
         self.assertIn("measured from receipts", text)
+
+    def test_stored_control_characters_are_neutralised_in_the_summary(self):
+        record = eligible_adr(self.store, "esc")
+        path = self.repo / ROOT / "decisions/ADR-0001-esc.md"
+        path.write_text(path.read_text(encoding="utf-8").replace('"title": "Decision"',
+                                                                 '"title": "Esc \\u001b[8m \\u202e"'),
+                        encoding="utf-8")
+        stored = self.store.read(record["id"])
+        self.assertIn("\x1b", stored["fields"]["title"])
+        text = self.render([stored])
+        self.assertTrue(all(c.isprintable() or c == "\n" for c in text))
+        self.assertIn("Esc ?[8m ?", text)
+
+    def test_resolved_conflicts_are_shown(self):
+        must = self.requirement("must")
+        record = eligible_adr(self.store, "resolved", conflicts=[{"requirement": must["id"], "description": "x"}])
+        conflict = record["fields"]["conflicts"][0]
+        decisions.write(self.store, {"conflicts": [{**conflict, "status": "resolved",
+                                                    "resolution_kind": "decision-changed",
+                                                    "resolution": "Owner: accept the slower path"}]},
+                        record_id=record["id"], revision=record["revision"])
+        text = self.render([self.store.read(record["id"])])
+        self.assertIn(f"conflict with {must['id']} resolved (decision-changed)", text)
 
     def test_many_alternatives_and_many_decisions_stay_on_one_screen(self):
         alternatives = [{"name": f"Option {i} " + "x" * 30, "advantages": "a", "disadvantages": "d" * 20,
@@ -407,6 +448,12 @@ class DelegationPolicyTest(DecisionTestCase):
         listed = self.store.read(record["id"])
         self.assertEqual("set:next", listed["fields"]["listed_at_gate"]["scope"])
         self.assertEqual([], decisions.awaiting_veto(self.store.list_records("ADR")))
+        again = decisions.classify(self.store, record["id"], listed["revision"], "delegated",
+                                   reason="Still naming only.", policy=self.policy())
+        self.assertNotIn("listed_at_gate", again["fields"])
+        listed = self.store.read(record["id"])
+        decisions.mark_listed(self.store, decisions.awaiting_veto([listed]), "set:later")
+        listed = self.store.read(record["id"])
         vetoed = decisions.set_status(self.store, record["id"], listed["revision"], "rejected",
                                       reason="Owner veto", evidence="Owner: not this name")
         self.assertEqual("rejected", vetoed["fields"]["status"])
@@ -478,10 +525,21 @@ class CliTest(DecisionTestCase):
         self.assertIn("Delegated decisions awaiting veto", text)
         self.assertEqual("set:storage", json.loads(self.cli("show", naming["id"]))["fields"]["listed_at_gate"]["scope"])
         self.assertNotIn("Delegated decisions awaiting veto", self.cli("present", "set:storage", *targets))
+        hidden = []
+        for index in range(6):
+            extra = json.loads(self.cli("create", "--slug", f"extra-{index}", "--title", f"Extra {index}",
+                                        "--problem", "Naming?"))
+            self.cli("delegate", extra["id"], "--revision", extra["revision"], "--reason", "Naming only.")
+            hidden.append(extra["id"])
+        shown = json.loads(self.cli("--json", "present", "set:storage", *targets))
+        self.assertEqual(hidden[:4], shown["listed_for_veto"])
+        self.assertIn("2 more, use decisions list", shown["presentation"])
+        again = json.loads(self.cli("--json", "present", "set:storage", *targets))
+        self.assertEqual(hidden[4:], again["listed_for_veto"])
         # Listing the delegated decision changed only that ADR, so the reviewed set is still confirmable.
         self.wf("engineering-approvals", "approve", "set:storage", *targets, "--confirm", review["confirmation"],
                 "--evidence", "Owner: approve both")
-        self.assertEqual(["approved", "approved", "draft"],
+        self.assertEqual(["approved", "approved"] + ["draft"] * 7,
                          [d["display_status"] for d in json.loads(self.cli("list"))["decisions"]])
         self.assertIn("[approved]", self.cli("present", "set:storage"))
         (self.repo / approvals_dir() / ("f" * 64 + ".json")).write_text("{broken", encoding="utf-8")

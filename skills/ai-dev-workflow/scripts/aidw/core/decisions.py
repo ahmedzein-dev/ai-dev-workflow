@@ -59,6 +59,7 @@ MAX_WIDTH = 100
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 NAME = re.compile(r"[a-z][a-z0-9_]{0,39}\Z")
 SPIKE = "consider a spike or proof of concept"
+DELEGATED_SHOWN = 4
 
 
 def _text(value: Any) -> bool:
@@ -73,6 +74,16 @@ def _names(keys: Iterable[str]) -> str:
     named = sorted(k for k in keys if isinstance(k, str) and NAME.fullmatch(k))
     hidden = len([k for k in keys if not (isinstance(k, str) and NAME.fullmatch(k))])
     return ", ".join(named + ([f"{hidden} unnamed"] if hidden else []))
+
+
+def _has_controls(value: Any) -> bool:
+    if isinstance(value, str):
+        return any(not c.isprintable() and c not in "\n\t" for c in value)
+    if isinstance(value, list):
+        return any(_has_controls(item) for item in value)
+    if isinstance(value, dict):
+        return any(_has_controls(k) or _has_controls(v) for k, v in value.items())
+    return False
 
 
 def _entries(field: str, value: Any, keys: Sequence[str], required: Sequence[str]) -> list[dict[str, Any]]:
@@ -267,6 +278,8 @@ def _merge_conflicts(store: EngineeringStore, old: Any, new: Any) -> list[dict[s
             raise WorkflowError(f"Conflict {number} has an invalid structure.")
         if index < len(old):
             prior = old[index]
+            if not isinstance(prior, dict):
+                raise WorkflowError(f"Stored conflict {number} is malformed; repair the record before editing.")
             if "recorded_revision" in entry and entry["recorded_revision"] != prior.get("recorded_revision"):
                 raise WorkflowError("Conflict recorded_revision is set by the engine.")
             candidate = dict(entry)
@@ -284,7 +297,7 @@ def _merge_conflicts(store: EngineeringStore, old: Any, new: Any) -> list[dict[s
             if candidate.get("status") != "resolved":
                 raise WorkflowError(f"Conflict {number} can only move from open to resolved.")
             check_field("conflicts", [candidate], {})
-            requirement = requirements.get(prior.get("requirement"))
+            requirement = requirements.get(str(prior.get("requirement")))
             if requirement is None:
                 raise WorkflowError(f"Conflict {number} names a missing requirement; it cannot be marked resolved.")
             if candidate["resolution_kind"] == "requirement-changed" \
@@ -315,8 +328,15 @@ def _load(store: EngineeringStore, record_id: str, revision: Optional[str]) -> d
     return record
 
 
+def _refuse_controls(fields: Mapping[str, Any]) -> None:
+    for key, value in fields.items():
+        if _has_controls(value):
+            raise WorkflowError("ADR field " + _names([key]) + " contains control or invisible formatting characters.")
+
+
 def _save(store: EngineeringStore, prior: dict[str, Any], fields: dict[str, Any],
           refs: Optional[list[str]] = None) -> dict[str, Any]:
+    _refuse_controls(fields)
     return view(store.update(prior["id"], prior["revision"], fields,
                              refs=prior["refs"] if refs is None else refs, body=prior["body"]))
 
@@ -357,6 +377,7 @@ def write(store: EngineeringStore, changes: dict[str, Any], *, record_id: Option
                                                changes["conflicts"])
     if prior is not None:
         return _save(store, prior, merged, refs)
+    _refuse_controls(merged)
     return view(store.create("ADR", merged, refs=refs))
 
 
@@ -434,6 +455,10 @@ def classify(store: EngineeringStore, record_id: str, revision: str, value: str,
             raise WorkflowError("A decision that meets a D-023 consequential test cannot be delegated.")
         if not reason:
             raise WorkflowError("A delegated classification needs a reason why no D-023 test applies.")
+        stored = prior["fields"].get("class_reason")
+        if isinstance(stored, dict) and stored.get("tests"):
+            raise WorkflowError("This ADR is recorded as meeting a D-023 consequential test; it cannot be delegated "
+                                "unless it is first reclassified without that test.")
         conflicts = prior["fields"].get("conflicts")
         if isinstance(conflicts, list) and any(isinstance(c, dict) and c.get("status", "open") == "open"
                                                for c in conflicts):
@@ -441,7 +466,8 @@ def classify(store: EngineeringStore, record_id: str, revision: str, value: str,
         problem = policy_problem(policy or {})
         if problem:
             raise WorkflowError(problem + " Nothing was recorded.")
-    fields = dict(prior["fields"])
+    # A new classification is presented again: a delegated decision is listed for veto after each delegation.
+    fields = {k: v for k, v in prior["fields"].items() if k != "listed_at_gate"}
     fields["class"] = value
     fields["class_reason"] = {"tests": tests, "reason": (reason or "").strip()}
     return _save(store, prior, fields)
@@ -550,7 +576,7 @@ def mark_listed(store: EngineeringStore, records: Iterable[Mapping[str, Any]], s
 def _clip(text: str, width: int = MAX_WIDTH) -> str:
     body = str(text)
     indent = body[:len(body) - len(body.lstrip(" "))]
-    body = indent + " ".join(body.split())
+    body = indent + "".join(c if c.isprintable() else "?" for c in " ".join(body.split()))
     return body if len(body) <= width else body[:width - 3] + "..."
 
 
@@ -587,6 +613,8 @@ def _risks(fields: Mapping[str, Any], requirements: Mapping[str, Mapping[str, An
             requirement = requirements.get(str(entry.get("requirement")))
             if requirement is not None and not is_must(requirement["fields"].get("priority")):
                 risks.append(f"open conflict with {entry['requirement']} (not must)")
+        elif isinstance(entry, dict) and entry.get("status") == "resolved":
+            risks.append(f"conflict with {entry.get('requirement')} resolved ({entry.get('resolution_kind')})")
     alternatives = _list(fields.get("alternatives"))
     recommendation = _dict(fields.get("recommendation"))
     chosen = [a for a in alternatives if isinstance(a, dict) and a.get("name") == recommendation.get("choice")]
@@ -621,6 +649,11 @@ def _block(record: Mapping[str, Any], problems: Sequence[str],
     ]
 
 
+def shown_for_veto(delegated: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """The delegated decisions a presentation displays; only these are recorded as listed."""
+    return list(delegated[:DELEGATED_SHOWN])
+
+
 def presentation(scope: str, members: Sequence[Mapping[str, Any]], problems: Mapping[str, Sequence[str]],
                  requirements: Mapping[str, Mapping[str, Any]], approvals: Sequence[Mapping[str, Any]],
                  delegated: Sequence[Mapping[str, Any]], counts: Optional[Mapping[str, Any]] = None) -> str:
@@ -629,7 +662,7 @@ def presentation(scope: str, members: Sequence[Mapping[str, Any]], problems: Map
     footer = []
     if delegated:
         footer.append("Delegated decisions awaiting veto (veto: decisions status ID rejected --evidence):")
-        shown = delegated[:4]
+        shown = shown_for_veto(delegated)
         footer += [_clip(f"  {r['id']} {r['fields'].get('title', '')}") for r in shown]
         if len(delegated) > len(shown):
             footer.append(f"  {len(delegated) - len(shown)} more, use decisions list")

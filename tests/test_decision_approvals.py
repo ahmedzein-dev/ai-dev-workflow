@@ -35,7 +35,9 @@ class EligibilityHookTest(DecisionApprovalTestCase):
                           {k: v for k, v in incomplete["fields"].items() if k != "consequences"})
         draft = decisions.write(self.store, {"slug": "draft", "title": "Draft", "problem": "Open"})
         delegated = eligible_adr(self.store, "delegated")
-        decisions.classify(self.store, delegated["id"], delegated["revision"], "delegated", reason="Naming only.",
+        cleared = decisions.classify(self.store, delegated["id"], delegated["revision"], "consequential",
+                                     reason="No D-023 test applies after review.")
+        decisions.classify(self.store, delegated["id"], cleared["revision"], "delegated", reason="Naming only.",
                            policy={"exists": True, "status": "current"})
         conflicted = eligible_adr(self.store, "conflicted",
                                   conflicts=[{"requirement": must["id"], "description": "Allows overlap"}])

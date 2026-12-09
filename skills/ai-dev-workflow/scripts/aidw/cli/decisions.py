@@ -89,7 +89,7 @@ def presentation(repo: Path, scope: str, targets: Sequence[str] = (), *,
     text = decisions.presentation(scope, [adrs[m] for m in members], decisions.eligibility(store, members),
                                   requirements, decision_receipts, delegated,
                                   decisions.interactions(decision_receipts, unreadable))
-    listed = decisions.mark_listed(store, delegated, scope) if record else []
+    listed = decisions.mark_listed(store, decisions.shown_for_veto(delegated), scope) if record else []
     return text, listed
 
 

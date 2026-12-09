@@ -24,7 +24,8 @@ as flags (`--title`, `--problem`, `--slug`, `--tradeoffs`, `--impact`, `--revers
 
 Unknown fields, empty text, a missing linked record, a weight without approval and a number or fact without a
 source are refused, and nothing is written. Refusals name the field, never its value. Values that look like
-credentials are refused by the engine's secret check. ADRs written before this format stay readable: `show` and
+credentials are refused by the engine's secret check, and control or invisible formatting characters (other than
+line breaks and tabs) are refused so that no summary can hide the snapshots that follow it. ADRs written before this format stay readable: `show` and
 `list` report their missing fields as unresolved and flag unknown fields.
 
 `status`, `class` and `class_reason` are changed only by `decisions status`, `classify` and `delegate`.
@@ -59,6 +60,7 @@ since approval"; the stored status and all receipt history stay, and a fresh app
 `decisions classify ADR-ID --revision REVISION --class consequential --test TEST` records which D-023 tests apply:
 `hard-to-reverse`, `crosses-components`, `affects-data`, `security`, `cost`, `public-contract`,
 `conflicts-with-requirement`, `profile-marked`. A decision that names a test, or has an open conflict, cannot be
+delegated; an ADR recorded with a test must first be reclassified without it (with a reason) before it can be
 delegated.
 
 Delegation follows a written policy. `decisions policy init` writes `.ai-dev-workflow/engineering/delegation-policy.md`
@@ -67,7 +69,8 @@ The owner edits it and approves it through the existing scope
 `single:baseline:.ai-dev-workflow/engineering/delegation-policy.md`. `decisions delegate ADR-ID --revision REVISION
 --reason TEXT` records a delegated decision only while that approval is current: a missing, unapproved or edited
 policy is refused. The next `decisions present` lists each delegated decision once for the owner to veto and
-records that listing; `engineering-approvals review` shows the same list without recording it. A veto is
+records that listing (only the decisions it displays; the rest are listed by the following presentations, and a
+new delegation is listed again); `engineering-approvals review` shows the same list without recording it. A veto is
 `decisions status ADR-ID rejected --evidence "<owner's words>" --reason TEXT`. Delegated decisions are never
 approved as members of a decision set.
 
@@ -101,7 +104,8 @@ no receipt is published. The same check runs again inside the publication lock w
 
 The review output starts with a `presentation` field: a summary of at most 40 lines of at most 100 characters
 giving, per decision, the recommendation, why, risks and limits, what approving means (the ADR's exact SHA-256 is
-bound, edits void it, it approves no code or plan) and what happens next, followed by delegated decisions
+bound, edits void it, it approves no code or plan) and what happens next (resolved conflicts are listed with how
+they were resolved), followed by delegated decisions
 awaiting veto. The full hashed snapshots, the manifest and the confirmation fingerprint follow unchanged; the
 interactive A1 review prints the summary before the unchanged snapshots and unverified-operator notice.
 `decisions present SCOPE [--target ...]` prints the same summary.
@@ -124,3 +128,6 @@ and it claims no improvement.
   re-evaluation flagging.
 - Plan approval does not yet check that cited decisions are approved.
 - Receipts and records are local files; the engine does not detect tampering with their history.
+- The delegation-policy check is made by the `decisions` command, which reads the policy's receipt status; the
+  Python function `core.decisions.classify` trusts the policy state its caller passes.
+- The summary width is counted in characters; wide scripts can render wider than 100 terminal columns.
