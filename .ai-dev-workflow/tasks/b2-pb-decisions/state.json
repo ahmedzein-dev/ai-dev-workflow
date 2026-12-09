@@ -278,9 +278,43 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:22:31Z",
       "generation": 1
+    },
+    "S12": {
+      "status": "in-progress",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py",
+        "tests/test_decisions.py",
+        "tests/test_decision_approvals.py",
+        "docs/decisions.md"
+      ],
+      "note": "Full suite 500 tests: 499 pass, 7 skipped, 1 expected failure test_golden.test_workflow_help (approved fixture not edited; candidate sha256 8950da80d82c8115f30be2c9cac404b584df90d6654a04f96a66dfb9cb46c5b3, additive diff pending owner approval). ruff OK, mypy OK (61 files), prepublish_check OK, version consistency OK, engine privacy check passed. Independent review: 0 Critical, 2 Important fixed (summary control chars; present marked undisplayed delegated ADRs), Minor M-1/M-3/M-4/M-5 fixed, M-2/M-6 documented. Engine unit check not run pending golden approval.",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:38:05Z",
+      "generation": 1
     }
   },
-  "checks": [],
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:30:34Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "2230a911b4e3cc40fe4bd8bb4b524b8f857f9c3ccaa8a7fa8c73f8eb6d51c320",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 561 files: no findings.",
+      "fingerprint": "c899281cca322ceb638000d7b5a17a13608eb82afffe29ff8a7c140607d29115"
+    }
+  ],
   "checkpoints": [
     {
       "at": "2026-12-09T06:21:49Z",
@@ -396,6 +430,15 @@
       "valid": true,
       "changed_files": 18,
       "step": "S11"
+    },
+    {
+      "at": "2026-12-09T09:38:05Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "c899281cca322ceb638000d7b5a17a13608eb82afffe29ff8a7c140607d29115",
+      "valid": true,
+      "changed_files": 18,
+      "step": "S12"
     }
   ],
   "decisions": [],
@@ -570,6 +613,20 @@
       "agent": "claude-code",
       "step": "S11",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:30:35Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T09:38:05Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S12",
+      "status": "in-progress"
     }
   ],
   "baseline": {
@@ -584,7 +641,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:22:31Z",
+  "updated_at": "2026-12-09T09:38:05Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -598,25 +655,25 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:22:31Z",
-    "fingerprint": "78885016f2c8fb677c165a1bb155ad9204a7eb15e02d2e49df4120a8f97f4b83",
+    "at": "2026-12-09T09:38:05Z",
+    "fingerprint": "c899281cca322ceb638000d7b5a17a13608eb82afffe29ff8a7c140607d29115",
     "changes": {
       "CHANGELOG.md": "219500de45b2989ccb844bf4b9dd4e3696073f4d",
-      "docs/decisions.md": "978e611b9a90392bf7bb99508b16a6ef81a51e8f",
+      "docs/decisions.md": "241a0e205fb028fdc3afb3517b1924b65607c901",
       "docs/engineering-records.md": "99e6da3a361958a6decf6cb2391c097e458ec57f",
       "docs/usage.md": "4d80baee1476d7017e7cba5bb267b1552d3266d4",
       "skills/ai-dev-workflow/assets/templates/delegation-policy.md": "c5de0007ce2e207da6121fe1a126165a101b4221",
       "skills/ai-dev-workflow/references/planning-and-implementation.md": "42bee6934c2b7ee724c1ad4ad062f1d521370202",
       "skills/ai-dev-workflow/references/specification.md": "633ff12383d428eb2ad88db94448075a0a6bcb18",
-      "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "0e065461ab74cce825eedff0fccce32650562ba0",
+      "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "de9b49d32dd776a7e5d452127e209c8967fc761b",
       "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py": "446f8c95fe89a39c976158f83bbd261d5a231b44",
       "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "761edfa5d08de8bc10549e7406d51317e6295d11",
-      "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "a449c11e9c44a6fda16424e21e240c581380348e",
+      "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "867a337318a9b72a44027957756678028e9d4001",
       "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "4d33edf75ea360e11c3cc3165bf797f9d996785b",
       "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "1e0113351febfd8c12b37bf3387b4415e7c63ba4",
       "tests/helpers.py": "4241cbc0061361534d22d68e45c7095a43007d24",
-      "tests/test_decision_approvals.py": "24536975647fd2e0916d89bcc910260c44756255",
-      "tests/test_decisions.py": "2d07e11a221c939c2a844069636fc0b2a41a65b6",
+      "tests/test_decision_approvals.py": "1f200cada9d4e4378ec87b2f347efee7cf2a8a12",
+      "tests/test_decisions.py": "37c8f473ffe78fb47b99447119135dc5dde67521",
       "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207",
       "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
     }
