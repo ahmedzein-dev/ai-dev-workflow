@@ -53,7 +53,11 @@ def _lead_action(repo: Path, state: Dict[str, Any]) -> Optional[str]:
     """The engine-derived safe next action for the task, or None when it cannot be worked out (never raises)."""
     try:
         cfg = load_config(repo)
-        return str(guidance.build(repo, cfg, state, task_summary(repo, cfg, state, detailed=True))["action"])
+        action = str(guidance.build(repo, cfg, state, task_summary(repo, cfg, state, detailed=True))["action"])
+        action = action.replace("--agent <you>", "--agent claude-code")
+        if "workflow.py preflight " in action:  # the hook gate also requires this session's id
+            action = action.replace("--agent claude-code", "--agent claude-code --session <this session>")
+        return action
     except Exception:  # noqa: BLE001 - a denial must still be delivered unchanged
         return None
 

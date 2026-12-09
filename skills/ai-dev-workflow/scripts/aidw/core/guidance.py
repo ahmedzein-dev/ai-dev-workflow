@@ -65,9 +65,6 @@ def _done(summary: Dict[str, Any]) -> str:
     if progress:
         finished = sum(1 for s in progress.values() if s == "done")
         parts.append(f"{finished}/{len(progress)} plan steps done")
-    stage_number = int(summary["stage_number"])
-    if stage_number > 1:
-        parts.append(f"{stage_number - 1} earlier stage(s) passed: {', '.join(STAGES[:stage_number - 1])}")
     return "; ".join(parts) if parts else "nothing verified yet"
 
 

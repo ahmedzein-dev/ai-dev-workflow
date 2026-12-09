@@ -450,7 +450,6 @@ def transition(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: s
             raise WorkflowError("Say what needs fixing with --reason.")
         problems = forward_problems(repo, state, cfg, target)
         if problems:
-            raise WorkflowError(f"Cannot move to {target}:\n{bullet_list(problems)}",
-                                action=f"Resolve the items listed below for {target}, then run `workflow.py stage {state['id']} {target}` again.")
+            raise WorkflowError(f"Cannot move to {target}:\n{bullet_list(problems)}")
     add_history(state, "stage", agent, **{"from": current, "to": target, "reason": reason})
     state["stage"] = target

@@ -223,6 +223,20 @@ class ResumeGuidanceTest(WorkflowTestCase):
         self.wf("pause", "favorites")
         self.assertNotIn("preflight", first_line(self.wf("resume", "favorites")))
 
+    def test_done_line_reports_only_verified_items_never_stages_merely_reached(self) -> None:
+        self.to_implementation()
+        self.wf("preflight", "favorites")
+        self.write("app.py", "FAVORITES = set()\n")
+        self.wf("step", "favorites", "S1", "done")
+        self.wf("stage", "favorites", "TESTING")
+        self.wf("stage", "favorites", "FIXING", "--reason", "a check failed")
+        for out in (self.wf("status", "favorites"), self.wf("status", "favorites", "--details")):
+            self.assertNotIn("earlier stage", out)
+            self.assertNotIn("TESTING", out.split("Attention:")[0].split("Done:")[1])
+        done = [l for l in self.wf("status", "favorites").splitlines() if l.startswith("Done:")][0]
+        self.assertIn("approval valid", done)
+        self.assertIn("plan steps done", done)
+
     def test_resume_reports_a_task_it_paused_after_the_recommendation(self) -> None:
         self.init()
         self.new_task()
@@ -238,12 +252,11 @@ class RefusalGuidanceTest(WorkflowTestCase):
         self.init()
         self.new_task()
 
-    def test_gate_refusal_leads_with_an_action_then_keeps_the_original_reason_unchanged(self) -> None:
+    def test_forward_gate_refusal_is_unchanged_because_no_unique_corrective_action_exists(self) -> None:
         out = self.wf("stage", "favorites", "DEPENDENCIES", expect=1)
-        lines = out.splitlines()
-        self.assertTrue(lines[0].startswith("AIDevWorkflow next action: "))
-        self.assertIn("`workflow.py stage favorites DEPENDENCIES`", lines[0])
-        self.assertTrue(lines[1].startswith("AIDevWorkflow: Cannot move to DEPENDENCIES:"))
+        self.assertNotIn("next action", out)
+        self.assertNotIn("Resolve the items", out)
+        self.assertTrue(out.startswith("AIDevWorkflow: Cannot move to DEPENDENCIES:"))
         self.assertIn("inspected", out)
 
     def test_refusal_without_a_specific_action_is_the_original_output_with_no_generic_lead(self) -> None:
@@ -301,6 +314,9 @@ class HookGuidanceTest(WorkflowTestCase):
         self.wf("resume", "favorites", "--agent", "claude-code", "--session", "S1")
         reason = self.reason(self.repo / "app.py")
         self.assertTrue(reason.startswith("Next safe action: Run `workflow.py preflight favorites"))
+        lead = reason.split("Reason:")[0]
+        self.assertIn("--agent claude-code --session <this session>", lead)
+        self.assertNotIn("<you>", lead)
         self.assertIn("Reason: Run `workflow.py preflight favorites --agent claude-code --session <this session>`", reason)
         self.wf("preflight", "favorites", "--agent", "claude-code", "--session", "S1")
         self.write(".ai-dev-workflow/tasks/favorites/plan.md", FILLED_PLAN + "\nExtra line.\n")

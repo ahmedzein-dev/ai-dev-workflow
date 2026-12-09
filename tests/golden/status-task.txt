@@ -1,6 +1,6 @@
 Next: Move on explicitly with `workflow.py stage favorites SPEC_APPROVAL`.
 Task: 'favorites' (feature) Saved favorites — SPECIFICATION · stage 3/11
-Done: 2 earlier stage(s) passed: DISCOVERY, DEPENDENCIES
+Done: nothing verified yet
 Attention: nothing needs attention beyond the next action.
 Why: Every entry check for SPEC_APPROVAL passes now; the engine rechecks when the move runs.
 Then: Continue in SPEC_APPROVAL.
