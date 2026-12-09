@@ -164,9 +164,12 @@ class DiscoveryTest(WorkflowTestCase):
                 "--impact", "high", "--needed-by", "SPEC_APPROVAL")
         result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
         self.assertNotIn("purpose", [p["key"] for p in result["proposals"]])
-        self.assertEqual(GENERIC_TOPICS - 1, len(result["recorded"]))
+        core = [p for p in result["proposals"] if p["core"]]
+        self.assertEqual(len(core), len(result["recorded"]))
+        self.assertLess(len(result["recorded"]), GENERIC_TOPICS - 1)
         again = json.loads(self.wf("questions", "discover", "--task", "favorites"))
-        self.assertEqual([], again["proposals"])
+        self.assertEqual([], [p for p in again["proposals"] if p["core"]])
+        self.assertEqual(GENERIC_TOPICS - 1 - len(core), len(again["proposals"]))
 
     def test_requirements_map_reports_mapped_and_unmapped(self):
         self.write(".ai-dev-workflow/tasks/favorites/spec.md",
@@ -267,8 +270,8 @@ class ReviewRegressionTest(WorkflowTestCase):
                                        "status": "answered", "disposition": {"text": "unit", "source": "Owner"}})
         result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
         self.assertNotIn("verification", [p["key"] for p in result["proposals"]])
-        self.assertEqual(len(result["proposals"]), len(result["recorded"]))
-        self.assertEqual(GENERIC_TOPICS - 1, len(result["recorded"]), done["id"])
+        self.assertEqual(len([p for p in result["proposals"] if p["core"]]), len(result["recorded"]), done["id"])
+        self.assertLess(len(result["recorded"]), GENERIC_TOPICS - 1)
 
     def test_discover_is_read_only_without_record_and_skips_derived(self):
         current = api.depth_status(repo=self.repo, task="favorites")

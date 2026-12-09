@@ -294,7 +294,8 @@ def discover(repo: Any, state: dict[str, Any], records: list[dict[str, Any]]) ->
     asked_text = {_norm(r["fields"].get("text")) for r in records}
     wanted = [] if level == "L0" else [t for t in sorted(topics)
                                        if level in ("L2", "L3") or t in DISCOVERY_L1]
+    na = set((state.get("depth", {}).get("topics_na") or {}))
     proposals = [{"key": t, "text": topics[t]["question"], "why": topics[t]["reason"],
-                  "profiles": topics[t]["profiles"]} for t in wanted
-                 if t not in asked and _norm(topics[t]["question"]) not in asked_text]
+                  "profiles": topics[t]["profiles"], "core": t in DISCOVERY_L1} for t in wanted
+                 if t not in asked and t not in na and _norm(topics[t]["question"]) not in asked_text]
     return {"depth": level, "profiles": [p.id for p in profiles], "fallback": fallback, "proposals": proposals}

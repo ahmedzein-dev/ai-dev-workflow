@@ -53,8 +53,10 @@ def _read_only(store: EngineeringStore, args: argparse.Namespace) -> object:
         proposals = questions.discover(store.repo, state, records)
         if args.record:
             created = [questions.ask(store, row["key"], row["text"], "requirement", row["why"], "medium",
-                                     "SPEC_APPROVAL") for row in proposals["proposals"]]
+                                     "SPEC_APPROVAL") for row in proposals["proposals"] if row["core"]]
             proposals["recorded"] = [row["id"] for row in created]
+            proposals["note"] = ("Only the core topics were recorded. The others are candidates: record one with "
+                                 "`questions ask` only when it is relevant and the code cannot answer it.")
         return proposals
     depth = (state or {}).get("depth", {}).get("resolved")
     result = questions.next_questions(records, revisions, stage=(state or {}).get("stage"), depth=depth,
