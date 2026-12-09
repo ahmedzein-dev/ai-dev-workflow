@@ -61,7 +61,9 @@ Move to SPEC_APPROVAL (`stage <task> SPEC_APPROVAL`; it re-runs the checks). Pre
 - the version and short hash (for example "spec v2 · 3f9a1c0e");
 - the spec itself, or a summary with the full file path if it is long;
 - the `spec-check` summary, including advisory warnings and the structures you propose with their basis;
-- open decisions the user must make;
+- open decisions the user must make, each with the alternatives considered, the trade-offs, the risks and your
+  recommendation. Say plainly when you disagree with the request or see a better alternative; consequential
+  engineering decisions are recorded and approved as ADRs (`workflow.py decisions`, see docs/decisions.md).
 - in a project with requirement records, the result of `requirements baseline --task <task>`. If a new baseline
   approval is needed, present the baseline review (`engineering-approvals review
   single:baseline:.ai-dev-workflow/engineering/requirements.md`) in the same message and record it with

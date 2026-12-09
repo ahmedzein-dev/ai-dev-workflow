@@ -263,6 +263,21 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:21:30Z",
       "generation": 1
+    },
+    "S11": {
+      "status": "done",
+      "files": [
+        "docs/decisions.md",
+        "docs/engineering-records.md",
+        "docs/usage.md",
+        "skills/ai-dev-workflow/references/planning-and-implementation.md",
+        "skills/ai-dev-workflow/references/specification.md",
+        "CHANGELOG.md"
+      ],
+      "note": "docs/decisions.md (fields, lifecycle, classification/delegation, conflict rule, approval flow, counter, limits incl. no conflict detection and no history tamper detection), engineering-records, usage, decision guidance (challenge, alternatives, risks, claim labels) in planning and specification references, CHANGELOG Unreleased incl. the F2.7.2 behaviour change; test_docs 15 OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:22:31Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -372,6 +387,15 @@
       "valid": true,
       "changed_files": 12,
       "step": "S10"
+    },
+    {
+      "at": "2026-12-09T09:22:31Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "78885016f2c8fb677c165a1bb155ad9204a7eb15e02d2e49df4120a8f97f4b83",
+      "valid": true,
+      "changed_files": 18,
+      "step": "S11"
     }
   ],
   "decisions": [],
@@ -539,6 +563,13 @@
       "agent": "claude-code",
       "step": "S10",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:22:31Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S11",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -553,7 +584,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:21:30Z",
+  "updated_at": "2026-12-09T09:22:31Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -567,10 +598,16 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:21:30Z",
-    "fingerprint": "009a0787e79cc3e8c72fd62636a75901739584997990d327223a735a23f176cf",
+    "at": "2026-12-09T09:22:31Z",
+    "fingerprint": "78885016f2c8fb677c165a1bb155ad9204a7eb15e02d2e49df4120a8f97f4b83",
     "changes": {
+      "CHANGELOG.md": "219500de45b2989ccb844bf4b9dd4e3696073f4d",
+      "docs/decisions.md": "978e611b9a90392bf7bb99508b16a6ef81a51e8f",
+      "docs/engineering-records.md": "99e6da3a361958a6decf6cb2391c097e458ec57f",
+      "docs/usage.md": "4d80baee1476d7017e7cba5bb267b1552d3266d4",
       "skills/ai-dev-workflow/assets/templates/delegation-policy.md": "c5de0007ce2e207da6121fe1a126165a101b4221",
+      "skills/ai-dev-workflow/references/planning-and-implementation.md": "42bee6934c2b7ee724c1ad4ad062f1d521370202",
+      "skills/ai-dev-workflow/references/specification.md": "633ff12383d428eb2ad88db94448075a0a6bcb18",
       "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "0e065461ab74cce825eedff0fccce32650562ba0",
       "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py": "446f8c95fe89a39c976158f83bbd261d5a231b44",
       "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "761edfa5d08de8bc10549e7406d51317e6295d11",

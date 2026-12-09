@@ -51,6 +51,14 @@ scope has one authoritative receipt, with bounded preserved history. The
 engine refuses a new receipt version if keeping its history would exceed
 the storage bound.
 
+For `decision:` targets the review and the confirmation also check each ADR:
+it must be classified consequential, have status proposed, have the required
+typed fields and have no open conflict with a `must` requirement. Any
+ineligible member refuses the whole scope and no receipt is published. The
+review of a decision scope opens with a one-screen `presentation` summary
+before the unchanged snapshots. See [decisions.md](decisions.md) for the ADR
+fields, lifecycle, delegation policy and conflict rule.
+
 ## Objectives, NFR targets and references
 
 `workflow.py objectives create|edit|show|list` records business objectives (`OBJ`): a statement, stakeholders

@@ -285,6 +285,17 @@ TESTING as a required check kept apart from code tests, as Not Verified or Block
 discovery interviews, design review (design problems recorded as `design-<n>` questions) and the engineering-partner
 presentation lengths, see the skill references `discovery-and-dependencies.md` and `engineering-partner.md`.
 
+### Decision records
+
+`workflow.py decisions create --file adr.json` records a typed ADR as a draft; `decisions edit`, `status`,
+`classify` and `delegate` change it at its expected `--revision`. `decisions present set:ID --target
+decision:ADR-ID ...` prints the one-screen summary of a decision scope, `decisions list` shows each ADR with an
+approval display derived from receipts (and legacy task decisions, read-only), and `decisions interactions`
+counts confirmed decision approvals from the receipts. `decisions policy init` writes the delegation policy for the
+owner to approve. Decision approvals refuse incomplete, unproposed, delegated or must-conflicted members. Details:
+[decisions.md](decisions.md).
+
+
 ### Profile minimums
 
 Use `workflow.py depth TASK --affected-path PATH --topic TOPIC --expect-revision REVISION`
