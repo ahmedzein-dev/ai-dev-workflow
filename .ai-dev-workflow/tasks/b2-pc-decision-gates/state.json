@@ -1,0 +1,231 @@
+{
+  "schema": 1,
+  "id": "b2-pc-decision-gates",
+  "title": "Bundle 2 P-C: decision-aware plan gates and staleness: F5.3.1, F5.3.2",
+  "type": "feature",
+  "created_at": "2026-12-09T06:34:11Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow prepare Bundle 2 package P-C (owner directive: accelerated continuous execution)",
+  "stage": "SPEC_APPROVAL",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "/private/tmp/claude-501/s/676997045279/scratchpad/bundle2-prep.md",
+      "docs/roadmap/phases/PHASE_05.md",
+      "docs/roadmap/ENGINEERING_INTELLIGENCE.md",
+      "docs/roadmap/phases/PHASE_02.md",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/spec.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering.py",
+      "skills/ai-dev-workflow/scripts/aidw/records/engineering.py",
+      "skills/ai-dev-workflow/scripts/aidw/constants.py",
+      "/Users/ahmedalhosani/Documents/ChatGPT/AIDevWorkflow/impl-b2a/.ai-dev-workflow/tasks/b2-pa-requirements-trace/spec.md",
+      "/Users/ahmedalhosani/Documents/ChatGPT/AIDevWorkflow/impl-b2b/.ai-dev-workflow/tasks/b2-pb-decisions/spec.md",
+      "/Users/ahmedalhosani/Documents/ChatGPT/AIDevWorkflow/impl-b2b/.ai-dev-workflow/tasks/b2-pb-decisions/plan.md"
+    ],
+    "summary": "Make plan approval decision-aware and propagate staleness (F5.3.1, F5.3.2): plans cite canonical ADR IDs; plan approval (A0 and A1) is refused unless every cited ADR is approved and current, and binds each cited ADR revision in the plan approval record; ADRs record an engine-owned per-record digest basis of the requirements, constraints and assumptions they name, so a later change derives needs-re-evaluation; an approved plan of an active task loses validity through the existing approval_status check when a bound decision changes or needs re-evaluation, and the spec loses validity when a requirement mapped to the task changed since the baseline bound at spec approval (deferred to P-C by P-A); a read-only staleness report; amendment deltas naming changed steps, matrix rows, decisions and archived evidence at renewal. Designed against approved P-A (1d656821) and P-B (340c0ac2) specs; implementation waits until both are merged. Excludes supersede chains (F5.3.3), spec ADR citations, evidence carry-over (F2.5.3), new stages, gates, approval types or receipt schema changes."
+  },
+  "approvals": {},
+  "spec_review": {
+    "spec_sha256": "90638995d2725411b849235f09488f26e57a227c129885d8a8f08ac2ce51fb40",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Each FR names checkable tokens, fields, reasons, limits (64 citations, 64 IDs per delta list) and commands, and maps to an AC and edge case",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:16:47Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "Each EC row names the exact refusal, invalid reason, retained state or report line",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:16:47Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Follows inspected code: core/gates.py approval_status and _plan_review, core/spec.py plan_check, api.py _approval_ready/_review_context/_record_approval, core/evidence.py new_revision, core/generic_approvals.py status and receipts, store/engineering.py revision, core/requirements.py spec_map, agents/claude_hooks.py; approved P-A and P-B specs and P-B plan",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:16:47Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "Every FR is mapped to an AC and edge cases; FR-10 also to DW-3; PHASE_05 criteria owned by F5.6.x and F5.3.3 are tracked, not counted",
+        "agent": "claude-code",
+        "at": "2026-12-09T09:16:47Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-1",
+        "EC-2",
+        "EC-3",
+        "EC-4"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-5",
+        "EC-10",
+        "EC-11",
+        "EC-18"
+      ],
+      "FR-3": [
+        "AC-2",
+        "AC-3",
+        "EC-6",
+        "EC-12",
+        "EC-13"
+      ],
+      "FR-4": [
+        "AC-4",
+        "EC-8",
+        "EC-9",
+        "EC-16",
+        "EC-17"
+      ],
+      "FR-5": [
+        "AC-4",
+        "EC-8",
+        "EC-10"
+      ],
+      "FR-6": [
+        "AC-5",
+        "EC-7",
+        "EC-14",
+        "EC-15"
+      ],
+      "FR-7": [
+        "AC-6",
+        "EC-19",
+        "EC-20",
+        "EC-21"
+      ],
+      "FR-8": [
+        "AC-7"
+      ],
+      "FR-9": [
+        "AC-8",
+        "EC-22"
+      ],
+      "FR-10": [
+        "AC-9",
+        "DW-3"
+      ]
+    },
+    "questions": {
+      "double-tap": "EC-16",
+      "offline": "n/a:local command line engine; no network is used",
+      "server-error": "EC-11",
+      "empty-result": "EC-1",
+      "app-killed": "n/a:this task adds no multi-file write; checks are read-only and approval writes keep the existing single state write and snapshot behavior",
+      "concurrent-change": "EC-13",
+      "stale-data": "EC-12",
+      "lost-response": "n/a:local command line tool with no remote response; approval results are read back from task state"
+    },
+    "dismissed": {}
+  },
+  "progress": {},
+  "checks": [],
+  "checkpoints": [],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-09T06:34:12Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow prepare Bundle 2 package P-C (owner directive: accelerated continuous execution)"
+    },
+    {
+      "at": "2026-12-09T06:36:30Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 19
+    },
+    {
+      "at": "2026-12-09T06:36:33Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-09T06:36:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-09T09:16:26Z",
+      "event": "depth-observations",
+      "agent": "claude-code",
+      "count": 3
+    },
+    {
+      "at": "2026-12-09T09:16:31Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L2",
+      "reason": "Directed L2; reuses existing readiness and approval_status checks, no new receipt, approval type or gate. Prep note recommended L3 for invalidation semantics; owner decides at spec approval (OD-8)"
+    },
+    {
+      "at": "2026-12-09T09:16:37Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "90638995"
+    },
+    {
+      "at": "2026-12-09T09:16:47Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "90638995"
+    },
+    {
+      "at": "2026-12-09T09:16:52Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "5733bcab1d84d5f658717230266d6d5f3577c8b4",
+      "dirty": {},
+      "captured_at": "2026-12-09T06:34:12Z"
+    }
+  },
+  "updated_at": "2026-12-09T09:16:52Z",
+  "depth": {
+    "observations": [
+      {
+        "signal": "contract",
+        "evidence": "plan approval is refused unless every cited ADR is approved and current; approved spec and plan of active tasks can lose validity after a decision or mapped requirement change"
+      },
+      {
+        "signal": "components",
+        "evidence": "Spans plan-check, approval readiness and approval_status in gates and api, the P-B decisions module and eligibility, and a new staleness module"
+      },
+      {
+        "signal": "data",
+        "evidence": "Adds an engine-owned ADR basis and reevaluations fields and an additive decisions binding in the plan approval record"
+      }
+    ],
+    "resolved": "L2",
+    "reason": "Directed L2; reuses existing readiness and approval_status checks, no new receipt, approval type or gate. Prep note recommended L3 for invalidation semantics; owner decides at spec approval (OD-8)"
+  }
+}
