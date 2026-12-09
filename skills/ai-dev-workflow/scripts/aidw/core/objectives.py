@@ -5,7 +5,8 @@ from typing import Any, Optional, Sequence
 
 from aidw.core.requirements import merge_refs
 from aidw.errors import WorkflowError
-from aidw.records.engineering import identity
+from aidw.infra.secrets import assert_no_secrets
+from aidw.records.engineering import identity, json_bytes
 from aidw.store.engineering import EngineeringStore
 
 FIELDS = ("statement", "stakeholders", "success_metrics", "scope_mvp", "scope_future", "failure_impact")
@@ -23,22 +24,22 @@ def _metric(index: int, metric: Any) -> None:
         raise WorkflowError(f"Success metric {index} must be an object.")
     unknown = sorted(set(metric) - set(METRIC_KEYS))
     if unknown:
-        raise WorkflowError(f"Success metric {index} has unknown keys: {', '.join(unknown)}.")
-    label = metric.get("name") if _text(metric.get("name")) else str(index)
+        raise WorkflowError(f"Success metric {index} has an unsupported key; use only: {', '.join(METRIC_KEYS)}.")
+    label = str(index)  # never echo supplied values in an error
     if not _text(metric.get("name")):
         raise WorkflowError(f"Success metric {index} needs a name.")
     for key, value in metric.items():
         if value is None:
             continue
         if key in METRIC_TEXT and not _text(value):
-            raise WorkflowError(f"Success metric '{label}': {key} must be non-empty text.")
+            raise WorkflowError(f"Success metric {label}: {key} must be non-empty text.")
         if key not in METRIC_TEXT and (isinstance(value, bool) or not (
                 _text(value) or isinstance(value, (int, float)))):
-            raise WorkflowError(f"Success metric '{label}': {key} must be a number or non-empty text.")
+            raise WorkflowError(f"Success metric {label}: {key} must be a number or non-empty text.")
     if (metric.get("target") is not None or metric.get("expected") is not None) and metric.get("basis") is None:
-        raise WorkflowError(f"Success metric '{label}': a target or expected value needs a basis.")
+        raise WorkflowError(f"Success metric {label}: a target or expected value needs a basis.")
     if metric.get("measured") is not None and metric.get("measured_source") is None:
-        raise WorkflowError(f"Success metric '{label}': a measured value needs a measured_source.")
+        raise WorkflowError(f"Success metric {label}: a measured value needs a measured_source.")
 
 
 def _validate(changes: dict[str, Any]) -> None:
@@ -79,6 +80,8 @@ def write(store: EngineeringStore, changes: dict[str, Any], *, record_id: Option
           remove_refs: Sequence[str] = ()) -> dict[str, Any]:
     if set(changes) - set(FIELDS) or not (changes or add_refs or remove_refs):
         raise WorkflowError("Select supported objective fields: " + ", ".join(FIELDS) + ".")
+    # The secret guard runs before any validation message can refer to the supplied content.
+    assert_no_secrets(json_bytes(changes).decode("utf-8"), "the objective fields")
     if record_id and (identity(record_id)[0] != "OBJ" or not revision):
         raise WorkflowError("Editing requires the current record ID and expected revision.")
     _validate(changes)

@@ -58,7 +58,7 @@ class ObjectivesTest(WorkflowTestCase):
         before = path.read_bytes()
         cases = (({"name": "latency", "measured": 410}, "measured_source"),
                  ({"name": "latency", "target": 300}, "needs a basis"),
-                 ({"name": "latency", "colour": "red"}, "unknown keys: colour"),
+                 ({"name": "latency", "colour": "red"}, "unsupported key; use only"),
                  ({"unit": "ms"}, "needs a name"))
         for metric, rule in cases:
             self.assertIn(rule, self.create("--success-metric", json.dumps(metric), expect=1))
@@ -79,3 +79,13 @@ class ObjectivesTest(WorkflowTestCase):
         removed = json.loads(self.wf("objectives", "edit", record["id"], "--revision", kept["revision"],
                                      "--unref", req["id"]))
         self.assertEqual([], removed["refs"])
+
+    def test_secret_guard_runs_first_and_values_are_not_echoed(self):
+        token = "ghp_" + "A1b2C3d4" * 5
+        for metric in ({"name": token, "measured": 3}, {"name": token, "colour": "red"}):
+            out = self.create("--success-metric", json.dumps(metric), expect=1)
+            self.assertIn("secret", out)
+            self.assertNotIn(token, out)
+        out = self.create("--success-metric", json.dumps({"name": "Checkout p95", "measured": 3}), expect=1)
+        self.assertIn("Success metric 1: a measured value needs a measured_source", out)
+        self.assertNotIn("Checkout p95", out)
