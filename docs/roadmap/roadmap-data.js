@@ -9,7 +9,7 @@ window.ROADMAP = {
  "current": {
   "phase": 1,
   "next": {
-   "en": "The Questions Engine (F4.1.2, F4.1.3, F4.1.4, F4.4.1, F4.4.2) is complete (MVP 30 / 64). Bundle 1 continues with profiles and discovery content, F1.1.2, F1.7.1 and F1.7.2; each needs its own approved specification and plan. See HANDOVER.md.",
+   "en": "Bundle 1 and Bundle 2 are integrated (MVP 47 / 64, each closed as Completed with Limitations with 7/7 CI on the consolidated candidate): F1.1.2, F1.7.1, F1.7.2, F2.7.3, F4.2.1, F4.3.2, F4.3.4, F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.5.2. P-C (F5.3.1, F5.3.2) is next on its approved plan. See HANDOVER.md.",
    "ar": "اكتملت F2.7.2 (الحد الأدنى العملي 25 / 64). تستمر الحزمة الأولى بميزات الأسئلة والملفات والاستخدام؛ وتحتاج كل ميزة مواصفاتها وخطتها المعتمدتين. انظر HANDOVER.md."
   }
  },
@@ -276,7 +276,7 @@ window.ROADMAP = {
        "t": "Detection report: languages, frameworks, package managers, build and test tools, databases, IaC, Docker, CI (including multi-line run: blocks), instruction files, tools available on PATH",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.1.1"
        ],
@@ -538,7 +538,7 @@ window.ROADMAP = {
        "t": "Reproducible UX-A and UX-B baseline using the pinned stable managing engine, reliable existing task evidence and one representative fresh run each. Record version, task context and measurement method; measure interactions, commands, approvals, questions, time to first useful result and record overhead with honest availability labels. No targets or improvement claims yet",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.0.5"
        ],
@@ -549,7 +549,7 @@ window.ROADMAP = {
        "t": "One clear next action and progressive disclosure: status, resume, refusals and hook denials give a concise recommendation first, then details on demand. Material risks, uncertainty, required approvals and security information stay visible. Suggest a stage move only where one is valid, never past approval; golden changes need approval",
        "pri": "P1",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.7.1"
        ],
@@ -849,7 +849,7 @@ window.ROADMAP = {
        "t": "Reference index and trace-graph core (who references what), consistency checks for dangling IDs in check",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.1"
        ],
@@ -910,7 +910,7 @@ window.ROADMAP = {
        "t": "Topic applicability records (applied / not applicable with reason) Design topics apply to UI work unless a reason is recorded.",
        "pri": "P1",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.1.1"
        ],
@@ -938,7 +938,7 @@ window.ROADMAP = {
        "t": "backend, mobile, frontend profiles (brief 2 §7 contents) Includes UI/UX, visual and interaction design, accessibility, states and responsive topics; delegated design yields a coherent, usable interface verified by rendered checks in TESTING (D-047).",
        "pri": "P0",
        "eff": "L",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.2.1"
        ],
@@ -1125,7 +1125,7 @@ window.ROADMAP = {
        "t": "Objectives (OBJ) with stakeholders, success metrics (baseline, target, expected/measured), MVP vs future scope, failure impact",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.1"
        ],
@@ -1136,7 +1136,7 @@ window.ROADMAP = {
        "t": "Business and technical context topics in the generic profile; instructions for discovery interviews Includes design review and design interview for UI work.",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.2.1"
        ],
@@ -1164,7 +1164,7 @@ window.ROADMAP = {
        "t": "Measurable NFR targets with proposed values, basis and status (proposed / approved)",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F4.3.1"
        ],
@@ -1186,7 +1186,7 @@ window.ROADMAP = {
        "t": "Requirement-baseline approval (with the spec in feature mode)",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.2"
        ],
@@ -1272,7 +1272,7 @@ window.ROADMAP = {
        "t": "ADR format and lifecycle: proposed, under discussion, approved, rejected, deferred, superseded, needs re-evaluation",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.1"
        ],
@@ -1283,7 +1283,7 @@ window.ROADMAP = {
        "t": "Alternatives table, criteria (approved weights only), trade-offs, claim types (fact / assumption / estimate / recommendation / unknown), number sources",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F5.1.1"
        ],
@@ -1300,7 +1300,7 @@ window.ROADMAP = {
        "t": "Consequential vs delegated classification and the project's delegation policy",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F5.1.1"
        ],
@@ -1311,7 +1311,7 @@ window.ROADMAP = {
        "t": "Decision-set approval for related ADRs",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.2"
        ],
@@ -1322,7 +1322,7 @@ window.ROADMAP = {
        "t": "Conflict rule: recorded conflict with a must requirement blocks approval until resolved",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F4.3.1"
        ],
@@ -1403,7 +1403,7 @@ window.ROADMAP = {
        "t": "Instructions: challenge, expose risks, offer better alternatives, explain future impact, no sycophancy; mentor overlay (brief / standard / deep) Also honest reporting of unavailable visual evidence when design is delegated.",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "mvp": true
       },
       {
@@ -1411,7 +1411,7 @@ window.ROADMAP = {
        "t": "Decision presentation, one screen first: recommendation, why, risks and limits, what approving means, what happens next; details on demand; approval interactions counted",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F5.2.2"
        ],

@@ -1,11 +1,16 @@
 """Question selection, contradictions, budget, discovery, requirement mapping and unknowns (Bundle 1)."""
 import json
+from pathlib import Path
 
 from helpers import WorkflowTestCase
 from aidw import api
 from aidw.core import questions
 from aidw.errors import WorkflowError
 from aidw.store.engineering import EngineeringStore
+
+
+GENERIC_TOPICS = len(json.loads((Path(__file__).resolve().parents[1] / (
+    "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/profile.json")).read_text())["topics"])
 
 
 def q(rid, key, impact="medium", gate="SPEC_APPROVAL", status="open", text=None, refs=None, disposition=None):
@@ -141,6 +146,22 @@ class DiscoveryTest(WorkflowTestCase):
         api.update_depth(repo=self.repo, task="favorites", agent="codex", expected=current["revision"],
                          level=level, reason="Reviewed the impact")
 
+    def test_not_applicable_topics_are_left_out_and_only_core_topics_are_recorded(self):
+        self.resolve("L2")
+        current = api.depth_status(repo=self.repo, task="favorites")
+        api.update_depth(repo=self.repo, task="favorites", agent="codex", expected=current["revision"],
+                         topics_na=[("verification", "Covered by the parent task"),
+                                    ("architecture", "No structural change")])
+        listed = json.loads(self.wf("questions", "discover", "--task", "favorites"))["proposals"]
+        keys = [p["key"] for p in listed]
+        self.assertNotIn("verification", keys)
+        self.assertNotIn("architecture", keys)
+        self.assertTrue(any(not p["core"] for p in listed))
+        result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
+        recorded = {r["fields"]["key"] for r in EngineeringStore(self.repo).list_records("Q")}
+        self.assertEqual({p["key"] for p in result["proposals"] if p["core"]}, recorded)
+        self.assertTrue(all(p["core"] is False for p in result["proposals"] if p["key"] not in recorded))
+
     def test_requires_depth_and_scales_with_it(self):
         self.assertIn("Resolve the task depth", self.wf("questions", "discover", "--task", "favorites", expect=1))
         self.resolve("L0")
@@ -151,7 +172,7 @@ class DiscoveryTest(WorkflowTestCase):
         self.assertIn("generic", l1["profiles"])
         self.resolve("L2")
         l2 = json.loads(self.wf("questions", "discover", "--task", "favorites"))
-        self.assertEqual(6, len(l2["proposals"]))
+        self.assertEqual(GENERIC_TOPICS, len(l2["proposals"]))
 
     def test_record_creates_questions_and_omits_asked_topics(self):
         self.resolve("L2")
@@ -159,9 +180,12 @@ class DiscoveryTest(WorkflowTestCase):
                 "--impact", "high", "--needed-by", "SPEC_APPROVAL")
         result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
         self.assertNotIn("purpose", [p["key"] for p in result["proposals"]])
-        self.assertEqual(5, len(result["recorded"]))
+        core = [p for p in result["proposals"] if p["core"]]
+        self.assertEqual(len(core), len(result["recorded"]))
+        self.assertLess(len(result["recorded"]), GENERIC_TOPICS - 1)
         again = json.loads(self.wf("questions", "discover", "--task", "favorites"))
-        self.assertEqual([], again["proposals"])
+        self.assertEqual([], [p for p in again["proposals"] if p["core"]])
+        self.assertTrue(again["proposals"] and not any(p["core"] for p in again["proposals"]))
 
     def test_requirements_map_reports_mapped_and_unmapped(self):
         self.write(".ai-dev-workflow/tasks/favorites/spec.md",
@@ -262,8 +286,8 @@ class ReviewRegressionTest(WorkflowTestCase):
                                        "status": "answered", "disposition": {"text": "unit", "source": "Owner"}})
         result = json.loads(self.wf("questions", "discover", "--task", "favorites", "--record"))
         self.assertNotIn("verification", [p["key"] for p in result["proposals"]])
-        self.assertEqual(len(result["proposals"]), len(result["recorded"]))
-        self.assertEqual(5, len(result["recorded"]), done["id"])
+        self.assertEqual(len([p for p in result["proposals"] if p["core"]]), len(result["recorded"]), done["id"])
+        self.assertLess(len(result["recorded"]), GENERIC_TOPICS - 1)
 
     def test_discover_is_read_only_without_record_and_skips_derived(self):
         current = api.depth_status(repo=self.repo, task="favorites")

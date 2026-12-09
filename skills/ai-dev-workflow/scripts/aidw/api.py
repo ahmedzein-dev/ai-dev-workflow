@@ -23,13 +23,15 @@ import os
 import re
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
-from aidw.constants import CODE_STAGES, DEP_GATES, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
+from aidw.constants import CODE_STAGES, DEP_GATES, FEATURE_MODE, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import analyzer_key, analyzer_verdict, builtin_check, execute, last_line, regenerate_check_block
 from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
+from aidw.core import baseline as requirement_baseline
 from aidw.core import minimum_depth
+from aidw.core import trace as engineering_trace
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.gates import (approval_status, audit_context, audit_is_current, check_freshness, check_label, current_steps,
@@ -39,12 +41,13 @@ from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
 from aidw.core.spec import judgment_flags, spec_rules_and_template, verification_items
 from aidw.core.spec import plan_check as _plan_check
+from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
-from aidw.errors import ReviewChanged, WorkflowError
+from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
 from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
-from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, checked_text
+from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, TOPIC_ID, checked_text
 from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
@@ -120,6 +123,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
             if freshness != "fresh":
                 warnings.append(freshness_problem(check, freshness) if freshness == "invalid"
                                 else f"{check_label(check)} is {freshness}.")
+    warnings.extend(topic_report.ui_advisories(repo, state))
     active = read_active(repo)
     summary["active_here"] = bool(active and active.get("task") == slug)
     summary["warnings"] = warnings
@@ -794,12 +798,16 @@ def approve(*, repo: PathLike, task: str, document: str, evidence: Optional[str]
     if len(evidence) < 2:
         raise WorkflowError("--evidence must quote the user's explicit approval (their own words).")
     assert_no_secrets(evidence, "the approval evidence")
-    _approval_ready(root, cfg, state, doc_name)
+    bound = _approval_ready(root, cfg, state, doc_name)
     content = read_text(task_dir(root, task) / f"{doc_name}.md")
-    return _record_approval(root, state, doc_name, content, evidence, agent, (by or "user").strip(), "A0")
+    return _record_approval(root, state, doc_name, content, evidence, agent, (by or "user").strip(), "A0", bound)
 
 
 def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
+    return _review_with_baseline(repo, task, document)[0]
+
+
+def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[ApprovalReview, Optional[Dict[str, Any]]]:
     if document not in ("spec", "plan") or not SLUG_RE.fullmatch(task):
         raise WorkflowError("Invalid approval target.")
     assert_no_secrets(task, "the task ID")
@@ -812,7 +820,7 @@ def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
         raise WorkflowError("Unsafe approval snapshot directory.")
     raw = read_review_text(root, tdir / (document + ".md"))
     prior = None
-    context = [state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
+    context: List[Any] = [state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
                sha256_file(tdir / "dependencies.md")]
     for name in (("spec", "plan") if document == "plan" else ("spec",)):
         previous = state["approvals"].get(name)
@@ -827,25 +835,31 @@ def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
                 prior = old
             else:
                 context.extend([old, read_review_text(root, tdir / "spec.md")])
-    _approval_ready(root, cfg, state, document)
+    bound = _approval_ready(root, cfg, state, document)
+    if document == "spec":
+        # A baseline change between review and confirmation changes the context (EC-16).
+        context.append(bound)
     return ApprovalReview(task, document, _snapshot_version(tdir, state, document), raw, prior,
-                          hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest())
+                          hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()), bound
 
 
 @_locked_task_change()
 def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalReview) -> Dict[str, Any]:
     try:
-        fresh = _review_context(repo, task, review.document)
+        fresh, bound = _review_with_baseline(repo, task, review.document)
+    except BaselineRefused:
+        raise
     except (WorkflowError, OSError, ValueError, KeyError, TypeError):
         raise ReviewChanged("Approval context cannot be revalidated. Review the current artifact again.") from None
     if fresh != review:
         raise ReviewChanged("Approval context changed. Review the current artifact again.")
     root, _, state = _task(repo, task)
     return _record_approval(root, state, review.document, norm(review.raw),
-                            review.confirmation, agent, "unverified operator", "A1")
+                            review.confirmation, agent, "unverified operator", "A1", bound)
 
 
-def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> None:
+def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> Optional[Dict[str, Any]]:
+    """Refuse an approval that is not ready; for the spec, return the requirement baseline it binds (or None)."""
     if doc_name == "spec":
         if state["stage"] != "SPEC_APPROVAL":
             raise WorkflowError(f"The spec can be approved only in SPEC_APPROVAL (current stage {state['stage']}).")
@@ -867,6 +881,9 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
     problems += depth_problems(root, state, doc_name)
     if problems:
         raise WorkflowError(bullet_list(problems))
+    if doc_name == "spec" and state.get("mode", FEATURE_MODE) == FEATURE_MODE:
+        return requirement_baseline.binding(root)
+    return None
 
 
 def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
@@ -880,7 +897,20 @@ def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
 
 
 def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
-                     agent: str, operator: str, channel: str) -> Dict[str, Any]:
+                     agent: str, operator: str, channel: str,
+                     bound: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE or (
+            bound is None and not requirement_baseline.present(root)):
+        # No requirements.md and no receipt: the baseline does not apply and no engineering lock is taken.
+        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None)
+    # Task lock (held by the caller), then the engineering lock for the whole write: the baseline that
+    # readiness validated cannot change before the approval is recorded.
+    with requirement_baseline.hold(root, bound) as current:
+        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, current)
+
+
+def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
+                    agent: str, operator: str, channel: str, bound: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     tdir = task_dir(root, state["id"])
     digest = sha256_text(content)
     if ev.baseline_uncertain(state):
@@ -892,6 +922,9 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
     make_readonly(tdir / snapshot_rel)
     record = {"version": version, "sha256": digest, "snapshot": snapshot_rel, "approved_by": operator,
               "evidence": evidence, "channel": channel, "recorded_by": agent, "recorded_at": now_iso()}
+    if bound is not None:
+        record.update(baseline_scope=bound["scope"], baseline_version=bound["version"],
+                      baseline_manifest_sha256=bound["manifest_sha256"])
     if doc_name == "plan":
         record["spec_sha256"] = state["approvals"]["spec"]["sha256"]
         record["spec_version"] = state["approvals"]["spec"]["version"]
@@ -902,6 +935,8 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
         add_history(state, "stage", agent, **{"from": "SPEC_APPROVAL", "to": "PLANNING", "reason": "spec approved"})
         state["stage"] = "PLANNING"
         message = f"Spec v{version} ({short(digest)}) approved; frozen as {snapshot_rel}. Stage: PLANNING."
+        if bound is not None:
+            message += f" Bound to requirement baseline v{bound['version']}."
     else:
         blockers = blocking_deps(root, state, ("spec", "plan", "implementation"))
         if blockers:
@@ -938,7 +973,8 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                  observations: Optional[Sequence[Tuple[str, str]]] = None,
                  level: Optional[str] = None, reason: Optional[str] = None,
                  affected_paths: Sequence[str] = (), topics: Sequence[str] = (),
-                 experience: Optional[str] = None) -> Dict[str, Any]:
+                 experience: Optional[str] = None,
+                 topics_na: Sequence[Tuple[str, str]] = ()) -> Dict[str, Any]:
     """Validate current profile policy under the task and config locks before saving."""
     root, _, state = _task(repo, task)
     with project_config_lock(root):
@@ -955,7 +991,8 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
             raise WorkflowError("Supply one experience, observations or an explicit depth resolution.")
         if level is not None and observations is not None:
             raise WorkflowError("Supply observations or one explicit depth resolution.")
-        if observations is None and level is None and experience is None and not (affected_paths or topics):
+        if observations is None and level is None and experience is None \
+                and not (affected_paths or topics or topics_na):
             raise WorkflowError("Supply observations, affected paths, topics or one explicit depth resolution.")
         metadata = state.setdefault("depth", {"observations": []})
         for field, inputs in (("affected_paths", affected_paths), ("topics", topics)):
@@ -967,6 +1004,30 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                 if len(combined) > 64:
                     raise WorkflowError("Depth scope evidence exceeds 64 entries.")
                 metadata[field] = combined
+        same_call = sorted(set(topics) & {topic for topic, _ in topics_na})
+        if same_call:
+            raise WorkflowError("A topic cannot be both applicable and not applicable in one command: "
+                                + ", ".join(same_call) + ".")
+        if topics_na:
+            recorded = {}
+            for topic, why in topics_na:
+                if not TOPIC_ID.fullmatch(topic):
+                    raise WorkflowError(f"'{topic}' is not a topic ID. Use --topic-na ID=REASON.")
+                recorded[topic] = checked_text(why, f"The reason topic '{topic}' does not apply")
+            merged = {**metadata.get("topics_na", {}), **recorded}
+            if len(merged) > 64:
+                raise WorkflowError("Topic dispositions exceed 64 entries.")
+            metadata["topics_na"] = dict(sorted(merged.items()))
+            if metadata.get("topics"):
+                # The latest disposition wins: a topic recorded as not applicable is no longer applicable.
+                metadata["topics"] = [t for t in metadata["topics"] if t not in recorded]
+        elif topics and metadata.get("topics_na"):
+            # Recording a topic as applicable replaces an earlier not-applicable disposition.
+            remaining = {t: why for t, why in metadata["topics_na"].items() if t not in topics}
+            if remaining:
+                metadata["topics_na"] = remaining
+            else:
+                metadata.pop("topics_na")
         if observations is not None:
             if reason is not None or len(observations) > MAX_OBSERVATIONS:
                 raise WorkflowError("Supply at most 16 observations without a resolution reason.")
@@ -990,8 +1051,9 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
             rationale = checked_text(reason, "Resolution reason")
             metadata.update(resolved=level, reason=rationale)
             add_history(state, "depth-resolution", agent, previous=current["resolved"], level=level, reason=rationale)
-        if affected_paths or topics:
-            add_history(state, "depth-scope", agent, paths=len(affected_paths), topics=len(topics))
+        if affected_paths or topics or topics_na:
+            extra = {"topics_na": len(topics_na)} if topics_na else {}
+            add_history(state, "depth-scope", agent, paths=len(affected_paths), topics=len(topics), **extra)
         save_state(root, state)
     return _depth_report(root, state)
 
@@ -1390,6 +1452,12 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
         task_errors, task_warnings = validate_task(root, cfg, state)
         errors += [f"{slug}: {e}" for e in task_errors]
         warnings += [f"{slug}: {w}" for w in task_warnings]
+    if (root / ".ai-dev-workflow" / "engineering").is_dir():
+        # Project-level references: dangling IDs, dangling spec citations, unreadable families.
+        try:
+            errors += engineering_trace.problems(root)
+        except (WorkflowError, OSError, UnicodeError):
+            errors.append("engineering: records cannot be read; reference check incomplete.")
     return {"ok": not errors, "errors": errors, "warnings": warnings, "approval_channels": channels}
 
 

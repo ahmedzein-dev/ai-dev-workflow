@@ -2,7 +2,7 @@
 import json
 from unittest.mock import patch
 
-from helpers import WorkflowTestCase
+from helpers import WorkflowTestCase, eligible_adr
 from aidw.core import generic_approvals as approvals
 from aidw.errors import WorkflowError
 from aidw.store.engineering import EngineeringStore
@@ -13,8 +13,10 @@ class GenericApprovalTest(WorkflowTestCase):
         super().setUp()
         self.repo = self.repo.resolve()
         self.store = EngineeringStore(self.repo)
-        self.first = self.store.create("ADR", {"slug": "first", "title": "First", "problem": "How to structure it?"})
-        self.second = self.store.create("ADR", {"slug": "second", "title": "Second", "problem": "How to verify it?"})
+        # Decision approvals accept only complete, consequential, proposed ADRs (F5.2.2); the receipt assertions
+        # below are unchanged from F2.7.2.
+        self.first = eligible_adr(self.store, "first", "First", "How to structure it?")
+        self.second = eligible_adr(self.store, "second", "Second", "How to verify it?")
         self.targets = ["decision:" + row["id"] for row in (self.first, self.second)]
         self.scope = "set:architecture"
 

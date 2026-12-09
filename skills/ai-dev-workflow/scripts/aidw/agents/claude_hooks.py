@@ -8,16 +8,17 @@ import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
-from aidw.api import session_problem, status_line
+from aidw.api import session_problem, status_line, task_summary
 from aidw.constants import CODE_STAGES, NEXT, RECORDS, REFERENCE, STAGES
 from aidw.core.evidence import generation
 from aidw.core import minimum_depth
+from aidw.core import guidance
 from aidw.core.gates import approval_status
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import is_records_path
 from aidw.infra.text import clean_session, now_iso
 from aidw.records.parsers import blocking_deps
-from aidw.store.config import task_dir
+from aidw.store.config import load_config, task_dir
 from aidw.store.lock import locked_records
 from aidw.store.state import load_state, read_active, save_active
 
@@ -48,6 +49,24 @@ def _deny(reason: str) -> int:
     return 0
 
 
+def _lead_action(repo: Path, state: Dict[str, Any]) -> Optional[str]:
+    """The engine-derived safe next action for the task, or None when it cannot be worked out (never raises)."""
+    try:
+        cfg = load_config(repo)
+        action = str(guidance.build(repo, cfg, state, task_summary(repo, cfg, state, detailed=True))["action"])
+        action = action.replace("--agent <you>", "--agent claude-code")
+        if "workflow.py preflight " in action:  # the hook gate also requires this session's id
+            action = action.replace("--agent claude-code", "--agent claude-code --session <this session>")
+        return action
+    except Exception:  # noqa: BLE001 - a denial must still be delivered unchanged
+        return None
+
+
+def _led(lead: Optional[str], reason: str) -> str:
+    """Put the safe next action before the unchanged blocking reason."""
+    return f"Next safe action: {lead} Reason: {reason}" if lead else reason
+
+
 def _session_rejected(raw: Any) -> bool:
     """The payload session id is untrusted input (TD-25): refuse it when it is not text, looks like a secret or breaks
     the session format. Missing ids and the placeholders `clean_session` drops are not rejected, as before."""
@@ -67,6 +86,25 @@ def _rejected_session_reason(repo: Path, active: Dict[str, Any]) -> Optional[str
     return (f"AIDevWorkflow: this session's id is not valid (it must be 1–256 printable characters without spaces and "
             f"must not look like a credential), so this edit cannot be checked against task '{state['id']}'. "
             f"Pause the task (`workflow.py pause {state['id']}`) for unrelated work.")
+
+
+REJECTED_SESSION_LEAD = "Pause the task for unrelated work, or restart with a valid session id; do not retry the edit."
+UNVALIDATED_LEAD = "Inspect ACTIVE and the task records with `workflow.py status`; do not edit until the workflow state validates."
+
+
+def _gate_lead(repo: Path, active: Dict[str, Any], target: Path) -> Optional[str]:
+    """A file-specific lead for record edits, otherwise the task's own next action."""
+    try:
+        rel = target.resolve().relative_to(repo.resolve()).as_posix()
+    except ValueError:
+        return None
+    if is_records_path(rel):
+        if re.match(rf"^{re.escape(RECORDS)}/tasks/[^/]+/(?:approved|evidence-history)/", rel):
+            return "Do not edit approved snapshots; move the task back a stage to change the spec or plan."
+        if rel.endswith("/state.json") or rel == f"{RECORDS}/ACTIVE":
+            return "Use a workflow.py command instead of editing task state."
+        return "Move the task back a stage (with a reason) before editing this approved document."
+    return _lead_action(repo, load_state(repo, active["task"]))
 
 
 def gate_decision(repo: Path, active: Dict[str, Any], target: Path, session: Optional[str]) -> Optional[str]:
@@ -143,7 +181,7 @@ def hook_claude_pre_edit(raw: str) -> int:
                     reason = _rejected_session_reason(repo, active)
                     _hook_log("claude-pre-edit", session=None, file=str(target), task=active["task"],
                               decision="deny" if reason else "allow", why=reason or "no active task", **flags)
-                    return _deny(reason) if reason else 0
+                    return _deny(_led(REJECTED_SESSION_LEAD if "session" in reason else UNVALIDATED_LEAD, reason)) if reason else 0
                 bound = active.get("session")
                 if bound and session and bound != session:
                     _hook_log("claude-pre-edit", session=session, file=str(target), decision="allow", why="other session")
@@ -159,13 +197,15 @@ def hook_claude_pre_edit(raw: str) -> int:
                 reason = gate_decision(repo, active, target, session)
                 _hook_log("claude-pre-edit", session=session, file=str(target), task=active["task"],
                           decision="deny" if reason else "allow", why=reason or "gates satisfied")
-                return _deny(reason) if reason else 0
+                if not reason:
+                    return 0
+                return _deny(_led(_gate_lead(repo, active, target), reason))
     except Exception as exc:  # noqa: BLE001 - a present but invalid ACTIVE/task fails closed
         reason = (f"AIDevWorkflow could not validate the active workflow ({type(exc).__name__}). "
                   "Inspect ACTIVE and the task records before editing.")
         _hook_log("claude-pre-edit", session=None if rejected else session, file=str(target),
                   decision="deny", why=reason, **flags)
-        return _deny(reason)
+        return _deny(_led(UNVALIDATED_LEAD, reason))
 
 
 def hook_claude_prompt(raw: str) -> int:
@@ -183,7 +223,7 @@ def hook_claude_prompt(raw: str) -> int:
         state = load_state(repo, active["task"])
         if state["status"] != "active":
             return 0
-        print(f"[AIDevWorkflow] Active task '{state['id']}': {status_line(repo, state)}. Next: {NEXT[state['stage']]} "
+        print(f"[AIDevWorkflow] Active task '{state['id']}': {status_line(repo, state)}. Next: {_lead_action(repo, state) or NEXT[state['stage']]} "
               f"(Rules: re-read the skill's {REFERENCE[state['stage']]}. Pause with `workflow.py pause {state['id']}` "
               "for unrelated work.)")
     except Exception:  # noqa: BLE001 - status reminders must never interfere

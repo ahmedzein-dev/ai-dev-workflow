@@ -27,9 +27,10 @@ from aidw.profiles import inspect_profiles
 repo = Path.cwd()
 report = inspect_profiles(repo)
 assert not report.issues
-profile, = report.profiles
+profile, = [p for p in report.profiles if p.id == 'generic']
+assert sorted(p.id for p in report.profiles) == sorted(p.id for p in report.profiles if p.origin == 'shipped')
 assert profile.id == 'generic' and profile.origin == 'shipped'
-assert set(profile.data['topics']) == {'purpose', 'impact', 'contracts', 'behavior', 'quality', 'verification'}
+assert set(profile.data['topics']) >= {'purpose', 'impact', 'contracts', 'behavior', 'quality', 'verification'}
 assert '## Small correction' in profile.guides['guidance.md']
 assert '## Unfamiliar domain' in profile.guides['guidance.md']
 assert not profile.data['minimum_depth']

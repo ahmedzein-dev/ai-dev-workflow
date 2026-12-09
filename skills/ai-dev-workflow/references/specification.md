@@ -61,7 +61,14 @@ Move to SPEC_APPROVAL (`stage <task> SPEC_APPROVAL`; it re-runs the checks). Pre
 - the version and short hash (for example "spec v2 · 3f9a1c0e");
 - the spec itself, or a summary with the full file path if it is long;
 - the `spec-check` summary, including advisory warnings and the structures you propose with their basis;
-- open decisions the user must make.
+- open decisions the user must make, each with the alternatives considered, the trade-offs, the risks and your
+  recommendation. Say plainly when you disagree with the request or see a better alternative; consequential
+  engineering decisions are recorded and approved as ADRs (`workflow.py decisions`, see docs/decisions.md).
+- in a project with requirement records, the result of `requirements baseline --task <task>`. If a new baseline
+  approval is needed, present the baseline review (`engineering-approvals review
+  single:baseline:.ai-dev-workflow/engineering/requirements.md`) in the same message and record it with
+  `engineering-approvals` before `approve <task> spec`; the spec approval is refused until the baseline is approved
+  and current. A current baseline is reused; do not ask for it again.
 
 Ask for an explicit decision: "Reply 'approve the spec' to approve spec v2 (3f9a1c0e), or tell me what to change."
 Only an explicit approval of this version counts. Record it:
@@ -71,6 +78,11 @@ workflow.py approve <task> spec --evidence "<the user's exact words>"
 ```
 
 If the user asks for changes, edit `spec.md`, re-run `spec-check` and `review`, and present the new version.
+
+**Measurable targets.** Record a numeric NFR target only with its basis (`requirements edit ID --target "<= 200 ms"
+--target-basis "<owner statement, measurement, standard or estimate>"`). A target stays proposed until the
+requirement baseline is approved and is never described as agreed before that; any later change to the
+requirements returns it to proposed.
 
 ## Conflicting project instructions
 

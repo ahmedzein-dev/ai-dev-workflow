@@ -1,0 +1,103 @@
+{
+  "pair": [
+    "4c4558c03693266a52b8965d1c81306a904bd71a0f7c56cce63dc88f904a9f62",
+    "1c7ef87ae845ad7e6e9a414f990282d9507c0a7be3ad095bdb4ddc90030de07f"
+  ],
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/guidance.py"
+      ],
+      "note": "Baseline: golden hashes and pinned copies captured; 44 targeted tests OK at 47da521",
+      "agent": "claude-code",
+      "at": "2026-12-08T19:32:16Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/guidance.py",
+        "skills/ai-dev-workflow/scripts/aidw/errors.py",
+        "tests/test_next_action_guidance.py"
+      ],
+      "note": "guidance builder, compact status, --details; tests in tests/test_next_action_guidance.py",
+      "agent": "claude-code",
+      "at": "2026-12-08T19:43:45Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "resume uses guidance, no preflight call",
+      "agent": "claude-code",
+      "at": "2026-12-08T19:43:45Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [],
+      "note": "refusal lead formatter and hook denial/reminder lead action",
+      "agent": "claude-code",
+      "at": "2026-12-08T19:43:45Z",
+      "generation": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        "CHANGELOG.md",
+        "docs/roadmap/HANDOVER.md",
+        "docs/roadmap/PROGRESS.md",
+        "docs/roadmap/roadmap-data.js",
+        "docs/usage.md",
+        "skills/ai-dev-workflow/references/discovery-and-dependencies.md",
+        "skills/ai-dev-workflow/scripts/aidw/cli/questions.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/requirements.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/guidance.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/questions.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+        "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/guidance.md",
+        "tests/golden/refusals.json",
+        "tests/golden/status-task.txt",
+        "tests/golden/workflow-help.txt",
+        "tests/test_next_action_guidance.py",
+        "tests/test_questions_engine.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T06:25:48Z",
+      "generation": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T06:25:55Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "70cbba47f0ac4802df2bee70bd4d5cb9f7ef589a0cd71c6a57d56b75be2b9053",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 573 files: no findings.",
+      "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e"
+    }
+  ],
+  "records": {
+    "verification.md": "# Verification: F1.7.2 One clear next action and progressive disclosure\n\n## Check runs\n\nWritten by `workflow.py run`; do not edit between the markers.\n\n<!-- aidw:checks:start -->\n| Check | Status | Summary | Code fingerprint | When | Agent |\n|---|---|---|---|---|---|\n| privacy | passed | Scanned 573 files: no findings. | `31a1c75699` | 2026-12-09T06:25:55Z | claude-code |\n<!-- aidw:checks:end -->\n\n## Acceptance matrix\n\nOne row for every AC and EC in the approved spec and every \"Done when\" item, numbered DW-1, DW-2, … in\norder. Status is Passed, Failed, Blocked or Not Verified. Evidence names the test, command or inspection;\nfor Blocked and Not Verified it says why. A check that did not run is never Passed.\n\n| Item | Status | Evidence |\n|------|--------|----------|\n\n## Behavioral checks\n\n[Happy paths, error scenarios and affected existing features you exercised, and how.]\n\n## Limitations\n\n[What could not be run or verified (device, service, credential, backend), and why. Write \"None — <reason>\" if there are none.]\n\n<!-- aidw:evidence-revision 1 -->\n",
+    "audit.md": "# Audit: F1.7.2 One clear next action and progressive disclosure\n\n**Review independence:** [independent agent | subagent | separate session | second pass]\n**Reviewer:** [agent and version, e.g. codex 0.166]\n**Reviewed scope:** [the files from `workflow.py scope`, the recorded evidence, and the approved spec and plan]\n\n## Dimensions\n\n- **A. Specification compliance:** [Does the change meet every FR, EC and AC?]\n- **B. Architecture compliance:** [Layer boundaries, dependency rules, project patterns.]\n- **C. Code quality:** [Complexity, duplication, dead code, fragile assumptions.]\n- **D. Security and privacy:** [Authentication, authorization, input validation, logging, sensitive data.]\n- **E. Edge cases:** [Missing or mishandled cases.]\n- **F. Regression risk:** [Existing behavior that could break.]\n- **G. Test adequacy:** [Do tests cover the important behavior and failure paths?]\n- **H. Scope compliance:** [Unapproved additions or omitted requirements.]\n- **I. Reliability and performance:** [Async behavior, network handling, lifecycle, resources, retries.]\n\n## Project standards checklist\n\n[The result for each applicable item in the project's standards files and the PROJECT.md audit checklist.]\n\n## Findings\n\nSeverity is Critical, Important or Minor. Disposition is Open, Fixed (and re-verified), Accepted (quote the\nuser's words in Notes) or Deferred (Minor only). If the review found nothing, write the line\n\"No findings.\" instead of table rows.\n\n| ID | Severity | Dimension | Finding | Location | Disposition | Notes |\n|----|----------|-----------|---------|----------|-------------|-------|\n\n## Remediation log\n\n[What was fixed, which checks were re-run, and their results.]\n",
+    "report.md": "# Final Report: F1.7.2 One clear next action and progressive disclosure\n\n## 1. Overall Status\n\n**Status:** [Completed | Completed with Limitations | Partially Completed | Blocked]\n\n[Why this status. If it is not Completed, what keeps it from being higher (see `workflow.py outcome`).]\n\n## 2. What Was Implemented\n\n[The delivered functionality and the main components changed.]\n\n## 3. Specification Compliance\n\n[Whether the result matches the approved spec; list any failed, blocked or unverified AC, EC and Done-when items.]\n\n## 4. Testing Results\n\n[Checks and tests run; what passed, what failed, what could not run; important coverage limits.]\n\n## 5. Code Audit\n\n[Critical, Important and Minor findings and how each was resolved. If none: \"No issues were identified within the reviewed scope.\"]\n\n## 6. Edge Cases and Regression Risks\n\n[Important edge cases and the regression risks that remain.]\n\n## 7. Pending Dependencies\n\n[What waits on the user, backend, design, API changes, configuration or more testing. Write \"None — nothing is pending.\" if so.]\n\n## 8. Next Actions\n\n[Only the necessary next steps.]\n"
+  }
+}

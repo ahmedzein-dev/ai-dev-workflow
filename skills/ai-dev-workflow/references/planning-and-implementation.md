@@ -24,6 +24,24 @@ The plan must be easy to read, specific to this codebase, consistent with the ap
 standards, technically realistic, focused on the agreed scope, and detailed enough to catch mistakes before coding.
 Skip theory. When several approaches are valid, explain the meaningful trade-offs and recommend one.
 
+### Decisions in the plan
+
+A consequential decision (hard to reverse, crossing components, affecting data, security, cost or a public
+contract, conflicting with a requirement, or marked by an active profile) is recorded as an ADR with
+`workflow.py decisions create`, not settled silently in the plan. When recording or presenting one:
+
+- **Challenge** the request and your own first idea: name what would make the recommendation wrong.
+- **Offer real alternatives**: at least two with advantages, disadvantages, cost, complexity and risk, or the
+  reason only one option is realistic. Do not inflate a weak option to make the choice look obvious.
+- **Expose risks and future impact**: state reversibility, consequences and when to reconsider.
+- **Label claims** as fact, estimate, assumption, recommendation or unknown, with sources for facts, estimates,
+  assumptions and every number. Suggest a spike when the recommendation depends on an estimate or unknown.
+- **Record conflicts** with requirements; an open conflict with a `must` requirement blocks approval until the
+  requirement or the decision changes.
+- Ask the owner to approve related decisions together with one `engineering-approvals` set and show the
+  one-screen summary first. Decisions the delegation policy allows are recorded with `decisions delegate` and
+  listed for veto at the next gate. Never present agreement you do not hold.
+
 For a small change, the plan may be drafted while the spec awaits approval and presented together with it (the fast
 path in SKILL.md); each approval is still recorded separately.
 

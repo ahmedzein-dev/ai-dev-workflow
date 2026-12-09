@@ -1,0 +1,1134 @@
+{
+  "schema": 1,
+  "id": "ux-next-action-f1-7-2",
+  "title": "F1.7.2 One clear next action and progressive disclosure",
+  "type": "feature",
+  "created_at": "2026-12-01T13:41:19Z",
+  "created_by": "codex",
+  "invocation": "# AIDevWorkflow — UX-B Plan Approval, MUR Review & Accelerated Execution",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed with Limitations",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "574d3677a6a4f773352e6ffadf959e794bd9c985e25dea0556c53f37b5296ffc",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/MASTER_ROADMAP.md",
+      "docs/roadmap/phases/PHASE_01.md",
+      "docs/roadmap/PRODUCT_EXPERIENCE.md",
+      "docs/roadmap/DECISIONS.md",
+      ".ai-dev-workflow/PROJECT.md",
+      ".ai-dev-workflow/config.json",
+      ".ai-dev-workflow/templates/spec-kit.md",
+      ".ai-dev-workflow/templates/spec-kit.rules.json",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/constants.py",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+      "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+      "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py",
+      "tests/test_golden.py",
+      "tests/test_behaviour_pins.py",
+      "tests/test_preflight_and_hooks.py"
+    ],
+    "summary": "F1.7.2 improves the existing CLI and Claude hook presentation of task status, resume, refusals and edit denials: one concise next action first, with done/attention/reason/next and detailed evidence available on demand. Preserve approval and security gates, state/API compatibility, privacy, and golden-output review; no dashboard, new workflow stage, or autonomous stage transition. F1.7.1 baseline is a roadmap dependency, currently open at AUDIT in its isolated checkout; verify its eligible evidence before implementation or benefit claims."
+  },
+  "approvals": {
+    "spec": {
+      "version": 2,
+      "sha256": "80b15355f9badd01e6f623aeef1c02125b2ccd7214a216b10c85612487280bf9",
+      "snapshot": "approved/spec.v2.md",
+      "approved_by": "user",
+      "evidence": "Owner: I approve specification v2: 80b15355f9badd01e6f623aeef1c02125b2ccd7214a216b10c85612487280bf9. I accept the L2 readiness additions as described.",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T12:08:27Z"
+    },
+    "plan": {
+      "version": 4,
+      "sha256": "1fc8c1ac620285b9538ca1deb3c44f50f3d5fd794874adc9eff2fab3ecec1d74",
+      "snapshot": "approved/plan.v4.md",
+      "approved_by": "user",
+      "evidence": "Owner: I approve the renewed plan: 1fc8c1ac620285b9538ca1deb3c44f50f3d5fd794874adc9eff2fab3ecec1d74",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T12:08:27Z",
+      "spec_sha256": "80b15355f9badd01e6f623aeef1c02125b2ccd7214a216b10c85612487280bf9",
+      "spec_version": 2
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "80b15355f9badd01e6f623aeef1c02125b2ccd7214a216b10c85612487280bf9",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Amended FR-4 states a testable outcome: unchanged output when no safe action exists",
+        "agent": "claude-code",
+        "at": "2026-12-09T11:13:43Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "EC-7 specifies byte-identical output",
+        "agent": "claude-code",
+        "at": "2026-12-09T11:13:43Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "No structures changed by the v2 amendment or the added depth fields; v1 review basis stands",
+        "agent": "claude-code",
+        "at": "2026-12-09T11:13:43Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "FR-4 maps to AC-5 and EC-7; covered by tests and the approved golden diff",
+        "agent": "claude-code",
+        "at": "2026-12-09T11:13:43Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "AC-2",
+        "EC-4"
+      ],
+      "FR-2": [
+        "AC-3"
+      ],
+      "FR-3": [
+        "AC-4",
+        "EC-8",
+        "EC-9"
+      ],
+      "FR-4": [
+        "AC-5",
+        "EC-7"
+      ],
+      "FR-5": [
+        "AC-6",
+        "EC-6"
+      ],
+      "FR-6": [
+        "AC-7",
+        "EC-1",
+        "EC-3"
+      ],
+      "FR-7": [
+        "AC-8",
+        "EC-2",
+        "EC-3",
+        "EC-5"
+      ],
+      "FR-8": [
+        "AC-4",
+        "AC-6",
+        "AC-7"
+      ],
+      "FR-9": [
+        "AC-9"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:CLI commands are explicit invocations and task-state idempotency is outside output presentation.",
+      "offline": "n/a:Local status and hooks require no internet.",
+      "server-error": "n/a:No backend service is involved.",
+      "empty-result": "EC-4",
+      "app-killed": "n/a:Read-only presentation creates no in-progress transaction.",
+      "concurrent-change": "n/a:Existing state locking and multi-writer policy are unchanged.",
+      "stale-data": "EC-2",
+      "lost-response": "n/a:Read-only output can be requested again; state transitions are unchanged."
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:46:10Z",
+      "generation": 2
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "tests/test_next_action_guidance.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:46:16Z",
+      "generation": 2
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:46:16Z",
+      "generation": 2
+    },
+    "S4": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:46:16Z",
+      "generation": 2
+    },
+    "S5": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:46:17Z",
+      "generation": 2
+    },
+    "S6": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T12:46:17Z",
+      "generation": 2
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T06:25:55Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "70cbba47f0ac4802df2bee70bd4d5cb9f7ef589a0cd71c6a57d56b75be2b9053",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 573 files: no findings.",
+      "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T15:25:36Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b4ce944c55ac2575ac9f5ba0e90929cbb6ab60789c045ae7a2d0e179a05df804",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 695 files: no findings.",
+      "fingerprint": "18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T15:25:38Z",
+      "counts": null,
+      "reason": null,
+      "generation": 2,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "20842af086caf933df6e57a7a78b6d272ce3e43e409ec157ab07dc12a0a8865c",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 525.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-02T09:46:58Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-02T09:47:03Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-02T09:48:43Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "1eead6dee69dc273507fd947dfb3ee9fe458c2166ae737624157d21fe697eb98",
+      "valid": true,
+      "changed_files": 0,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-08T19:28:59Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 136
+    },
+    {
+      "at": "2026-12-08T19:29:21Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 136
+    },
+    {
+      "at": "2026-12-08T19:32:16Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "44d114cfe74b141a748e7c634256a0205cc106382451d8d1ce45220ee1d49496",
+      "valid": true,
+      "changed_files": 137,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-08T19:43:45Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "03478dcfdc83dd354102a4c0b13ae3ff7cbeebb89ec2c92b718cf11549130602",
+      "valid": true,
+      "changed_files": 138,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-08T19:43:45Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "03478dcfdc83dd354102a4c0b13ae3ff7cbeebb89ec2c92b718cf11549130602",
+      "valid": true,
+      "changed_files": 138,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-08T19:43:45Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "03478dcfdc83dd354102a4c0b13ae3ff7cbeebb89ec2c92b718cf11549130602",
+      "valid": true,
+      "changed_files": 138,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-09T06:25:48Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e",
+      "valid": true,
+      "changed_files": 142,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-09T11:12:41Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e",
+      "valid": false,
+      "changed_files": 142
+    },
+    {
+      "at": "2026-12-09T12:08:28Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e",
+      "valid": true,
+      "changed_files": 142
+    },
+    {
+      "at": "2026-12-09T12:08:28Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e",
+      "valid": true,
+      "changed_files": 142
+    },
+    {
+      "at": "2026-12-09T12:46:10Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "8f04a2c38f9ffeef59bc8862c3978fea64ace42ae5038cb76324f497f9b15a71",
+      "valid": true,
+      "changed_files": 141,
+      "unattributed": [
+        "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/guidance.py",
+        "tests/golden/refusals.json",
+        "tests/golden/status-task.txt",
+        "tests/test_next_action_guidance.py"
+      ]
+    },
+    {
+      "at": "2026-12-09T12:46:10Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "8f04a2c38f9ffeef59bc8862c3978fea64ace42ae5038cb76324f497f9b15a71",
+      "valid": true,
+      "changed_files": 141,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-09T12:46:16Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
+      "valid": true,
+      "changed_files": 141,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-09T12:46:16Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
+      "valid": true,
+      "changed_files": 141,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-09T12:46:17Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
+      "valid": true,
+      "changed_files": 141,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-09T12:46:17Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
+      "valid": true,
+      "changed_files": 141,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-09T12:46:17Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
+      "valid": true,
+      "changed_files": 141,
+      "step": "S6"
+    }
+  ],
+  "decisions": [
+    {
+      "text": "F1.7.2 AC-3 clarification: resume does not automatically execute preflight. Existing preflight and gate enforcement remain active at all times; do not implement a gate bypass.",
+      "evidence": "Interpret AC-3 as meaning that resume does not automatically execute preflight. Existing preflight and gate enforcement must remain active at all times.",
+      "by": "owner",
+      "recorded_by": "unknown-agent",
+      "at": "2026-12-01T23:46:49Z"
+    },
+    {
+      "text": "Golden diff c12945359fc1f7456b9224834df1d52fc7d32a6291c5bd37116ad1f883b06cfb approved: status-task.txt, workflow-help.txt and the stage-gate-template-spec refusals.json scenario; the other 26 refusals unchanged.",
+      "evidence": "I approve golden diff SHA-256 c12945359fc1f7456b9224834df1d52fc7d32a6291c5bd37116ad1f883b06cfb, subject to verifying that the exact diff matches the three fixture changes described, preserves the other refusal cases and introduces no unrelated changes. Complete S5 and S6 (owner chat message, 2026-12-09)",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T06:25:38Z"
+    },
+    {
+      "text": "Spec amendment text c6c299be9260600f304b39132fffbf68a6da1e69eef3de79c40e1ff0307fbc49 approved: FR-4, EC-7, AC-5 per amendment; resulting spec fingerprint and plan renewal require formal approval before final closure.",
+      "evidence": "I approve the amendment text SHA-256: c6c299be9260600f304b39132fffbf68a6da1e69eef3de79c40e1ff0307fbc49. Apply the exact amendment to FR-4, EC-7 and AC-5. Present the resulting complete specification fingerprint and required plan renewal for formal approval before final closure. (owner, Owner Approvals — Proceed Immediately, 2026-12-09)",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T06:30:17Z"
+    },
+    {
+      "text": "Consolidated golden approval for candidate 63c4800e8336 (help 4b30cb9c, status-task 7e278c2b, refusals e67eaa67); provenance of the P-A/P-B baselines confirmed",
+      "evidence": "Owner (chat, 2026-12-09), verbatim: \"I have reviewed the consolidated golden approval package and accept the presented content changes. I approve the following exact golden contents, subject to the approval-provenance confirmation below: workflow-help.txt: 4b30cb9cb5fdd9779364062da45b47b41b897baa880017e62e769961f57a86c2; status-task.txt: 7e278c2b9fa6eaea4d13d203d702e1b85402857fb24d1f4776daf64ff0109516; refusals.json: e67eaa6746fc2eaecff55c9231efcfadb7174e16c82060296b3b770b56065aab. Candidate commit: 63c4800e8336c2eaa080f6c43e7c446547e8f4bc. Candidate code fingerprint: 18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3. If the condition is satisfied, record my approval and proceed immediately.\" Provenance condition confirmed from records: the original approvals f509ad7e (P-A) and aca061f8 (P-B) were hashes of the help-golden DIFFS (files in the session scratchpad hash to exactly those values), not of the golden files, so 45176cd7/3971334c are file hashes of the regenerated goldens, not changed content. Every line the original diffs added or removed is present in the regenerated goldens; the only differences are subcommand-list entries from other packages (P-B list also names objectives and trace from P-A) and the foundation topics command and --topic-na option from foundation commit 824d0bf, present in P-A history.",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T15:24:57Z"
+    }
+  ],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-01T13:41:19Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "# AIDevWorkflow — UX-B Plan Approval, MUR Review & Accelerated Execution"
+    },
+    {
+      "at": "2026-12-01T13:41:39Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 17
+    },
+    {
+      "at": "2026-12-01T13:41:42Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-01T13:44:33Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-01T13:45:00Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "4c4558c0"
+    },
+    {
+      "at": "2026-12-01T13:45:04Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-01T17:25:47Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "4c4558c0"
+    },
+    {
+      "at": "2026-12-01T17:25:47Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-01T17:30:05Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-01T23:46:49Z",
+      "event": "decision",
+      "agent": "unknown-agent"
+    },
+    {
+      "at": "2026-12-02T09:46:04Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "1c7ef87a"
+    },
+    {
+      "at": "2026-12-02T09:46:58Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 2,
+      "sha256": "1c7ef87a"
+    },
+    {
+      "at": "2026-12-02T09:46:58Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-02T09:47:03Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-02T09:48:43Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T19:28:59Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "PLAN_APPROVAL",
+      "reason": "Renew the existing plan approval (engine compatibility); plan and spec unchanged"
+    },
+    {
+      "at": "2026-12-08T19:28:59Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 3,
+      "sha256": "1c7ef87a",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-08T19:28:59Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-08T19:29:21Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-08T19:32:16Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T19:43:45Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T19:43:45Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T19:43:45Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T06:25:38Z",
+      "event": "decision",
+      "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T06:25:48Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T06:25:56Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T06:30:17Z",
+      "event": "decision",
+      "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T06:37:11Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "SPECIFICATION",
+      "reason": "Owner-approved spec amendment (decision #3, amendment SHA-256 c6c299be): FR-4, EC-7, AC-5 only"
+    },
+    {
+      "at": "2026-12-09T06:37:20Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "3ed10194"
+    },
+    {
+      "at": "2026-12-09T06:37:40Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T11:12:30Z",
+      "event": "depth-observations",
+      "agent": "claude-code",
+      "count": 2
+    },
+    {
+      "at": "2026-12-09T11:12:34Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L2",
+      "reason": "Cross-component presentation change over CLI, status and hooks; no gate, approval or record change, so L3 is not required"
+    },
+    {
+      "at": "2026-12-09T11:12:41Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": false
+    },
+    {
+      "at": "2026-12-09T11:13:43Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "80b15355"
+    },
+    {
+      "at": "2026-12-09T12:08:27Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 2,
+      "sha256": "80b15355",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T12:08:27Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T12:08:27Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T12:08:27Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 4,
+      "sha256": "1fc8c1ac",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T12:08:27Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-09T12:08:28Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-09T12:46:10Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-09T12:46:10Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T12:46:16Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T12:46:16Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T12:46:17Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T12:46:17Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T12:46:17Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T12:46:18Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-09T15:24:57Z",
+      "event": "decision",
+      "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T15:25:37Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T15:34:23Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T16:01:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Re-enter TESTING: matrix context was captured before consolidation (candidate 63c4800e8336)"
+    },
+    {
+      "at": "2026-12-09T16:01:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING: matrix context was captured before consolidation (candidate 63c4800e8336)"
+    },
+    {
+      "at": "2026-12-09T16:01:42Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T16:01:47Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T16:21:14Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "AUDIT",
+      "reason": "Record the final-source delta review in audit.md"
+    },
+    {
+      "at": "2026-12-09T16:21:15Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T16:37:15Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "AUDIT",
+      "reason": "Record the passing integration CI in verification and report"
+    },
+    {
+      "at": "2026-12-09T16:37:31Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FIXING",
+      "reason": "Re-enter TESTING and AUDIT to record the passing integration CI in the acceptance matrix"
+    },
+    {
+      "at": "2026-12-09T16:37:32Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING and AUDIT to record the passing integration CI in the acceptance matrix"
+    },
+    {
+      "at": "2026-12-09T16:37:32Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-09T16:37:47Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T16:38:13Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed with Limitations"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-01T13:41:19Z"
+    },
+    "implementation": {
+      "head": "060b54b6769509350a801bd9aa8434362b600c00",
+      "dirty": {},
+      "captured_at": "2026-12-02T09:46:58Z"
+    }
+  },
+  "updated_at": "2026-12-09T16:38:13Z",
+  "last_checkpoint": {
+    "at": "2026-12-09T12:46:17Z",
+    "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
+    "changes": {
+      ".github/workflows/tests.yml": "b2449a90aa56de3524c3c94c5fe8fedcca8d636f",
+      "CHANGELOG.md": "5bb969769c9222fdc2e943305883acc6091fd85c",
+      "docs/compatibility.md": "f08286b264fb41bd291583803c93a5c95d730c0e",
+      "docs/configuration.md": "9e401ec52033bed0e778fc1ebefbbef66e5faf7a",
+      "docs/engineering-profiles.md": "fd4e855d1c8f9f5ec6aa156169fe093ffb63ebdb",
+      "docs/engineering-records.md": "69b654bd7273fd5f453d69669e97d39cf5fe1e72",
+      "docs/roadmap/DECISIONS.md": "cc6b76e5c8d588e1f4106a82dc3900cfe961f80a",
+      "docs/roadmap/HANDOVER.md": "720fe21e1698d0ee3742fc21f2ee77a64538f4d1",
+      "docs/roadmap/MASTER_ROADMAP.md": "e27445af268b9581b4f3aba6104caec14b07f339",
+      "docs/roadmap/PRODUCT_EXPERIENCE.md": "7d49a6072cadddcc8e998b7d980a118badd0d7b2",
+      "docs/roadmap/PROGRESS.md": "a93500167c6dff134446d20be619a893e84186fa",
+      "docs/roadmap/RISK_REGISTER.md": "2b440417f6bf5e310b63b334c300215dfb57e5b9",
+      "docs/roadmap/TECHNICAL_DEBT.md": "5b6dc5792c58b5e34aa1a14086e3d2b8bc79fc0c",
+      "docs/roadmap/phases/PHASE_01.md": "1a73c1c30dbe6e8bf6b50b78dd516d3a43206032",
+      "docs/roadmap/phases/PHASE_02.md": "452b37b951074d3be8a1e81910155154db5aefdc",
+      "docs/roadmap/phases/PHASE_03.md": "b3a288cb70b3754e4531294df2ed8a006f5c3784",
+      "docs/roadmap/phases/PHASE_04.md": "96b2315d1c4bec2ee3e183f1defdcb157b40cf10",
+      "docs/roadmap/phases/PHASE_05.md": "0cf677cd0b46b9fc8a14ef90ff1bd1a9a7c8b68c",
+      "docs/roadmap/roadmap-data.js": "7f4f925171a10a77879a2ee3be121cbad1c5c96b",
+      "docs/security.md": "8cd406716ccb3f5925dcce28db9bdd0f461142eb",
+      "docs/templates-and-rules.md": "547efa92d8384a348c9c742834007396aced110a",
+      "docs/usage.md": "4d6e3e84622d7aacbcfeabe4705ad60fc7feb19d",
+      "skills/ai-dev-workflow/SKILL.md": "8828224705c3469e887e7402c0cc5732c4b09921",
+      "skills/ai-dev-workflow/assets/rules.schema.json": "347a19e1fca775b053028680211ef77d1b249b77",
+      "skills/ai-dev-workflow/references/discovery-and-dependencies.md": "30600efe32f7fd6f9de499f71cdce5d6c0d124d2",
+      "skills/ai-dev-workflow/references/testing-and-fixing.md": "8a802f7ab50fd37252a026964023f8d3db0013a8",
+      "skills/ai-dev-workflow/scripts/aidw/__init__.py": "c13434795af4bdb9a2f39678a6f63997fd668916",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/README.md": "649dfe9e4420380305161c119da4894211155c99",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/bundled/synthetic.json": "4113bc8bdba4e01e72588549dd784389540a89e4",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/components.py": "a26726ef7f61ca2912e52a4e3234d2e664301347",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/detect.py": "ede4d2f7911b87ee942da41ffb07d9ef34fefa10",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/registry.py": "ecc80a8a86afe489f6c1dfa7413e52ae2a87848f",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/safe_manifest.py": "33d41f4e43fc9ae218ab090aa9bfc76990feca6d",
+      "skills/ai-dev-workflow/scripts/aidw/adapters/schema/adapter-v1.schema.json": "92e3f540d4b6f26c7cc2d1aa9d0b4ac4226e25e9",
+      "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py": "9a8e049d85a9459af4169e7b2d24eb54059580f8",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "32b715bb33be4e55941534ce160b56d72b580fa4",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "b9c350e6ef307feab64bbc4dfb6fdd632f130222",
+      "skills/ai-dev-workflow/scripts/aidw/cli/constraints.py": "bbb9a7a2e476e1cdc94162d0bbb1f30adf526f40",
+      "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py": "f92ed0e46cd8144bbf26600e7819bde17ed9830d",
+      "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py": "800575e9732b3a5334f467cb69502a272313c752",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "975c57a8346e425d288c13d8918954d9f6ff41cf",
+      "skills/ai-dev-workflow/scripts/aidw/cli/questions.py": "134fc502ad135da9723271b26a0da27035c350fc",
+      "skills/ai-dev-workflow/scripts/aidw/cli/requirements.py": "f64e21766d24d6e08628c35696e9be90805cd3af",
+      "skills/ai-dev-workflow/scripts/aidw/constants.py": "9eac33eeed3081d56733441e5286ff747e8994b9",
+      "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py": "7d73a873ff180f058ac4084897aab97bbf25df49",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py": "680fd5f909ff9bf51b50f88dbfd45695a83f778a",
+      "skills/ai-dev-workflow/scripts/aidw/core/command.py": "8f61cb131b55f65cabdc41c0946581c4fc9f82c6",
+      "skills/ai-dev-workflow/scripts/aidw/core/constraints.py": "18f18dc44b7fe9ba948e47d95144687240ae81cb",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth.py": "b775512356e110a1493ecb7c01b73c968816c3b4",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py": "3c00586b04c3aa59af0333a5f1c4b0b31139e539",
+      "skills/ai-dev-workflow/scripts/aidw/core/evidence.py": "133f44d2879a7ceec6a4a490b6d58fa6936d9095",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "cff4033a16ffca84ce456ce1a34a005cd915942d",
+      "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "fce35301b81629e6a17c14454a8ecbaf608d06e2",
+      "skills/ai-dev-workflow/scripts/aidw/core/guidance.py": "6c72bebb612a44eb74f28d6c51c898d1bf7de744",
+      "skills/ai-dev-workflow/scripts/aidw/core/minimum_depth.py": "f84a94c370d4e5269cd7f73a0a4a990bf4d82309",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "e69346ed48d2eedb015d83e7440371818f358957",
+      "skills/ai-dev-workflow/scripts/aidw/core/profile_activation.py": "ed27afb2516d47f3ba85078a45cf9152b52f4d14",
+      "skills/ai-dev-workflow/scripts/aidw/core/questions.py": "c53d9c0bdce1e0144306066d8c23acbf961a58e9",
+      "skills/ai-dev-workflow/scripts/aidw/core/requirements.py": "dfd4d6bbcdba03da7a6e39412fbf63ec69ad594a",
+      "skills/ai-dev-workflow/scripts/aidw/core/setup.py": "0dae58b8e0ce253e0a4c41377ddd3a26e6dfe358",
+      "skills/ai-dev-workflow/scripts/aidw/core/spec.py": "d0d9487a1a3ef18cf25fc650aad385961501c907",
+      "skills/ai-dev-workflow/scripts/aidw/errors.py": "0424fdeea4ba38786c3456d2d99779837fdb0763",
+      "skills/ai-dev-workflow/scripts/aidw/infra/text.py": "229a90d001f79a35ff1b31106f3591ef74135cc7",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/__init__.py": "d25d37d596aec24dd5f78bbac4ee43acf10f8654",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/.gitkeep": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/guidance.md": "28b600aab561b60ecd6fb9949fb1744203fb9c71",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/profile.json": "ef45fbd7b5bb075f28794726eb1499f44d9db84b",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/profile.schema.json": "4e2b8c627234647b3700768a51910e4ee6c63878",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/windows_inventory.py": "63f95fb0f9966016361ada4c4a8e01d2523dbc77",
+      "skills/ai-dev-workflow/scripts/aidw/records/depth.py": "29be5189e7d072daacc6504d426331dfe90e600d",
+      "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "693a211af8931e5b6fcc4eeb3f215766236299f5",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering.py": "854320e5e7550e543ae9bd43a661097d2c0883af",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering_io.py": "0a6e6e828fed7552421d31b3f2a27ecb80ea5138",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering_migrate.py": "ebb0730fa9291351d30579f23b6c7baf5a3f3de6",
+      "skills/ai-dev-workflow/scripts/aidw/store/lock.py": "e9c2e3c14892ade6470caa749f6cc683b8c418ad",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py": "e99d79a7d8ab2aa7fe1549f144079973019017b4",
+      "skills/ai-dev-workflow/scripts/install.py": "69f9793ae3fb60f6f8facf51e1f4e4235db4af97",
+      "tests/fixtures/analyzer/dart-bad-option.txt": "6a373f7243598aab243c3d6abfd4666bdbc6157d",
+      "tests/fixtures/analyzer/dart-clean.txt": "70eabbb188579bdcb68562790ad5794548393e1a",
+      "tests/fixtures/analyzer/dart-err.txt": "2f5eba63ec5a5f96aa6c056688c1bd8426c1be6d",
+      "tests/fixtures/analyzer/dart-info-fatal-infos.txt": "fd2e09620cc564d9935beb313f95e67f517fff32",
+      "tests/fixtures/analyzer/dart-info.txt": "621354c02118f1e7cd6096f53dcb6cfc8428f08d",
+      "tests/fixtures/analyzer/dart-iw-default.txt": "b4bb2cf71d5ada2fde04eb2ceff12a0c5b22eef9",
+      "tests/fixtures/analyzer/dart-iw-nfw-fi.txt": "63f7a89670e5ce57b931d26e20e56e1b7f6a617d",
+      "tests/fixtures/analyzer/dart-iw-nfw.txt": "e79d7011bace0b985c2ba9aa0d3fe1bd9d61d48e",
+      "tests/fixtures/analyzer/dart-machine.txt": "8748c1a0e5b41952f6e6da29052a3ff02c50f583",
+      "tests/fixtures/analyzer/dart-missing-target.txt": "2ae7428bd42d73cb21b215efddd4ca0d705ad52f",
+      "tests/fixtures/analyzer/dart-mixed.txt": "0e70042ed383273ad12523df747d03f100ca145d",
+      "tests/fixtures/analyzer/dart-spaced-relative.txt": "42d5157c0b9b35e7915b83648120d7598fb913ed",
+      "tests/fixtures/analyzer/dart-w-nfw-fi.txt": "1160e15d91af576ca303770d9a9f929612ddefd8",
+      "tests/fixtures/analyzer/dart-warn-no-fatal-warnings.txt": "b989753fd5a05437db08e8b4a6091c5751061219",
+      "tests/fixtures/analyzer/dart-warn.txt": "9240a5010bd799ebfb9c2a65290bf43074bb331a",
+      "tests/fixtures/analyzer/flutter-bad-option.txt": "75543441353876af560aa547088a00c977ce89b0",
+      "tests/fixtures/analyzer/flutter-clean.txt": "fd43d8c476445c1d8b159d1fc4f60774593df142",
+      "tests/fixtures/analyzer/flutter-err.txt": "ca595f04b6a570ee8489a88f394d3c4a3bcfd5ed",
+      "tests/fixtures/analyzer/flutter-info-no-fatal-infos.txt": "e3f6da6b73fd4de8fcdbddc39f800abd9b7bc469",
+      "tests/fixtures/analyzer/flutter-info.txt": "9f622e014e34ae4bd0d1bc92195bdda0cf403d21",
+      "tests/fixtures/analyzer/flutter-iw-nfw-nfi.txt": "c413c197ecbaa3b8ad1a473babf8ad6fcbcf7de0",
+      "tests/fixtures/analyzer/flutter-iw-nfw.txt": "9b876c616faf31aa47c824bbb0d36059dbfe93bd",
+      "tests/fixtures/analyzer/flutter-missing-target.txt": "cd854141b0a6b3842148b268d4e1ac2b51be705e",
+      "tests/fixtures/analyzer/flutter-mixed.txt": "c2d491c08556cb77e839802cb3eaf241ad5448c9",
+      "tests/fixtures/analyzer/flutter-spaced-absolute.txt": "429558970e069049a5aa1b96857efe503bfbc6a1",
+      "tests/fixtures/analyzer/flutter-w-nfw.txt": "d361831750d055ede6883c877f203ecc6383a691",
+      "tests/fixtures/analyzer/flutter-warn.txt": "48d9a0f349e83f1f939af5f971d81e31206ef9d6",
+      "tests/fixtures/analyzer/manifest.json": "43db820ad4576d4816b728058e323013f7a38f0c",
+      "tests/fixtures/analyzer/versions.txt": "b254e08bc8accac4d6200db16e2f68e4cb1f862c",
+      "tests/fixtures/spec/flutterops_fr48_fr51.md": "1ed372320c1618fccfd2358a68d7d9b04060b19a",
+      "tests/golden/init-discover.json": "cf7f130b02d0566c126a5c0f577cba77856b62f6",
+      "tests/golden/outcome.txt": "52042355d18341c20652237864c4c39f53c2a4b8",
+      "tests/golden/status-task.txt": "fbb56d85b5fbc755f6a9b009418639a83690f2d3",
+      "tests/golden/workflow-help.txt": "d1a3b88708f8b20783dc118d0d79cbcbb823ed19",
+      "tests/test_adapter_registry.py": "3570e958a281f8f208989377a8adb27ba0032259",
+      "tests/test_analyzer_verdict.py": "578852946988c9a5f1edcedb150bf04bbd13d163",
+      "tests/test_approval_channel.py": "5536fd9f9fefd3e98364a3dc59c95d63450a38eb",
+      "tests/test_check_integrity.py": "a1a39c7d8daaf4b446afc48a516909335b5398e8",
+      "tests/test_constraints_records.py": "8fd1398eaae72a09a37133f57c9e714b46c5962e",
+      "tests/test_depth.py": "a3e416342632c351daac77e608daa9ee97a192db",
+      "tests/test_depth_policy.py": "3bb0d15afb3d2ae7d74769c2c4fa297394f0b062",
+      "tests/test_docs.py": "4c6a326826949410c76c13d5e63275f45d65b0ae",
+      "tests/test_engineering_store.py": "ce236d92964d8fd5d9cabb203eadaf286bc50abf",
+      "tests/test_enumerated_conditions.py": "baef246a2413d58a055ffe6429e78e0b2abfe138",
+      "tests/test_evidence_and_outcomes.py": "fea2e8e13e99a608ee3e653e826fefcbd6dc96e3",
+      "tests/test_evidence_references.py": "292b6e7e8bbed7c2f03d8d708b3ee6c98d0720f2",
+      "tests/test_gate_policy.py": "cf02228ac66c7bfeed91c3f8f64a178ca72e944d",
+      "tests/test_generic_approvals.py": "42ac03d860fb62e1d1f2f6e06089f53cbdc54156",
+      "tests/test_generic_profile.py": "14ebace786feac6c0e939735746dcf5ceef08187",
+      "tests/test_install.py": "d15c79239a69863926d51ad80f0762e08f4f46dd",
+      "tests/test_minimum_depth.py": "acdcceab38cf4aab9d76549bf81a7821771129eb",
+      "tests/test_next_action_guidance.py": "8d669edd6062b7804b9c9a0579733dbcefb769b2",
+      "tests/test_package.py": "10923d5e4751346049c40a73a6099b1ea8f99535",
+      "tests/test_profile_activation.py": "2bf4ad5e05512aa51211afa3e6a66bb0f448bb7d",
+      "tests/test_profiles.py": "2887ccd9acafdc1126dd32036fbdc566e1f0a179",
+      "tests/test_questions.py": "80cc0c7885890f8ab887cd3817179807559d21a2",
+      "tests/test_questions_engine.py": "2b24f3b095c2071e3b4d8da82d4ddef49817828a",
+      "tests/test_requirements_records.py": "85c9019efb2513e5a9af8e1454ab8bdcd8ffc553",
+      "tests/test_roadmap_data.py": "cf6b15828d5eb2e90c63529e36f9e3a5c3450aaf",
+      "tests/test_scenarios.py": "89ab461572d4d787baeda6825f3907af574c3a1e",
+      "tests/test_setup.py": "4355481db3e7a54918ef08a903d4b7613e1d6a89",
+      "tests/test_state_store.py": "7b76f7e49a7f738fb4b8fa7088c7f229690bc046",
+      "tests/test_version_consistency.py": "f578a6abb507b851d147415ee95100138cdae5d8",
+      "tools/check_version_consistency.py": "b76db190e0463c002d25ca35ecbb0f1077f225e5"
+    }
+  },
+  "unresolved_evidence_findings": {
+    "F-4": "Minor",
+    "F-5": "Minor",
+    "F-6": "Minor",
+    "F-7": "Minor"
+  },
+  "attributed_history": [
+    "CHANGELOG.md",
+    "docs/roadmap/HANDOVER.md",
+    "docs/roadmap/PROGRESS.md",
+    "docs/roadmap/roadmap-data.js",
+    "docs/usage.md",
+    "skills/ai-dev-workflow/references/discovery-and-dependencies.md",
+    "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py",
+    "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+    "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py",
+    "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+    "skills/ai-dev-workflow/scripts/aidw/cli/questions.py",
+    "skills/ai-dev-workflow/scripts/aidw/cli/requirements.py",
+    "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+    "skills/ai-dev-workflow/scripts/aidw/core/guidance.py",
+    "skills/ai-dev-workflow/scripts/aidw/core/questions.py",
+    "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+    "skills/ai-dev-workflow/scripts/aidw/errors.py",
+    "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/guidance.md",
+    "tests/golden/refusals.json",
+    "tests/golden/status-task.txt",
+    "tests/golden/workflow-help.txt",
+    "tests/test_next_action_guidance.py",
+    "tests/test_questions_engine.py"
+  ],
+  "evidence_revision": {
+    "number": 2,
+    "pair": [
+      "80b15355f9badd01e6f623aeef1c02125b2ccd7214a216b10c85612487280bf9",
+      "1fc8c1ac620285b9538ca1deb3c44f50f3d5fd794874adc9eff2fab3ecec1d74"
+    ],
+    "archive": {
+      "number": 1,
+      "digest": "29ff30576850bfa276f094080f117643a13f94890029e034013eb5e10f60b463"
+    }
+  },
+  "depth": {
+    "observations": [
+      {
+        "signal": "components",
+        "evidence": "Spans the CLI refusal formatter, the status next-action output and the Claude hook reasons, over one shared presentation builder"
+      },
+      {
+        "signal": "bounded",
+        "evidence": "Output wording only: no gate, approval, record family, exit code or file-byte change; unknown refusals stay byte-identical"
+      }
+    ],
+    "resolved": "L2",
+    "reason": "Cross-component presentation change over CLI, status and hooks; no gate, approval or record change, so L3 is not required"
+  },
+  "matrix_context": "ad66651386cb06823da31e1315a82aa9725eddd2d4bc34a9aa33a23cb7b4b182",
+  "audit_context": "6c07e1a86af5ee38ae19f600dc6c7fb47c192294ea0a75f5439e1198ba8fd7f3",
+  "report_context": "0f60a701f7cd75ae9b169b7a3c9edfdcc1f5e785106fbbe4c0662670ae8877d1",
+  "closed_at": "2026-12-09T16:38:13Z"
+}

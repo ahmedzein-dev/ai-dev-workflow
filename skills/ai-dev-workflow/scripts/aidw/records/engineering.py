@@ -19,6 +19,9 @@ REQUIRED = {
     "CMP": ("name", "responsibility"), "DGM": ("title", "type"),
     "EST": (), "RES": ("question",), "MET": ("metric",),
 }
+# ADR lifecycle statuses that may be written. `approved` is never stored: it is derived from a current receipt.
+ADR_WRITABLE = (None, "draft", "proposed", "under-discussion", "rejected", "deferred", "superseded",
+                "needs-re-evaluation")
 
 
 def identifier(family: str, number: int) -> str:
@@ -105,7 +108,9 @@ def validate(record: Mapping[str, Any], *, writing: bool = False) -> None:
     if family == "EST" and not isinstance(fields.get("inputs"), (list, dict)):
         raise WorkflowError("Estimate inputs must be a list or object.")
     if writing:
-        if family in ("ADR", "CMP", "DGM") and fields.get("status") not in (None, "draft", "proposed", "as-is"):
+        if family == "ADR" and fields.get("status") not in ADR_WRITABLE:
+            raise WorkflowError("ADR status must be a recorded lifecycle status; approved is derived from receipts.")
+        if family in ("CMP", "DGM") and fields.get("status") not in (None, "draft", "proposed", "as-is"):
             raise WorkflowError("Engineering record status requires a draft or proposed value.")
         if family == "EST" and (fields.get("output_status") != "uncomputed" or "outputs" in fields):
             raise WorkflowError("Estimate output must be uncomputed.")

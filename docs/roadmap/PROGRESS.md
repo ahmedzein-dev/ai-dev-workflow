@@ -13,7 +13,7 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
-| MVP progress | **30 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
+| MVP progress | **47 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
 | Release | v1.0.4 published 2026-12-08 (tag on `0f1e8aa`); installed managing engine v1.0.4. v1.0.3 was published 2026-12-06 |
 | Authorization boundary | Bundle 1 is authorized by the owner (2026-12-08); each feature still needs its own approved specification and plan. No release after v1.0.4 is authorized. See [HANDOVER.md](HANDOVER.md) |
 | Blockers | TD-19 remains open |
@@ -26,11 +26,11 @@ history in MASTER_ROADMAP §9.
 | Phase | Features done / total | MVP done / total | Status |
 |---|---|---|---|
 | 0 | 15 / 15 | — | Done |
-| 1 | 9 / 29 | 9 / 15 | In progress |
-| 2 | 5 / 20 | 5 / 14 | In progress under D-046 |
-| 3 | 8 / 13 | 8 / 11 | In progress under D-046 |
-| 4 | 8 / 13 | 8 / 13 | In progress under D-046 |
-| 5 | 0 / 14 | 0 / 11 | Planned (MVP complete) |
+| 1 | 12 / 29 | 12 / 15 | In progress |
+| 2 | 6 / 20 | 6 / 14 | In progress under D-046 |
+| 3 | 10 / 13 | 10 / 11 | In progress under D-046 |
+| 4 | 12 / 13 | 12 / 13 | In progress under D-046 |
+| 5 | 7 / 14 | 7 / 11 | Planned (MVP complete) |
 | 6 | 1 / 20 | — | Planned (ORE v1); F6.0.2 done early for D-037 |
 | 7 | 0 / 15 | — | Planned |
 | 8 | 0 / 8 | — | Planned |
@@ -47,6 +47,18 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | — | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-09 — Bundle 1 and Bundle 2 integrated (MVP 47 / 64)
+
+- P-A (F2.7.3, F4.2.1, F4.3.2, F4.3.4), P-B (F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.5.2), F1.7.2 and F1.1.2 closed as **Completed with Limitations**; F1.7.1 closed earlier on the same basis (`f1-7-1-completion`). They were integrated as one candidate (`integration/bundle-1-2`, code fingerprint `18de021e9e1c`) with one cross-platform CI run (7/7, run 48343949813 on `92dd75d5bb61`).
+- Mandatory per-task `unit` runs on the same fingerprint: 526, 592, 506 and 484 s (about 35 min for four identical executions; the engine has no cross-task reuse). Recorded as F2.5.3 evidence with the earlier three avoidable reruns (about 25 min, estimated).
+- Owner approved the consolidated goldens (help `4b30cb9c`, status-task `7e278c2b`, refusals `e67eaa67`). Limitations: P-A and P-B audits predate consolidation (a delta review covered the integration interfaces); F1.1.2 secret protection is a documented limit; F1.7.2 claims no usability improvement; F1.7.1 keeps its disclosed limitations (Python 3.9 local evidence without retained log; the CI matrix now also ran Python 3.9 on this candidate).
+- P-C (F5.3.1, F5.3.2) has its approved plan and is unblocked; F2.5.3 (check-specific staleness, L3, Bundle 3) has an approved design direction.
+
+### 2026-12-09 — Profiles and discovery content completed (MVP 34 / 64)
+
+- F3.1.3, F3.2.2, F4.2.2 and F5.5.1 were delivered as one task (`b1-profiles-discovery`, Completed): `depth --topic-na`, the `topics` report, the UI-work design advisory, bundled `backend`, `mobile` and `frontend` profiles, the generic context topics and the engineering-partner guidance. Full suite (507 tests), privacy, Ruff, Mypy, independent reviews (three Important findings fixed, seven Minor deferred) and cross-platform CI (7/7 on `121437b`) passed.
+- Owner decision on R-1: discovered topics are internal candidates; `questions discover --record` records only the core topics.
 
 ### 2026-12-09 — Questions Engine completed (MVP 30 / 64)
 

@@ -1,6 +1,7 @@
-AIDevWorkflow task 'favorites' (feature): Saved favorites
-Status: SPECIFICATION  ·  stage 3/11  ·  active  ·  active in this checkout
-Spec: not valid — The spec has not been approved. (current file 92d62b20)
-Plan: not valid — The plan has not been approved. (current file fcf94a7e)
-Next: Fill spec.md from the project template, run `spec-check`, fix every mandatory violation and flag, record the review with `review`, then move to SPEC_APPROVAL.
-Read: references/specification.md
+Next: Move on explicitly with `workflow.py stage favorites SPEC_APPROVAL`.
+Task: 'favorites' (feature) Saved favorites — SPECIFICATION · stage 3/11
+Done: nothing verified yet
+Attention: nothing needs attention beyond the next action.
+Why: Every entry check for SPEC_APPROVAL passes now; the engine rechecks when the move runs.
+Then: Continue in SPEC_APPROVAL.
+More: `workflow.py status favorites --details` (approvals, progress, warnings); records in .ai-dev-workflow/tasks/favorites/

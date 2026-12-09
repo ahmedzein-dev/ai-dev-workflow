@@ -6,13 +6,18 @@ import sys
 from typing import Optional, Sequence
 from aidw import __version__
 from aidw.agents.claude_hooks import cmd_hook
-from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
+from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_detect, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
 from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
+from aidw.cli.topics import register as register_topics
 from aidw.cli.constraints import register as register_constraints
+from aidw.cli.objectives import register as register_objectives
+from aidw.cli.trace import register as register_trace
 from aidw.cli.generic_approvals import register as register_engineering_approvals
+from aidw.cli.decisions import register as register_decisions
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
 from aidw.core.depth import EXPERIENCE_OPTIONS
+from aidw.core.guidance import refusal_text
 from aidw.errors import WorkflowError
 
 
@@ -54,6 +59,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("status", parents=[common], help="List tasks, or show one task with its next step.")
     p.add_argument("task", nargs="?")
+    p.add_argument("--details", action="store_true",
+                   help="With a task: show the full approval, progress and warning details after the next action.")
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("depth", parents=[common], help="Review or resolve the task's engineering depth.")
@@ -66,6 +73,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Request Quick, Standard or Deep using the same depth policy.")
     p.add_argument("--affected-path", action="append", default=[], help="Add an observed affected repository path.")
     p.add_argument("--topic", action="append", default=[], help="Add an applicable profile topic ID.")
+    p.add_argument("--topic-na", action="append", default=[], metavar="ID=REASON",
+                   help="Record that a profile topic does not apply, with the reason.")
     p.add_argument("--expect-revision", help="Depth revision shown by the previous review.")
     p.add_argument("--reason", help="Reason for the explicit resolution.")
     p.set_defaults(func=cmd_depth)
@@ -82,6 +91,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--inspected", nargs="*", help="Paths you inspected (code, standards, related features).")
     p.add_argument("--summary", help="Goal, scope, exclusions and affected areas, in a few sentences.")
     p.set_defaults(func=cmd_discover)
+
+    p = sub.add_parser("detect", parents=[common],
+                       help="Report what the repository contains (databases, infrastructure, Docker, CI, "
+                            "instruction files, tools); read-only.")
+    p.set_defaults(func=cmd_detect)
 
     p = sub.add_parser("spec-check", parents=[common], help="Validate the spec against the template and its rules.")
     p.add_argument("task")
@@ -182,9 +196,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_profiles)
 
     register_questions(sub, common)
+    register_topics(sub, common)
     register_requirements(sub, common)
     register_constraints(sub, common)
+    register_objectives(sub, common)
+    register_trace(sub, common)
     register_engineering_approvals(sub, common)
+    register_decisions(sub, common)
     return parser
 
 
@@ -202,5 +220,5 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         return int(args.func(args) or 0)
     except WorkflowError as exc:
-        print(f"AIDevWorkflow: {exc}", file=sys.stderr)
+        print(refusal_text(exc), file=sys.stderr)
         return exc.code

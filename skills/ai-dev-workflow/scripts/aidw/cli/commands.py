@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
-from aidw.cli.helpers import print_depth, print_summary, require_task
-from aidw.errors import ReviewChanged, WorkflowError
+from aidw.cli.helpers import print_depth, print_task_view, require_task
+from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
 from aidw.infra.text import agent_name, bullet_list, short
@@ -196,7 +196,8 @@ def cmd_status(args: argparse.Namespace) -> int:
         if args.json:
             print(json.dumps(result, indent=2, ensure_ascii=False))
         else:
-            print_summary(result)
+            repo, cfg, state = require_task(args)
+            print_task_view(repo, cfg, state, result, details=bool(getattr(args, "details", False)))
         return 0
     if args.json:
         print(json.dumps(result, indent=2))
@@ -217,6 +218,13 @@ def cmd_discover(args: argparse.Namespace) -> int:
     print(f"Recorded {result['inspected']} inspected path(s); summary {'set' if result['summary_set'] else 'not set'}.")
     if result["missing"]:
         print("Note: these paths do not exist in the repository: " + ", ".join(result["missing"]))
+    return 0
+
+
+def cmd_detect(args: argparse.Namespace) -> int:
+    from aidw.adapters.report import detect_report, render_report
+    report = detect_report(find_repo(repo_arg(args)))
+    print(json.dumps(report, indent=2) if args.json else render_report(report))
     return 0
 
 
@@ -302,12 +310,14 @@ def cmd_approve(args: argparse.Namespace) -> int:
                 raise WorkflowError("Confirmation did not match.")
         except (EOFError, KeyboardInterrupt):
             raise WorkflowError("Approval cancelled.") from None
+        except BaselineRefused:
+            raise  # names the baseline scope status and the exact review command
         except (WorkflowError, OSError, ValueError, KeyError, TypeError):
             raise WorkflowError("Interactive approval refused. Check the gate, safe review content, "
                                 "snapshot integrity and exact confirmation, then review again.") from None
         try:
             result = api._confirm_review(repo=repo, task=args.task, agent=agent, review=review)
-        except ReviewChanged:
+        except (ReviewChanged, BaselineRefused):
             raise
         except (WorkflowError, OSError, KeyboardInterrupt):
             raise WorkflowError("Approval persistence was interrupted or could not be confirmed. "
@@ -332,7 +342,7 @@ def cmd_profiles(args: argparse.Namespace) -> int:
 def cmd_depth(args: argparse.Namespace) -> int:
     repo = repo_arg(args)
     if (args.observe is not None or args.resolve is not None or args.experience is not None
-            or args.affected_path or args.topic):
+            or args.affected_path or args.topic or args.topic_na):
         if not args.expect_revision:
             raise WorkflowError("Use the revision shown by depth before recording a change.")
         observations = None
@@ -341,9 +351,11 @@ def cmd_depth(args: argparse.Namespace) -> int:
             for observation in args.observe:
                 signal, _, evidence = observation.partition("=")
                 observations.append((signal, evidence))
+        topics_na = [tuple(item.partition("=")[::2]) for item in args.topic_na]
         result = api.update_depth(repo=repo, task=args.task, agent=agent_name(args), expected=args.expect_revision,
                                   observations=observations, level=args.resolve, reason=args.reason,
-                                  affected_paths=args.affected_path, topics=args.topic, experience=args.experience)
+                                  affected_paths=args.affected_path, topics=args.topic, experience=args.experience,
+                                  topics_na=topics_na)
     else:
         if args.expect_revision or args.reason:
             raise WorkflowError("A revision and reason apply only to a depth update.")
@@ -367,11 +379,13 @@ def cmd_stage(args: argparse.Namespace) -> int:
 
 def cmd_resume(args: argparse.Namespace) -> int:
     result = api.resume(repo=repo_arg(args), task=args.task, agent=agent_name(args), session=args.session)
+    repo, cfg, state = require_task(args)
+    print_task_view(repo, cfg, state, result["summary"])
     if result["paused"]:
         print(f"Task '{result['paused']}' was active and is now paused.")
-    print_summary(result["summary"])
     if result["code_stage"]:
-        print("Before editing any code in this session, run `workflow.py preflight` for this task.")
+        print("Before editing any code in this session, run `workflow.py preflight` for this task; "
+              "resume does not run it.")
     return 0
 
 
