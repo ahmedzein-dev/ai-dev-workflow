@@ -7,8 +7,8 @@ Written by `workflow.py run`; do not edit between the markers.
 <!-- aidw:checks:start -->
 | Check | Status | Summary | Code fingerprint | When | Agent |
 |---|---|---|---|---|---|
-| privacy | passed | Scanned 556 files: no findings. | `b025e37c4a` | 2026-12-09T09:16:36Z | claude-code |
-| unit | passed | OK (skipped=7) | `b025e37c4a` | 2026-12-09T09:16:37Z | claude-code |
+| privacy | passed | Scanned 556 files: no findings. | `23868f4642` | 2026-12-09T09:28:57Z | claude-code |
+| unit | passed | OK (skipped=7) | `23868f4642` | 2026-12-09T09:28:58Z | claude-code |
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -22,17 +22,17 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | AC-1 | Passed | `tests/test_detection_report.py` test_categories_evidence_and_confidence; check `unit` |
 | AC-2 | Passed | `tests/test_detection_report.py` test_ci_multiline_commands_with_lines, test_scan_commands_edge_shapes, test_heredoc_bodies_and_continuations |
 | AC-3 | Passed | `tests/test_detection_report.py` test_discover_and_recommended_checks_unchanged; unchanged golden `init-discover.json` in check `unit` |
-| AC-4 | Passed | test_no_writes_and_no_secret_values, test_masking_covers_common_credential_forms (text and --json) |
+| AC-4 | Passed | test_no_writes_and_no_secret_values, test_credential_commands_are_withheld (23 credential forms plus a folded block, text and --json), test_withholding_is_applied_before_truncation, test_heredoc_bodies_with_credentials_withhold_the_command, test_ordinary_commands_print_unchanged |
 | AC-5 | Passed | test_tools_found_missing_and_never_executed (fake executables; marker file proves nothing ran) |
 | EC-1 | Passed | test_empty_repository |
-| EC-2 | Passed | test_symlink_and_large_files_are_skipped_with_reasons, test_generic_yaml_skips_are_listed_and_capped, test_unreadable_file_is_skipped_with_reason |
+| EC-2 | Passed | test_symlink_and_large_files_are_skipped_with_reasons, test_deleted_tracked_file_is_listed_as_skipped, test_generic_yaml_skips_are_listed_and_capped, test_unreadable_file_is_skipped_with_reason |
 | EC-3 | Passed | test_malformed_files_are_low_confidence_with_a_note, test_kustomize_ansible_cfg_and_other_malformed_yaml |
 | EC-4 | Passed | test_no_writes_and_no_secret_values (compose, .env, Secret, tfvars sentinels never printed) |
 | EC-5 | Passed | test_tools_found_missing_and_never_executed (non-executable terraform reported missing) |
 | EC-6 | Passed | test_ci_multiline_commands_with_lines (comments, blanks, duplicates) |
-| DW-1 | Passed | tests cover each category, evidence, confidence, multi-line CI and every edge case (15 tests) |
+| DW-1 | Passed | tests cover each category, evidence, confidence, multi-line CI and every edge case (20 tests) |
 | DW-2 | Passed | docs/usage.md "Detection report" section; golden help diff (sha256 995659cf...) approved by the owner and applied unchanged; check `unit` includes test_golden |
-| DW-3 | Not Verified | check `unit` (457 tests) and check `privacy` passed; Ruff and Mypy clean (run outside the engine); supported-platform CI not run because nothing is pushed |
+| DW-3 | Not Verified | check `unit` (462 tests) and check `privacy` passed; Ruff and Mypy clean (run outside the engine); supported-platform CI not run because nothing is pushed |
 
 ## Behavioral checks
 
@@ -40,4 +40,4 @@ Ran `workflow.py detect` and `detect --json` on this repository (GitHub Actions 
 
 ## Limitations
 
-Supported-platform CI (Windows, other Python versions) has not run: the branch is not pushed. Symlink, permission and PATH tests skip where the platform cannot support them. Detection is line-based, not a YAML parser, so unusual structure can be missed (documented in the usage guide).
+Supported-platform CI (Windows, other Python versions) has not run: the branch is not pushed. Symlink, permission and PATH tests skip where the platform cannot support them. Credential withholding is a conservative keyword rule, not a guarantee beyond it, and can hide harmless commands (documented). Detection is line-based, not a YAML parser, so unusual structure can be missed (documented in the usage guide).
