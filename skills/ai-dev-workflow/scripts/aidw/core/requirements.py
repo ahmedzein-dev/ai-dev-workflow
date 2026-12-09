@@ -3,14 +3,50 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
+from aidw.core.baseline import size_guard
 from aidw.errors import WorkflowError
 from aidw.records.engineering import identity
 from aidw.store.engineering import EngineeringStore
 
-FIELDS = {'REQ': ('statement', 'kind', 'source', 'priority', 'verification_refs')}
+FIELDS = {'REQ': ('statement', 'kind', 'source', 'priority', 'verification_refs', 'target', 'target_basis')}
 REQUIRED = {'REQ': ('statement', 'kind', 'source', 'priority')}
+# A comparator, a number and a unit, for example "<= 200 ms" or ">= 99.9 %".
+TARGET = re.compile(r"\s*(?:<=|>=|<|>|=|\u2264|\u2265)\s*[0-9][0-9.,]*\s*\S.*")
+STATUS_INPUT = "Target status is derived from the requirement baseline receipt and cannot be stored; approve the baseline with `engineering-approvals`."
+
+
+def merge_refs(store: EngineeringStore, current: Sequence[str], add: Sequence[str] = (),
+               remove: Sequence[str] = ()) -> list[str]:
+    """Apply --ref/--unref: every added ID must be well-formed and exist; unchanged refs are kept."""
+    refs = list(current)
+    for item in remove:
+        identity(item)
+        if item not in refs:
+            raise WorkflowError(f"{item} is not referenced by this record.")
+        refs.remove(item)
+    for item in add:
+        identity(item)
+        try:
+            store.read(item)
+        except WorkflowError:
+            raise WorkflowError(f"Referenced record {item} does not exist.") from None
+        if item not in refs:
+            refs.append(item)
+    return refs
+
+
+def _check_target(fields: dict[str, Any]) -> None:
+    target = fields.get("target")
+    if target is None:
+        return
+    if fields.get("kind") != "non-functional":
+        raise WorkflowError("A target is allowed only on a non-functional requirement.")
+    if not fields.get("target_basis"):
+        raise WorkflowError("A target needs --target-basis naming where the number comes from.")
+    if not re.search(r"[0-9]", target) or not TARGET.fullmatch(target):
+        raise WorkflowError("A target needs a comparator, a number and a unit, for example '<= 200 ms'.")
 
 
 def view(record: dict[str, Any]) -> dict[str, Any]:
@@ -25,8 +61,11 @@ def view(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def write(store: EngineeringStore, family: str, changes: dict[str, Any], *,
-          record_id: Optional[str] = None, revision: Optional[str] = None) -> dict[str, Any]:
-    if family not in FIELDS or set(changes) - set(FIELDS[family]) or not changes:
+          record_id: Optional[str] = None, revision: Optional[str] = None,
+          add_refs: Sequence[str] = (), remove_refs: Sequence[str] = ()) -> dict[str, Any]:
+    if "target_status" in changes:
+        raise WorkflowError(STATUS_INPUT)
+    if family not in FIELDS or set(changes) - set(FIELDS[family]) or not (changes or add_refs or remove_refs):
         raise WorkflowError("Select a supported record family and its typed fields.")
     if record_id and (identity(record_id)[0] != family or not revision):
         raise WorkflowError("Editing requires the current record ID and expected revision.")
@@ -45,9 +84,12 @@ def write(store: EngineeringStore, family: str, changes: dict[str, Any], *,
         raise WorkflowError("Provide the required source and typed fields for this record.")
     if "kind" in changes and changes["kind"] not in ("functional", "non-functional"):
         raise WorkflowError("Requirement kind must be functional or non-functional.")
+    if {"target", "target_basis", "kind"} & set(changes):
+        _check_target(merged)
+    refs = merge_refs(store, prior["refs"] if prior else [], add_refs, remove_refs)
     if prior and record_id and revision:
-        return view(store.update(record_id, revision, merged, refs=prior["refs"], body=prior["body"]))
-    return view(store.create(family, merged))
+        return view(store.update(record_id, revision, merged, refs=refs, body=prior["body"], guard=size_guard))
+    return view(store.create(family, merged, refs=refs, guard=size_guard))
 
 
 def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:

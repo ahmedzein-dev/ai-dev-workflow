@@ -24,7 +24,8 @@ def run(args: argparse.Namespace) -> int:
         changes = {key: getattr(args, key) for key in {k for fields in model.FIELDS.values() for k in fields}
                    if getattr(args, key) is not None}
         result = model.write(store, family, changes, record_id=getattr(args, "id", None),
-                             revision=getattr(args, "revision", None))
+                             revision=getattr(args, "revision", None), add_refs=args.ref or (),
+                             remove_refs=getattr(args, "unref", None) or ())
     print(json.dumps(result, indent=2, ensure_ascii=True))
     return 0
 
@@ -42,7 +43,9 @@ def register(sub, common):
         if name in ("show", "edit"):
             p.add_argument("id")
         if name == "edit":
-            p.add_argument("--revision", required=True)
+            p.add_argument("--revision", "--expect-revision", dest="revision", required=True)
+            p.add_argument("--unref", action="append", metavar="ID", help="Remove a reference (repeatable).")
         if name in ("create", "edit"):
+            p.add_argument("--ref", action="append", metavar="ID", help="Add a reference to an existing record (repeatable).")
             for key in sorted({field for fields in model.FIELDS.values() for field in fields}):
                 p.add_argument("--" + key.replace("_", "-"), action="append" if key == "verification_refs" else "store")
