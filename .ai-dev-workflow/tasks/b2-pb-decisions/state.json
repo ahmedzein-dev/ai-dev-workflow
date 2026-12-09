@@ -240,6 +240,19 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:18:41Z",
       "generation": 1
+    },
+    "S9": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py",
+        "tests/test_decisions.py"
+      ],
+      "note": "decisions CLI (create/edit/status/classify/delegate/list/show --details/present/interactions/policy init), legacy task decisions listed read-only, review JSON presentation first + existing keys, interactive summary before unchanged snapshots; CliTest 3 OK. workflow-help golden NOT edited: candidate + diff at scratchpad pb-golden (candidate sha256 8950da80..., diff aca061f8...) pending owner approval",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:20:58Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -331,6 +344,15 @@
       "valid": true,
       "changed_files": 9,
       "step": "S8"
+    },
+    {
+      "at": "2026-12-09T09:20:58Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "7c653cb30afd8c171a97f92d5f04a54813709f1e4e025254bc74c704ba3a8597",
+      "valid": true,
+      "changed_files": 12,
+      "step": "S9"
     }
   ],
   "decisions": [],
@@ -484,6 +506,13 @@
       "agent": "claude-code",
       "step": "S8",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:20:58Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S9",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -498,7 +527,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:18:41Z",
+  "updated_at": "2026-12-09T09:20:58Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -512,16 +541,19 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:18:41Z",
-    "fingerprint": "934171bdec35993533c2f2cf6802e076220545a23b34ed5684a20f84523aba16",
+    "at": "2026-12-09T09:20:58Z",
+    "fingerprint": "7c653cb30afd8c171a97f92d5f04a54813709f1e4e025254bc74c704ba3a8597",
     "changes": {
       "skills/ai-dev-workflow/assets/templates/delegation-policy.md": "c5de0007ce2e207da6121fe1a126165a101b4221",
+      "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "0e065461ab74cce825eedff0fccce32650562ba0",
+      "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py": "446f8c95fe89a39c976158f83bbd261d5a231b44",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "761edfa5d08de8bc10549e7406d51317e6295d11",
       "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "a449c11e9c44a6fda16424e21e240c581380348e",
       "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "4d33edf75ea360e11c3cc3165bf797f9d996785b",
       "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "1e0113351febfd8c12b37bf3387b4415e7c63ba4",
       "tests/helpers.py": "4241cbc0061361534d22d68e45c7095a43007d24",
       "tests/test_decision_approvals.py": "5a3283281c029758fde78b0e0c95979ac9c544eb",
-      "tests/test_decisions.py": "48d526ef90b24d1c16937bdcd48162de5690f16d",
+      "tests/test_decisions.py": "2d07e11a221c939c2a844069636fc0b2a41a65b6",
       "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207",
       "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
     }

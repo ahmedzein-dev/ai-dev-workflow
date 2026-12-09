@@ -411,3 +411,98 @@ class DelegationPolicyTest(DecisionTestCase):
                                       reason="Owner veto", evidence="Owner: not this name")
         self.assertEqual("rejected", vetoed["fields"]["status"])
         self.assertIn("classified delegated", decisions.eligibility(self.store, [record["id"]])[record["id"]])
+
+
+class CliTest(DecisionTestCase):
+    def cli(self, *args, expect=0):
+        return self.wf("decisions", *args, expect=expect)
+
+    def create(self, slug="cache"):
+        path = self.tmp / f"{slug}.json"
+        path.write_text(json.dumps({**ELIGIBLE_ADR, "slug": slug, "title": "Cache layer",
+                                    "problem": "Where to cache?"}), encoding="utf-8")
+        return json.loads(self.cli("create", "--file", str(path)))
+
+    def make_eligible(self, record):
+        record = json.loads(self.cli("classify", record["id"], "--revision", record["revision"], "--class",
+                                     "consequential", "--test", "affects-data"))
+        return json.loads(self.cli("status", record["id"], "proposed", "--revision", record["revision"]))
+
+    def test_create_edit_show_status_and_list(self):
+        record = self.create()
+        self.assertEqual("draft", record["fields"]["status"])
+        self.assertIn("both as a flag", self.cli("edit", record["id"], "--revision", record["revision"],
+                                                 "--file", str(self.tmp / "cache.json"), "--title", "X", expect=1))
+        edited = json.loads(self.cli("edit", record["id"], "--revision", record["revision"],
+                                     "--impact", "Three modules."))
+        self.assertIn("reload", self.cli("edit", record["id"], "--revision", record["revision"],
+                                         "--impact", "Stale.", expect=1))
+        brief = json.loads(self.cli("show", record["id"]))
+        self.assertEqual("2 entries; use --details", brief["fields"]["alternatives"])
+        detailed = json.loads(self.cli("show", record["id"], "--details"))
+        self.assertEqual(ELIGIBLE_ADR["alternatives"], detailed["fields"]["alternatives"])
+        self.assertIn("never recorded", self.cli("status", record["id"], "approved", "--revision",
+                                                 edited["revision"], expect=1))
+        proposed = self.make_eligible(edited)
+        self.assertEqual("proposed", proposed["fields"]["status"])
+        self.init()
+        self.new_task()
+        self.wf("decision", "favorites", "--text", "Use SQLite", "--evidence", "Owner: SQLite is fine")
+        listing = json.loads(self.cli("list"))
+        self.assertEqual([("ADR-0001", "proposed", "proposed")],
+                         [(d["id"], d["status"], d["display_status"]) for d in listing["decisions"]])
+        self.assertEqual([("favorites", "recorded (delegated), legacy format", "Use SQLite")],
+                         [(d["task"], d["status"], d["text"]) for d in listing["legacy_task_decisions"]])
+        self.assertEqual("Use SQLite", self.state()["decisions"][0]["text"])
+
+    def test_review_present_delegation_and_counts(self):
+        first, second = (self.make_eligible(self.create(slug)) for slug in ("first", "second"))
+        targets = ["--target", "decision:" + first["id"], "--target", "decision:" + second["id"]]
+        self.cli("policy", "init")
+        self.assertIn("already exists", self.cli("policy", "init", expect=1))
+        scope = "single:baseline:" + decisions.POLICY
+        review = json.loads(self.wf("engineering-approvals", "review", scope))
+        self.assertNotIn("presentation", review)
+        self.wf("engineering-approvals", "approve", scope, "--confirm", review["confirmation"],
+                "--evidence", "Owner: policy approved")
+        naming = json.loads(self.cli("create", "--slug", "naming", "--title", "Helper names",
+                                     "--problem", "How to name helpers?"))
+        self.cli("delegate", naming["id"], "--revision", naming["revision"], "--reason", "Internal naming only.")
+        review = json.loads(self.wf("engineering-approvals", "review", "set:storage", *targets))
+        self.assertEqual(["presentation", "scope", "members", "manifest_sha256", "confirmation"], list(review))
+        self.assertIn(naming["id"], review["presentation"])
+        self.assertEqual(json.loads(self.cli("show", naming["id"]))["fields"].get("listed_at_gate"), None)
+        text = self.cli("present", "set:storage", *targets)
+        lines = text.rstrip("\n").splitlines()
+        self.assertTrue(len(lines) <= 40 and all(len(line) <= 100 for line in lines))
+        self.assertIn("Delegated decisions awaiting veto", text)
+        self.assertEqual("set:storage", json.loads(self.cli("show", naming["id"]))["fields"]["listed_at_gate"]["scope"])
+        self.assertNotIn("Delegated decisions awaiting veto", self.cli("present", "set:storage", *targets))
+        # Listing the delegated decision changed only that ADR, so the reviewed set is still confirmable.
+        self.wf("engineering-approvals", "approve", "set:storage", *targets, "--confirm", review["confirmation"],
+                "--evidence", "Owner: approve both")
+        self.assertEqual(["approved", "approved", "draft"],
+                         [d["display_status"] for d in json.loads(self.cli("list"))["decisions"]])
+        self.assertIn("[approved]", self.cli("present", "set:storage"))
+        (self.repo / approvals_dir() / ("f" * 64 + ".json")).write_text("{broken", encoding="utf-8")
+        counts = json.loads(self.cli("interactions"))
+        self.assertEqual({"confirmed_approvals": 1, "adrs_covered": 2}, counts["total"])
+        self.assertEqual((1, "unavailable", "receipts"),
+                         (counts["unreadable_receipts"], counts["reviews"], counts["measured_from"]))
+        self.assertEqual(1, json.loads(self.cli("list"))["unreadable_receipts"])
+
+    def test_interactive_review_prints_summary_then_unchanged_snapshots(self):
+        from unittest.mock import patch
+        record = self.make_eligible(self.create())
+        scope = "single:decision:" + record["id"]
+        with patch("aidw.cli.generic_approvals.sys") as terminal, patch("builtins.input", side_effect=EOFError):
+            terminal.stdin.isatty.return_value = terminal.stdout.isatty.return_value = True
+            output = self.wf("engineering-approvals", "approve", scope, "--interactive", expect=1)
+        self.assertLess(output.index("Recommendation:"), output.index("Manifest SHA-256"))
+        self.assertIn("A1 operator is unverified.", output)
+        self.assertIn(f"decision:{record['id']} | revision {record['revision']}", output)
+        self.assertIn("| ## " + record["id"], output)
+
+
+def approvals_dir():
+    return ".ai-dev-workflow/engineering/approval-receipts"

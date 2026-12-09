@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from aidw.cli.commands import repo_arg
+from aidw.cli.decisions import presentation_for_review
 from aidw.core import generic_approvals as approvals
 from aidw.errors import WorkflowError
 from aidw.infra.text import agent_name
@@ -21,13 +22,18 @@ def run(args: argparse.Namespace) -> int:
         result = approvals.status(repo, args.scope, args.target, history=args.history)
     else:
         review = approvals.prepare(repo, args.scope, args.target)
+        summary = presentation_for_review(repo, review.scope, [m["target"] for m in review.members])
         if args.action == "review":
             result = {"scope": review.scope, "members": review.members, "manifest_sha256": review.manifest,
                       "confirmation": review.token}
+            if summary is not None:
+                result = {"presentation": summary, **result}
         elif args.interactive:
             if args.confirm or not (sys.stdin.isatty() and sys.stdout.isatty()):
                 raise WorkflowError("A1 approval requires an interactive terminal for review and confirmation.")
             try:
+                if summary is not None:
+                    print(summary)
                 print(review.render())
                 token = input(f"To confirm, enter the exact confirmation fingerprint {review.token}: ")
             except (EOFError, KeyboardInterrupt):
