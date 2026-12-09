@@ -1,0 +1,710 @@
+{
+  "schema": 1,
+  "id": "b1-questions-engine",
+  "title": "Bundle 1 questions engine: F4.1.2, F4.1.3, F4.1.4, F4.4.1, F4.4.2",
+  "type": "feature",
+  "created_at": "2026-12-08T18:34:37Z",
+  "created_by": "claude-code",
+  "invocation": "ai-dev-workflow: execute Bundle 1 of the Practical MVP, first package questions engine (owner authorization 2026-12-08)",
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed",
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/phases/PHASE_04.md",
+      "docs/roadmap/ENGINEERING_INTELLIGENCE.md",
+      "docs/roadmap/PRODUCT_EXPERIENCE.md",
+      "skills/ai-dev-workflow/scripts/aidw/core/questions.py",
+      "skills/ai-dev-workflow/scripts/aidw/cli/questions.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering.py",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/profile.json",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/requirements.py"
+    ],
+    "summary": "Existing ledger supports ask/answer/derive/assume/defer with needed_by gate and impact; generic profile supplies six topics; depth resolves to L0-L3 and Quick/Standard/Deep. Add read-mostly selection, contradiction and budget logic on top of the existing Q and REQ records without new record families, stages or gates."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "f09d324f1952bac5a28e4069a5412664ada19174f5559c186d3c3177946bebf9",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner (2026-12-08): \"I approve the Questions Engine package specification SHA-256: f09d324f1952bac5a28e4069a5412664ada19174f5559c186d3c3177946bebf9 And the resolved L1 (Standard) depth. Keep all five features grouped in one task.\"",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-08T18:40:32Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "03740489dbd13d9542c677206c7da3d582783f647dd6dd4bd5ed3cd3e8416f80",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner (2026-12-08): \"I approve both artifacts: 1. Questions Engine — Implementation Plan SHA-256: 03740489dbd13d9542c677206c7da3d582783f647dd6dd4bd5ed3cd3e8416f80 ... I approve the resolved L1 depth for both packages.\"",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-08T18:43:48Z",
+      "spec_sha256": "f09d324f1952bac5a28e4069a5412664ada19174f5559c186d3c3177946bebf9",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "f09d324f1952bac5a28e4069a5412664ada19174f5559c186d3c3177946bebf9",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Each FR states an observable command result.",
+        "agent": "claude-code",
+        "at": "2026-12-08T18:35:44Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "Every edge case states its expected behavior.",
+        "agent": "claude-code",
+        "at": "2026-12-08T18:35:44Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Reuses core/questions.py, store/engineering.py and the profile registry cited in discovery.",
+        "agent": "claude-code",
+        "at": "2026-12-08T18:35:44Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "Every FR is mapped to an AC or edge case.",
+        "agent": "claude-code",
+        "at": "2026-12-08T18:35:44Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-1",
+        "EC-2"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-3"
+      ],
+      "FR-3": [
+        "AC-3",
+        "EC-4"
+      ],
+      "FR-4": [
+        "AC-4",
+        "EC-6"
+      ],
+      "FR-5": [
+        "AC-5",
+        "EC-7"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:A command line tool has no tap interaction; repeated invocations are idempotent for read commands.",
+      "offline": "n/a:Local file records only; no network.",
+      "server-error": "n/a:No server is involved.",
+      "empty-result": "EC-1",
+      "app-killed": "n/a:Read commands write nothing; guarded writers keep the existing interrupted-write behavior.",
+      "concurrent-change": "EC-3",
+      "stale-data": "EC-3",
+      "lost-response": "n/a:No remote request exists."
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/questions.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/questions.py"
+      ],
+      "note": "next with gate resolution, exclusion, ordering",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:46:41Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/questions.py"
+      ],
+      "note": "basis revisions, check, ask --because",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:46:41Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/questions.py"
+      ],
+      "note": "depth budget",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:46:41Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/requirements.py"
+      ],
+      "note": "discover and requirements map",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:46:42Z",
+      "generation": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/references/discovery-and-dependencies.md",
+        "docs/usage.md",
+        "tests/golden/workflow-help.txt",
+        "tests/test_questions_engine.py",
+        "CHANGELOG.md"
+      ],
+      "note": "unknown protocol, docs, tests",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:46:42Z",
+      "generation": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:46:43Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "796f581bc7726ab008380d6e05b0040c92e6cbdb68dfe90f83146dcc81079c5f",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 563 files: no findings.",
+      "fingerprint": "1763b20d0856208cc1dabfe48870c6083bed1dfecf23897e790df21e22f9edad"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:50:59Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "796f581bc7726ab008380d6e05b0040c92e6cbdb68dfe90f83146dcc81079c5f",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 563 files: no findings.",
+      "fingerprint": "63809211f2d7854cbc6d634759c7a378ed80476e82b9d458f2ae7e56abdfb622"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:53:47Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "796f581bc7726ab008380d6e05b0040c92e6cbdb68dfe90f83146dcc81079c5f",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 563 files: no findings.",
+      "fingerprint": "4a7d6d6d2831a961382b7af45ceefc3838d553b8e66e75e5de201c455980109f"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:55:19Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "796f581bc7726ab008380d6e05b0040c92e6cbdb68dfe90f83146dcc81079c5f",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 563 files: no findings.",
+      "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-08T18:55:20Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "34434b5ca0f5bb457ce3d31d763db8abeb8779a1e0f76b8cdd66d531824648b8",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 372.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-08T19:03:48Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "796f581bc7726ab008380d6e05b0040c92e6cbdb68dfe90f83146dcc81079c5f",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 565 files: no findings.",
+      "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-08T19:03:49Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "34434b5ca0f5bb457ce3d31d763db8abeb8779a1e0f76b8cdd66d531824648b8",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 374.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-08T18:43:48Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-08T18:43:53Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "309089226c7d928cdb060a3dc4ea8e392f7d3002c19cfe8b1785145bca1d0d4b",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-08T18:46:41Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "1763b20d0856208cc1dabfe48870c6083bed1dfecf23897e790df21e22f9edad",
+      "valid": true,
+      "changed_files": 10,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-08T18:46:41Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "1763b20d0856208cc1dabfe48870c6083bed1dfecf23897e790df21e22f9edad",
+      "valid": true,
+      "changed_files": 10,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-08T18:46:42Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "1763b20d0856208cc1dabfe48870c6083bed1dfecf23897e790df21e22f9edad",
+      "valid": true,
+      "changed_files": 10,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-08T18:46:42Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "1763b20d0856208cc1dabfe48870c6083bed1dfecf23897e790df21e22f9edad",
+      "valid": true,
+      "changed_files": 10,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-08T18:46:42Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "1763b20d0856208cc1dabfe48870c6083bed1dfecf23897e790df21e22f9edad",
+      "valid": true,
+      "changed_files": 10,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-08T19:03:45Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2",
+      "valid": false,
+      "changed_files": 10,
+      "unattributed": [
+        "skills/ai-dev-workflow/scripts/aidw/cli/questions.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/questions.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+        "tests/test_questions_engine.py"
+      ]
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-08T18:34:38Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "ai-dev-workflow: execute Bundle 1 of the Practical MVP, first package questions engine (owner authorization 2026-12-08)"
+    },
+    {
+      "at": "2026-12-08T18:34:42Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 10
+    },
+    {
+      "at": "2026-12-08T18:34:42Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-08T18:34:55Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L1",
+      "reason": "Five related features over one existing record family; no new stage or gate"
+    },
+    {
+      "at": "2026-12-08T18:34:55Z",
+      "event": "depth-scope",
+      "agent": "claude-code",
+      "paths": 2,
+      "topics": 2
+    },
+    {
+      "at": "2026-12-08T18:34:55Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-08T18:35:28Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "6e0420ec"
+    },
+    {
+      "at": "2026-12-08T18:35:44Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "f09d324f"
+    },
+    {
+      "at": "2026-12-08T18:35:44Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-08T18:40:32Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "f09d324f",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-08T18:40:32Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-08T18:40:59Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-08T18:41:43Z",
+      "event": "paused",
+      "agent": "claude-code",
+      "reason": "task b1-profiles-discovery became active"
+    },
+    {
+      "at": "2026-12-08T18:42:14Z",
+      "event": "resumed",
+      "agent": "claude-code",
+      "previous": "paused"
+    },
+    {
+      "at": "2026-12-08T18:43:48Z",
+      "event": "resumed",
+      "agent": "claude-code",
+      "previous": "active"
+    },
+    {
+      "at": "2026-12-08T18:43:48Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 1,
+      "sha256": "03740489",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-08T18:43:48Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-08T18:43:53Z",
+      "event": "resumed",
+      "agent": "claude-code",
+      "previous": "active"
+    },
+    {
+      "at": "2026-12-08T18:43:53Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-08T18:46:41Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T18:46:41Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T18:46:42Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T18:46:42Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T18:46:42Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-08T18:46:42Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-08T18:46:44Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-08T18:51:00Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-08T18:53:48Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-08T18:55:20Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-08T19:01:33Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-08T19:02:09Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Acceptance matrix recorded after the final checks"
+    },
+    {
+      "at": "2026-12-08T19:03:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-entering TESTING so the filled acceptance matrix is accepted as evidence"
+    },
+    {
+      "at": "2026-12-08T19:03:45Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": false
+    },
+    {
+      "at": "2026-12-08T19:03:49Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-08T19:10:03Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-08T19:10:23Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-08T19:10:36Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-09T04:06:40Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "47da521e5319d4911c972ed576ea18dc854d5fa0",
+      "dirty": {},
+      "captured_at": "2026-12-08T18:34:38Z"
+    },
+    "implementation": {
+      "head": "47da521e5319d4911c972ed576ea18dc854d5fa0",
+      "dirty": {},
+      "captured_at": "2026-12-08T18:43:48Z"
+    }
+  },
+  "updated_at": "2026-12-09T04:06:40Z",
+  "depth": {
+    "observations": [],
+    "affected_paths": [
+      "skills/ai-dev-workflow/scripts/aidw/cli/questions.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/questions.py"
+    ],
+    "topics": [
+      "behavior",
+      "contracts"
+    ],
+    "resolved": "L1",
+    "reason": "Five related features over one existing record family; no new stage or gate"
+  },
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "f09d324f1952bac5a28e4069a5412664ada19174f5559c186d3c3177946bebf9",
+      "03740489dbd13d9542c677206c7da3d582783f647dd6dd4bd5ed3cd3e8416f80"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-08T19:03:45Z",
+    "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2",
+    "changes": {
+      "CHANGELOG.md": "5bb969769c9222fdc2e943305883acc6091fd85c",
+      "docs/usage.md": "4d6e3e84622d7aacbcfeabe4705ad60fc7feb19d",
+      "skills/ai-dev-workflow/references/discovery-and-dependencies.md": "30600efe32f7fd6f9de499f71cdce5d6c0d124d2",
+      "skills/ai-dev-workflow/scripts/aidw/cli/questions.py": "134fc502ad135da9723271b26a0da27035c350fc",
+      "skills/ai-dev-workflow/scripts/aidw/cli/requirements.py": "f64e21766d24d6e08628c35696e9be90805cd3af",
+      "skills/ai-dev-workflow/scripts/aidw/core/questions.py": "c53d9c0bdce1e0144306066d8c23acbf961a58e9",
+      "skills/ai-dev-workflow/scripts/aidw/core/requirements.py": "dfd4d6bbcdba03da7a6e39412fbf63ec69ad594a",
+      "skills/ai-dev-workflow/scripts/aidw/profiles/bundled/generic/guidance.md": "28b600aab561b60ecd6fb9949fb1744203fb9c71",
+      "tests/golden/workflow-help.txt": "93a084999faeecf32f976fa0d634d58e73e327ef",
+      "tests/test_questions_engine.py": "2b24f3b095c2071e3b4d8da82d4ddef49817828a"
+    }
+  },
+  "matrix_context": "d2ffd7ea93240a703e386b1bde541eaa530c4cd330eb4f12a7967dd7326fefff",
+  "unresolved_evidence_findings": {},
+  "audit_context": "69e999bcf1f77128f0fa115ca34691ee8db799427bac995f879246c736a8cbfc",
+  "report_context": "31db82083113ad3a2cc6ceb5c270127b677b76133abe8cb7d1f7df8a3233953a",
+  "closed_at": "2026-12-09T04:06:40Z"
+}
