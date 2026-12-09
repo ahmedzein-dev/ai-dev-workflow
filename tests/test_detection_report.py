@@ -264,7 +264,7 @@ class DetectionReportTests(WorkflowTestCase):
                  f"docker login -p {SENTINEL} reg", f"docker login --{PW}={SENTINEL} reg", f"mysql -p{SENTINEL} db",
                  f"curl -u admin:{SENTINEL} https://h", f"curl --user admin:{SENTINEL} https://h",
                  f"git clone https://{USERINFO}host/r.git", f"git clone https://tok{SENTINEL}@host/r.git",
-                 f"export API_TOKEN={SENTINEL}", f"run --api-key {SENTINEL}", f"x -H 'X-Api-" + f"Key: {SENTINEL}'",
+                 f"export API_TOKEN={SENTINEL}", f"run --api-key {SENTINEL}", "x -H 'X-Api-" + f"Key: {SENTINEL}'",
                  f"PG{PW.upper()}={SENTINEL} psql", f"deploy --{PW} \"{SENTINEL} two\""]
         for form in forms:
             self.assertNotIn(SENTINEL, redact(form), form)
