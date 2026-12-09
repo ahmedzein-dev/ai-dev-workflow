@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
-from aidw.cli.helpers import print_depth, print_summary, print_task_view, require_task
+from aidw.cli.helpers import print_depth, print_task_view, require_task
 from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
