@@ -160,7 +160,100 @@
     },
     "dismissed": {}
   },
-  "progress": {},
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "CHANGELOG.md",
+        "docs/decisions.md",
+        "docs/usage.md",
+        "skills/ai-dev-workflow/references/planning-and-implementation.md",
+        "skills/ai-dev-workflow/references/specification.md",
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/spec.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/staleness.py",
+        "skills/ai-dev-workflow/scripts/aidw/errors.py",
+        "tests/test_api.py",
+        "tests/test_decisions.py",
+        "tests/test_staleness.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:47Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:48Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:48Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:48Z",
+      "generation": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:49Z",
+      "generation": 1
+    },
+    "S6": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:49Z",
+      "generation": 1
+    },
+    "S7": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:49Z",
+      "generation": 1
+    },
+    "S8": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:50Z",
+      "generation": 1
+    },
+    "S9": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T17:07:55Z",
+      "generation": 1
+    }
+  },
   "checks": [],
   "checkpoints": [
     {
@@ -170,6 +263,95 @@
       "fingerprint": "67c5f5fe61f2dca5f7325b7d6203a79539c5098e1f9e7f25b010464809bc7103",
       "valid": true,
       "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T16:39:40Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "67c5f5fe61f2dca5f7325b7d6203a79539c5098e1f9e7f25b010464809bc7103",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T17:07:47Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-09T17:07:48Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-09T17:07:48Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-09T17:07:49Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-09T17:07:49Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-09T17:07:49Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-09T17:07:50Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S7"
+    },
+    {
+      "at": "2026-12-09T17:07:50Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S8"
+    },
+    {
+      "at": "2026-12-09T17:07:55Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S9"
     }
   ],
   "decisions": [],
@@ -296,6 +478,75 @@
       "from": "PLAN_APPROVAL",
       "to": "IMPLEMENTATION",
       "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-09T16:39:40Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-09T17:07:47Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:48Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:48Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:49Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:49Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:49Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:50Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S7",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:50Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S8",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:07:55Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S9",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -310,7 +561,7 @@
       "captured_at": "2026-12-09T16:39:22Z"
     }
   },
-  "updated_at": "2026-12-09T16:39:22Z",
+  "updated_at": "2026-12-09T17:07:55Z",
   "depth": {
     "observations": [
       {
@@ -337,8 +588,28 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T16:39:22Z",
-    "fingerprint": "67c5f5fe61f2dca5f7325b7d6203a79539c5098e1f9e7f25b010464809bc7103",
-    "changes": {}
+    "at": "2026-12-09T17:07:55Z",
+    "fingerprint": "b41249cb0b4a90009cb0dd059a80b9b61660170ac662a8a99cfa4529a77beb74",
+    "changes": {
+      "CHANGELOG.md": "e42d3dc875cacc2317708665b61e807526c7d962",
+      "docs/decisions.md": "eeae6b6aa8c137b7320dc3acc283b53fcb7a8460",
+      "docs/usage.md": "fd729132d78efd18a2064c119ecb4d06adbb7bbc",
+      "skills/ai-dev-workflow/references/planning-and-implementation.md": "b1249652193eb5211a67259a4c52cd6ad08e424f",
+      "skills/ai-dev-workflow/references/specification.md": "1b3f5bbc807f956ad1409ce3801afeef25715f26",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "28daa2310b239e561a20f74f050eed34361bcceb",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "d596b1026404bb99ecec32e4a73f18ee0e0f76c3",
+      "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "42cf5e6cb4365f546e682f40820c7a62cb4342fe",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "370fa4a3d18c37a84f6be46fd160de8e5b78f677",
+      "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py": "6b3c8dc793a4e2cafed75d18d4c80e1cad02c627",
+      "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "0be41d8512a6240aa5f5de891b95ae667dc55728",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "d151e7ee27f0c5c125a66424b3398d4b8adc9153",
+      "skills/ai-dev-workflow/scripts/aidw/core/requirements.py": "b7639a32a34469108ab5bd357b6fc9791e714c55",
+      "skills/ai-dev-workflow/scripts/aidw/core/spec.py": "0131605a4ff0983743e3c1fc933e4c8e32ccc366",
+      "skills/ai-dev-workflow/scripts/aidw/core/staleness.py": "76ccac20c02add773f92795bc9c97b5786e46c25",
+      "skills/ai-dev-workflow/scripts/aidw/errors.py": "94cff99191c4fa93620c13a59257cffb53d620ec",
+      "tests/test_api.py": "1ba1402424d3a7343e821456a13dd31b3bdcb6ff",
+      "tests/test_decisions.py": "9b1777d444c4b6718988ae939308be846b33328f",
+      "tests/test_staleness.py": "e49871e80f012efe6acb41eb45d4c6a85b6f0e82"
+    }
   }
 }
