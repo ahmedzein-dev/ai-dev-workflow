@@ -205,6 +205,18 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:16:56Z",
       "generation": 1
+    },
+    "S6": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py",
+        "tests/test_generic_approvals.py",
+        "tests/test_decision_approvals.py"
+      ],
+      "note": "Eligibility in prepare and under the _confirm lock after the byte comparison; F2.7.2 tests use eligible_adr fixtures (10 OK); test_decision_approvals hook tests 4 OK; package layers OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:17:53Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -269,6 +281,15 @@
       "valid": true,
       "changed_files": 5,
       "step": "S5"
+    },
+    {
+      "at": "2026-12-09T09:17:53Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b7c0cbe1da7d68297bb9349dc9b82e9f1d0087da568788dd52dad30581f01a17",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S6"
     }
   ],
   "decisions": [],
@@ -401,6 +422,13 @@
       "agent": "claude-code",
       "step": "S5",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:17:53Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -415,7 +443,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:16:56Z",
+  "updated_at": "2026-12-09T09:17:53Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -429,14 +457,17 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:16:56Z",
-    "fingerprint": "4a19003d37f76b6111e0785aabfb4def4b89d2e65e5698f56262372b5d3cf15c",
+    "at": "2026-12-09T09:17:53Z",
+    "fingerprint": "b7c0cbe1da7d68297bb9349dc9b82e9f1d0087da568788dd52dad30581f01a17",
     "changes": {
       "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "01c08d1411c18d9cbb75665decdf48ba8290400e",
+      "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "4d33edf75ea360e11c3cc3165bf797f9d996785b",
       "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "1e0113351febfd8c12b37bf3387b4415e7c63ba4",
       "tests/helpers.py": "4241cbc0061361534d22d68e45c7095a43007d24",
+      "tests/test_decision_approvals.py": "5a3283281c029758fde78b0e0c95979ac9c544eb",
       "tests/test_decisions.py": "8873f2646834b15fc67c55a04586ff04c5ae7792",
-      "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207"
+      "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207",
+      "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
     }
   }
 }

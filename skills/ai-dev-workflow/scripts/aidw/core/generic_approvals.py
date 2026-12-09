@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from aidw.adapters.safe_manifest import valid_relative_path
+from aidw.core import decisions
 from aidw.core.approval_review import read_review_text
 from aidw.errors import WorkflowError
 from aidw.infra.secrets import assert_no_secrets
@@ -75,6 +76,12 @@ def _relative(scope: str) -> str:
 def _manifest(scope: str, members: Sequence[dict[str, str]]) -> str:
     fields = [{"target": m["target"], "revision": m["revision"], "sha256": m["sha256"]} for m in members]
     return _hash(json_bytes({"schema": 1, "scope": scope, "members": fields}))
+
+
+def _require_eligible(store: EngineeringStore, targets: Sequence[str]) -> None:
+    ids = [target[len("decision:"):] for target in targets if target.startswith("decision:")]
+    if ids:
+        decisions.require_eligible(store, ids)
 
 
 def _snapshot(store: EngineeringStore, target: str) -> dict[str, str]:
@@ -170,7 +177,9 @@ class Review:
 def prepare(repo: Path, scope: str, targets: Sequence[str] = ()) -> Review:
     scope = _scope(scope)
     store = EngineeringStore(repo)
-    members = _snapshots(store, _members(scope, targets))
+    targets = _members(scope, targets)
+    _require_eligible(store, targets)
+    members = _snapshots(store, targets)
     raw = read(store.repo, _relative(scope))
     _entries(raw, scope)
     return Review(scope, members, _manifest(scope, members), _hash(raw or b""))
@@ -195,6 +204,7 @@ def _confirm(repo: Path, reviewed: Review, token: str, *, evidence: str, channel
             current = _snapshots(store, _members(scope, targets))
             if current != reviewed.members or _manifest(scope, current) != reviewed.manifest or _hash(raw or b"") != reviewed.previous:
                 raise WorkflowError("Approval scope changed. Review the entire scope again.")
+            _require_eligible(store, targets)
             history = _entries(raw, scope)
             if len(history) == MAX_HISTORY:
                 raise WorkflowError("Approval history is full. Existing evidence was preserved.")
