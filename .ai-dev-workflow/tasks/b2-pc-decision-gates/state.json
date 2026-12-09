@@ -354,7 +354,15 @@
       "step": "S9"
     }
   ],
-  "decisions": [],
+  "decisions": [
+    {
+      "text": "Owner approved the exact P-C help-golden diff sha256 e1d0230481f2b2d45cba1e210d6b137015ac38e7f909c02adf127d92f3873864 (adds amendment, staleness and decisions reevaluate to the help)",
+      "evidence": "Owner (chat, 2026-12-09), verbatim: \"I approve the exact P-C help-golden diff with SHA-256: e1d0230481f2b2d45cba1e210d6b137015ac38e7f909c02adf127d92f3873864. Proceed with golden regeneration and confirm that the approved diff remains unchanged.\" Also: \"Accept the completed re-review of I-1 and I-2. Do not repeat the comprehensive audit.\" Residual Unicode citation gap: apply a small, safe normalization-based detection fix if it satisfies the approved requirements without material false positives; normalization must not silently turn a non-canonical citation into an accepted citation; do not pursue comprehensive homoglyph detection. Do not close P-C until the legacy-ADR requirements interpretation is resolved.",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T17:26:25Z"
+    }
+  ],
   "excluded": [],
   "history": [
     {
@@ -547,6 +555,11 @@
       "agent": "claude-code",
       "step": "S9",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T17:26:25Z",
+      "event": "decision",
+      "agent": "claude-code"
     }
   ],
   "baseline": {
@@ -561,7 +574,7 @@
       "captured_at": "2026-12-09T16:39:22Z"
     }
   },
-  "updated_at": "2026-12-09T17:07:55Z",
+  "updated_at": "2026-12-09T17:26:25Z",
   "depth": {
     "observations": [
       {

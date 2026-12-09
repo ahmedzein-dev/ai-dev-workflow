@@ -1,10 +1,10 @@
 === workflow.py --help ===
-usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions} ...
+usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions} ...
 
 AIDevWorkflow engine for the ai-dev-workflow skill.
 
 positional arguments:
-  {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions}
+  {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions}
     init                Set up AIDevWorkflow in a project (after asking the user).
     new                 Create a task (only after an explicit invocation).
     status              List tasks, or show one task with its next step.
@@ -17,6 +17,9 @@ positional arguments:
     review              Record the spec review (judgment rules, flags, coverage).
     plan-check          Validate plan.md against the plan template.
     approve             Record the user's explicit approval of the spec or plan.
+    amendment           Preview what renewing an approved spec or plan changes (read-only).
+    staleness           List decisions that need re-evaluation and approvals that lost validity
+                        (read-only).
     stage               Move the task to another stage (prerequisites are checked).
     resume              Make a task active again for this session.
     pause               Pause a task; its gates stop applying.
@@ -225,6 +228,29 @@ options:
   --interactive        Review and confirm locally (A1, unverified operator).
   --evidence EVIDENCE  The user's own words approving this version.
   --by BY              Who approved, only if the user said so (default: user).
+
+=== workflow.py amendment --help ===
+usage: workflow.py amendment [-h] [--repo REPO] [--agent AGENT] [--json] task {spec,plan}
+
+positional arguments:
+  task
+  {spec,plan}
+
+options:
+  -h, --help     show this help message and exit
+  --repo REPO    Path inside the project's git repository (default: current directory).
+  --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+  --json         Machine-readable output where supported.
+
+=== workflow.py staleness --help ===
+usage: workflow.py staleness [-h] [--repo REPO] [--agent AGENT] [--json] [--task TASK]
+
+options:
+  -h, --help     show this help message and exit
+  --repo REPO    Path inside the project's git repository (default: current directory).
+  --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+  --json         Machine-readable output where supported.
+  --task TASK    Only this task's approvals.
 
 === workflow.py stage --help ===
 usage: workflow.py stage [-h] [--repo REPO] [--agent AGENT] [--json] [--reason REASON] task stage
@@ -491,15 +517,17 @@ options:
   --json                Machine-readable output where supported.
 
 === workflow.py decisions --help ===
-usage: workflow.py decisions [-h] [--repo REPO] [--agent AGENT] [--json] {create,edit,status,classify,delegate,list,show,present,interactions,policy} ...
+usage: workflow.py decisions [-h] [--repo REPO] [--agent AGENT] [--json] {create,edit,status,classify,delegate,reevaluate,list,show,present,interactions,policy} ...
 
 positional arguments:
-  {create,edit,status,classify,delegate,list,show,present,interactions,policy}
+  {create,edit,status,classify,delegate,reevaluate,list,show,present,interactions,policy}
     create              Create a draft ADR from typed fields.
     edit                Edit typed ADR fields at the expected revision.
     status              Move an ADR through its lifecycle; approved is never recorded.
     classify            Classify an ADR against the D-023 tests.
     delegate            Record a delegated decision under the approved policy.
+    reevaluate          Record the current digest of every record the ADR names after a change to
+                        one of them.
     list                ADRs with derived approval display, and legacy task decisions.
     show                One ADR; --details gives alternatives, criteria, claims and numbers.
     present             One-screen summary of a decision scope.
