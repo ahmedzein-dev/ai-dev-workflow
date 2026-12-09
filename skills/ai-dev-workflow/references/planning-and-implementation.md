@@ -42,6 +42,23 @@ contract, conflicting with a requirement, or marked by an active profile) is rec
   one-screen summary first. Decisions the delegation policy allows are recorded with `decisions delegate` and
   listed for veto at the next gate. Never present agreement you do not hold.
 
+**Citing decisions.** Cite each decision the plan relies on by its canonical ID, `ADR-` and the record number with
+at least four digits exactly as the store names it (`ADR-0007`, not `ADR-7`, `ADR-00007` or `adr-0007`).
+Every canonical ID anywhere in plan.md is a citation; `plan-check` refuses non-canonical ADR-like tokens, cited
+ADRs without a record and more than 64 distinct citations, and lists each cited ID with its status. The plan can
+be approved only while every cited ADR is approved and current (or delegated, listed at a gate under the current
+approved policy). Present the decisions with the plan: show the decision summary (`decisions present`), then the
+plan, and ask for one reply that approves the decision set and the plan, recording the decision approval first.
+If plan approval is refused, it names each ADR, its reason and the next command; nothing is recorded.
+
+**Renewing after a change.** When a cited decision, a record it rests on, or a requirement mapped to the task changes,
+the approved plan or spec of the active task stops being valid (`status` and `preflight` name the reason, and
+`staleness` lists everything affected). Re-evaluate the decision (`decisions reevaluate`), have the owner approve it
+(or the requirement baseline) again, move the task back with `--reason`, and before asking for the renewed approval
+present the amendment delta from `amendment <task> plan` (or `spec`): the steps, matrix rows, FR IDs and decisions
+that changed, and the evidence the renewal archives and resets ("no text change; evidence retained" when the bytes
+are identical). The interactive review prints the same delta before the diff.
+
 For a small change, the plan may be drafted while the spec awaits approval and presented together with it (the fast
 path in SKILL.md); each approval is still recorded separately.
 

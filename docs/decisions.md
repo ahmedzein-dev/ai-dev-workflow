@@ -29,8 +29,9 @@ line breaks and tabs) are refused so that no summary can hide the snapshots that
 `list` report their missing fields as unresolved and flag unknown fields.
 
 `status`, `class` and `class_reason` are changed only by `decisions status`, `classify` and `delegate`.
-`status_reason`, `status_evidence`, `superseded_by`, `listed_at_gate` and a conflict's `recorded_revision` are
-written only by the engine.
+`status_reason`, `status_evidence`, `superseded_by`, `listed_at_gate`, `basis`, `reevaluations` and a conflict's
+`recorded_revision` are written only by the engine; supplying `basis` or `reevaluations` to `create` or `edit` is
+refused as engine-owned and nothing is stored.
 
 `decisions show ADR-ID` summarises the ADR, lists its open unknown, estimate and assumption claims and, when the
 recommendation depends on an estimate or unknown, advises "consider a spike or proof of concept". The advice never
@@ -48,12 +49,80 @@ any status except draft and rejected -> needs-re-evaluation | superseded
 ```
 
 Rejected and deferred need the owner's own words as `--evidence` and a `--reason`; needs-re-evaluation needs a
-`--reason`; superseded needs `--superseded-by ADR-ID` naming another existing ADR. Supersede chains and automatic
-re-evaluation are not built.
+`--reason`; superseded needs `--superseded-by ADR-ID` naming another existing ADR. Supersede chains are not built.
 
 `approved` is never written to an ADR. `list`, `show` and `present` display "approved" only while the latest
 receipt of some approval scope lists the ADR at its current revision. After an edit the display becomes "changed
 since approval"; the stored status and all receipt history stay, and a fresh approval of the new bytes is needed.
+
+## Decision basis and re-evaluation
+
+When `create` or `edit` sets `requirements`, the engine records a `basis`: for every named REQ, CON and ASM record,
+the SHA-256 of that record's canonical JSON (ID, family, schema, refs, fields and body). Editing one requirement
+leaves the digest of every other record in the same file unchanged, so only a change to a record the decision names
+matters. A newly named record gets its current digest, a record no longer named is dropped, and the other entries
+are kept as recorded.
+
+An ADR whose stored status is not rejected or superseded reads `needs re-evaluation` in `list`, `show` and `present`
+while its basis lacks a named record, differs from that record's current digest, or names a record that is missing
+or whose file cannot be read. The view names the changed records (changed, missing or unreadable) and the exact
+command, and says when the approval receipt still matches the ADR bytes: the receipt and `engineering-approvals
+status` are unchanged, only the basis changed. This is computed on every read and never stored. An ADR whose stored
+status is needs-re-evaluation reads the same way. Such an ADR is not eligible for approval.
+
+`decisions reevaluate ADR-ID --expect-revision REVISION --reason TEXT` records the current digest of every named
+record and appends `{at, reason, changed}` to the engine-owned `reevaluations` list. It is refused, and nothing is
+written, when the basis is already current ("basis is current; nothing to re-evaluate"), when the revision is stale
+(reload and retry), or when a named record is missing or unreadable (repair it or remove it from `requirements`).
+Re-evaluation changes the ADR's bytes, so the decision must be approved again; a delegated decision is listed for
+veto again. ADRs written before the basis existed have none: if they name records, they read needs re-evaluation
+until `decisions reevaluate` records it.
+
+## Citing decisions in plans
+
+A plan cites a decision by writing its canonical ID anywhere in plan.md. The canonical ID is `ADR-` and the record
+number with at least four digits, exactly as the store names it. Each distinct ID counts once.
+
+| Text in plan.md | Meaning |
+|---|---|
+| `ADR-0007`, `decision:ADR-0007`, `see ADR-0007-cache.md` | Cites ADR-0007. |
+| `ADR-12345` | Cites ADR-12345 (numbers above 9999 have no leading zeros). |
+| `ADR-7`, `ADR-00007`, `adr-0007`, `ADR 7`, `ADR_0007`, `ADR0007` | Refused by `plan-check`: not canonical; write `ADR-0007`. |
+| `ADR records`, `the ADR folder` | Not a citation (no number). |
+
+The rule is conservative by design: nothing that looks like an ADR ID escapes the gate. `plan-check` (and so entry
+to PLAN_APPROVAL) refuses a non-canonical token, a cited ADR without a record and more than 64 distinct cited ADRs.
+Its JSON lists each cited ID once under `decisions` with its status and reason; a cited ADR that exists but is not
+yet approved is advisory there, so the owner can approve the decisions and the plan in one message.
+
+`approve TASK plan` and the interactive approval refuse the plan, recording nothing, unless every cited ADR is
+valid:
+
+- a consequential ADR is valid while a verified receipt lists it at its current revision and its basis is current;
+- a delegated ADR is valid only when its delegation record names no D-023 test and states why none applies, no
+  conflict is open, its stored status is not rejected, deferred, superseded or needs-re-evaluation, it was listed at
+  a gate, the delegation policy is approved and current, and its basis is current. Delegation never replaces a
+  required owner approval, and an ADR edited after delegation is invalid until it is delegated or approved again.
+
+Each refusal names the ADR, one reason (not approved, changed since approval, needs re-evaluation, status,
+delegated decision not listed at a gate, delegation policy not current, receipt could not be verified, record
+missing or unreadable) and the next command. Present the decision set with the plan: the owner approves the
+decisions (`engineering-approvals approve set:ID ...`) before or in the same message as the plan. A successful plan
+approval records an additive `decisions` list (ID, revision, class and, for a consequential ADR, the receipt scope
+and version) and its message names the bound ADRs. A cited ADR that changes between interactive review and
+confirmation refuses the confirmation with "Approval context changed".
+
+## When a decision or requirement changes later
+
+For an active task, the approved plan is not valid while a bound ADR has another revision, is no longer valid or
+cannot be read; the approved spec is not valid while a REQ mapped to the task (its `source` cites
+`spec:TASK#FR-n`) differs from the requirements.md snapshot of the bound baseline receipt version, was added or
+removed since then, or the bound version cannot be verified. `status`, `check`, `preflight`, `step`, the stage gates
+and the edit hook stop with the reason and the renewal path: re-evaluate and approve the decision again (or approve
+the baseline again), move the task back with `stage TASK PLAN_APPROVAL --reason TEXT` (or SPEC_APPROVAL), and renew
+the approval with the owner's words. A plan approved before this rule whose snapshot contains an ADR ID needs one
+renewed approval. Closed tasks are never re-evaluated. `staleness` lists all of this read-only; `amendment TASK
+plan` previews what a renewal changes.
 
 ## Classification and delegation
 
@@ -125,8 +194,9 @@ and it claims no improvement.
 ## Limits
 
 - No automatic conflict detection, scoring or ranking of alternatives, spike records, supersede chains or
-  re-evaluation flagging.
-- Plan approval does not yet check that cited decisions are approved.
+  reconsider-when triggers. ADR citations are read from plan.md only, not from spec.md or other documents.
+- One receipt file that cannot be verified, unless its scope is known and names other targets, makes every
+  consequential decision it could cover invalid until it is repaired (fail closed); `staleness` names it.
 - Receipts and records are local files; the engine does not detect tampering with their history.
 - The delegation-policy check is made by the `decisions` command, which reads the policy's receipt status; the
   Python function `core.decisions.classify` trusts the policy state its caller passes.

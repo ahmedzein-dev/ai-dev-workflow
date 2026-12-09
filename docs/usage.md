@@ -219,7 +219,7 @@ remain outside the API identity-validation boundary (TD-30).
 
 ### Review an approval in the local terminal
 
-At the specification or plan approval gate, run `workflow.py approve TASK spec --interactive` (or use `plan`). Review the version, SHA-256 fingerprint, and either the full first document or changes from the prior snapshot. Enter the displayed confirmation to approve those bytes. A cancelled or stale review requires a fresh decision. Reviews accept regular UTF-8 documents up to 64 KiB and 1,000 lines.
+At the specification or plan approval gate, run `workflow.py approve TASK spec --interactive` (or use `plan`). Review the version, SHA-256 fingerprint, and either the full first document or, for a renewal, the amendment delta followed by the changes from the prior snapshot. Enter the displayed confirmation to approve those bytes. A cancelled or stale review requires a fresh decision. Reviews accept regular UTF-8 documents up to 64 KiB and 1,000 lines.
 
 An A1 record reports an interactive CLI and an unverified operator. Local agents can operate a terminal. Verify the source of the owner's decision at the normal review gate (TD-19). Approvals submitted through the existing evidence option and historical approvals without channel metadata are A0.
 
@@ -346,6 +346,42 @@ approval display derived from receipts (and legacy task decisions, read-only), a
 counts confirmed decision approvals from the receipts. `decisions policy init` writes the delegation policy for the
 owner to approve. Decision approvals refuse incomplete, unproposed, delegated or must-conflicted members. Details:
 [decisions.md](decisions.md).
+
+When a REQ, CON or ASM record that an ADR names changes, the ADR reads `needs re-evaluation` (derived, never stored)
+and cannot be approved until `decisions reevaluate ADR-ID --expect-revision REVISION --reason TEXT` records the
+current digests; the ADR is then approved again.
+
+### Decisions cited by a plan
+
+A plan cites a decision by writing its canonical ID (`ADR-0007`) anywhere in plan.md. `plan-check` refuses a
+non-canonical ADR-like token (`ADR-7`, `ADR-00007`), a cited ADR without a record and more than 64 distinct cited
+ADRs, and its JSON lists each cited ID once under `decisions` with its status. `approve TASK plan` (and
+`--interactive`) refuses the plan, recording nothing, until every cited ADR is approved and current (or delegated,
+listed at a gate under the current approved policy, with a current basis); the refusal names each ADR, its reason
+and the next command, so present the decision set with the plan and have the owner approve both, decisions first or
+in the same message. The plan approval records the bound ADR revisions.
+
+For an active task, a later change to a bound ADR (or to a record its basis names) makes the approved plan not
+valid, and a change to a REQ mapped to the task (its `source` cites `spec:TASK#FR-n`) after spec approval makes the
+approved spec not valid, even when the requirement baseline is approved again. `status`, `check`, `preflight`,
+`step`, the stage gates and the edit hook stop with the reason and the renewal path: approve the decision (or the
+baseline) again, move the task back with `stage TASK PLAN_APPROVAL --reason TEXT` (or SPEC_APPROVAL), and renew the
+approval with the owner's words. Closed tasks are never re-evaluated.
+
+```bash
+workflow.py staleness [--task TASK] [--json]   # read-only: decisions needing re-evaluation, approvals that lost validity
+workflow.py amendment TASK plan [--json]       # read-only: what renewing the plan (or spec) changes
+```
+
+`staleness` lists, ordered by ID, the ADRs that need re-evaluation with their changed records and the other ADRs that
+reference them, the active tasks whose spec or plan approval lost validity with reasons and next commands, active
+tasks whose bound baseline advanced without a mapped change ("baseline advanced from version N to M; no requirement
+mapped to this task changed"), and any record family or receipt that cannot be read, as unavailable. `amendment`
+previews, before a renewal, the plan steps, acceptance-matrix rows (AC, EC and DW IDs), FR IDs and cited ADRs that
+were added, removed or changed against the verified prior snapshot, and the step progress, check results and matrix
+rows the renewal archives and resets ("no text change; evidence retained" when the bytes are identical). The
+interactive review prints the same delta before the diff, and the approval result and its history entry record it
+(at most 64 IDs per list). No evidence is carried over or restored.
 
 
 ### Profile minimums

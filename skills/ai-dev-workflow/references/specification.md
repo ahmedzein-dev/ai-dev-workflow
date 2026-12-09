@@ -79,6 +79,14 @@ workflow.py approve <task> spec --evidence "<the user's exact words>"
 
 If the user asks for changes, edit `spec.md`, re-run `spec-check` and `review`, and present the new version.
 
+**After approval.** A spec approved against a requirement baseline depends on the REQs mapped to the task (their
+`source` cites `spec:<task>#FR-n`). If one of them changes, is added or is removed later, the approved spec of the
+active task stops being valid, even after the baseline is approved again; changes to unmapped REQs only advance the
+baseline and are reported by `staleness`. To renew: have the owner approve the baseline again, move back with
+`stage <task> SPEC_APPROVAL --reason "…"`, present the amendment delta (`amendment <task> spec`: the FR IDs and
+acceptance-matrix rows added, removed or changed, and the evidence the renewal archives and resets) with the spec,
+and record the renewed approval with the owner's words. ADRs are cited in the plan, not in the spec.
+
 **Measurable targets.** Record a numeric NFR target only with its basis (`requirements edit ID --target "<= 200 ms"
 --target-basis "<owner statement, measurement, standard or estimate>"`). A target stays proposed until the
 requirement baseline is approved and is never described as agreed before that; any later change to the
