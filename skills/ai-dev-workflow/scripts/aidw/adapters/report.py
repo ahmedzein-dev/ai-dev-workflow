@@ -15,14 +15,15 @@ import stat
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from aidw.adapters.detect import _read, project_files
-from aidw.adapters.safe_manifest import MAX_MANIFEST_BYTES
+from aidw.adapters.detect import project_files
+from aidw.adapters.safe_manifest import MAX_MANIFEST_BYTES, read_manifest
 
 CATEGORIES = ("databases", "infrastructure", "docker", "ci", "instructions", "tools")
 CATEGORY_TITLES = {"databases": "Databases", "infrastructure": "Infrastructure as code", "docker": "Docker",
                    "ci": "CI", "instructions": "Instruction files", "tools": "Tools on PATH"}
 RANK = {"low": 0, "medium": 1, "high": 2}
 MAX_COMMAND_CHARS = 300
+MAX_LISTED_SKIPS = 50
 
 DB_DEPENDENCIES = {
     "PostgreSQL": ("pg", "postgres", "postgresql", "psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "pg-promise",
@@ -65,12 +66,17 @@ ITEM_TOOLS = {("databases", "PostgreSQL"): "psql", ("databases", "MySQL"): "mysq
               ("infrastructure", "Kustomize"): "kubectl", ("infrastructure", "Ansible playbook"): "ansible-playbook",
               ("infrastructure", "Ansible config"): "ansible-playbook"}
 
+_VALUE = r"(?:\"[^\"]*\"|'[^']*'|[^\s\"']+)"
 SECRET_ASSIGNMENT = re.compile(
     r"(?i)((?:pass(?:word|wd)?|secret|token|api[_-]?key|apikey|access[_-]?key)[\w-]*\s*[=:]\s*)"
-    r"(?![$*{])(?:\"[^\"]*\"|'[^']*'|\S+)")
-SECRET_FLAG = re.compile(r"(?i)(--?(?:pass(?:word|wd)?|secret|token|api-?key)\s+)(?![-$*{])\S+")
+    r"(?![$*{])" + _VALUE)
+AUTHORIZATION = re.compile(r"(?i)(authorization\s*[:=]\s*[\"']?)(?:(?:bearer|basic|token|digest)\s+)?(?![$*{])[^\s\"']+")
+SECRET_FLAG = re.compile(r"(?i)(--(?:pass(?:word|wd)?|secret|token|api-?key|auth-?token|access-?key)(?:=|\s+))"
+                         r"(?![-$*{])" + _VALUE)
+SHORT_PASSWORD = re.compile(r"(?<![\w-])(-p\s*)(?![-$*{])(?!\d+(?:\s|$))(?=[^\s\"']|[\"'])" + _VALUE)
+USER_PASSWORD = re.compile(r"(?<![\w-])((?:-u|--user|--proxy-user)(?:=|\s+)[\"']?[^\s:\"']+:)(?![$*{])[^\s\"']+")
 BEARER = re.compile(r"(?i)\b(bearer|basic)\s+(?![$*{])[A-Za-z0-9._~+/=-]{6,}")
-URL_USERINFO = re.compile(r"(?<=://)[^/\s:@]+:[^/\s@]+@")
+URL_USERINFO = re.compile(r"(?<=://)[^/\s:@]+:[^/\s@]+@|(?<=://)[A-Za-z0-9._~%-]{12,}@")
 BLOCK_SCALAR = re.compile(r"^[|>][+\-0-9]*\s*(?:#.*)?$")
 KEY_LINE = re.compile(r"^(\s*)((?:-\s+)*)([A-Za-z_][\w-]*)\s*:(?:\s+(.*?))?\s*$")
 
@@ -78,8 +84,11 @@ KEY_LINE = re.compile(r"^(\s*)((?:-\s+)*)([A-Za-z_][\w-]*)\s*:(?:\s+(.*?))?\s*$"
 def redact(text: str) -> str:
     """Mask credential-looking values so reported commands and names never carry them."""
     text = URL_USERINFO.sub("***@", text)
+    text = AUTHORIZATION.sub(lambda m: m.group(1) + "***", text)
     text = BEARER.sub(lambda m: m.group(1) + " ***", text)
+    text = USER_PASSWORD.sub(lambda m: m.group(1) + "***", text)
     text = SECRET_FLAG.sub(lambda m: m.group(1) + "***", text)
+    text = SHORT_PASSWORD.sub(lambda m: m.group(1) + "***", text)
     return SECRET_ASSIGNMENT.sub(lambda m: m.group(1) + "***", text)
 
 
@@ -143,15 +152,29 @@ def scan_commands(text: str, keys: Tuple[str, ...]) -> List[Tuple[int, str, str]
             found.append((number, key, command))
 
     def block(start: int, parent_indent: int, key: str) -> int:
-        j = start
+        """Block scalar lines: one command per line; `\\` continuations are joined and heredoc bodies skipped."""
+        j, heredoc = start, None
+        pending: Optional[Tuple[int, str]] = None
         while j < len(lines):
             raw = lines[j]
             if raw.strip() and _indent(raw) <= parent_indent:
                 break
             content = raw.strip()
-            if content and not content.startswith("#"):
-                add(j + 1, key, content)
             j += 1
+            if heredoc is not None:
+                heredoc = None if content == heredoc else heredoc
+                continue
+            if not content or content.startswith("#"):
+                continue
+            pending = (pending[0], pending[1].rstrip("\\").rstrip() + " " + content) if pending else (j, content)
+            if pending[1].endswith("\\"):
+                continue
+            marker = re.search(r"<<-?\s*[\"']?(\w+)[\"']?", content)
+            heredoc = marker.group(1) if marker else None
+            add(pending[0], key, pending[1])
+            pending = None
+        if pending:
+            add(pending[0], key, pending[1])
         return j
 
     i = 0
@@ -215,13 +238,17 @@ class _Context:
         self.files = sorted(f for f in files if not f.startswith(".ai-dev-workflow/"))
         self.items: List[Dict[str, Any]] = []
         self.skipped: List[Dict[str, str]] = []
+        self.skipped_total = 0
         self._cache: Dict[str, Optional[str]] = {}
         self._skip_seen: Set[str] = set()
         self._keys: Set[Tuple[Any, ...]] = set()
 
-    def _skip(self, rel: str, reason: str, quiet: bool) -> None:
-        if not quiet and rel not in self._skip_seen:
-            self._skip_seen.add(rel)
+    def _skip(self, rel: str, reason: str) -> None:
+        if rel in self._skip_seen:
+            return
+        self._skip_seen.add(rel)
+        self.skipped_total += 1
+        if len(self.skipped) < MAX_LISTED_SKIPS:
             self.skipped.append({"path": rel, "reason": reason})
 
     def _unsafe(self, rel: str) -> Optional[Tuple[Optional[os.stat_result], Optional[str]]]:
@@ -235,8 +262,8 @@ class _Context:
             return meta, "not a regular file"
         return meta, None
 
-    def text(self, rel: str, quiet: bool = False) -> Optional[str]:
-        """The file's text, or None (with a named skip reason unless quiet) when it cannot be read safely."""
+    def text(self, rel: str) -> Optional[str]:
+        """The file's text, or None (with a named skip reason) when it cannot be read safely."""
         if rel in self._cache:
             return self._cache[rel]
         result: Optional[str] = None
@@ -247,13 +274,13 @@ class _Context:
             if reason is None and meta.st_size > MAX_MANIFEST_BYTES:
                 reason = f"larger than {MAX_MANIFEST_BYTES // 1024} KiB"
             if reason is None:
-                body = _read(self.repo, rel)
-                if body == "" and meta.st_size > 0:
-                    reason = "unreadable"
-                else:
-                    result = body
+                # The bounded safe reader enforces the size cap itself, so a file that grows after the check is
+                # still refused rather than read in full.
+                result = read_manifest(self.repo, rel, max_bytes=MAX_MANIFEST_BYTES)
+                if result is None:
+                    reason = "unreadable or changed while reading"
             if reason:
-                self._skip(rel, reason, quiet)
+                self._skip(rel, reason)
         self._cache[rel] = result
         return result
 
@@ -263,7 +290,7 @@ class _Context:
         if checked is None:
             return False
         if checked[1]:
-            self._skip(rel, checked[1], False)
+            self._skip(rel, checked[1])
             return False
         return True
 
@@ -460,6 +487,16 @@ def _line_of(body: str, pattern: "re.Pattern[str]") -> Optional[int]:
     return body.count("\n", 0, match.start()) + 1 if match else None
 
 
+def _add_yaml(ctx: _Context, name: str, rel: str, detail: str, confidence: str, body: str,
+              line: Optional[int] = None, note: Optional[str] = None, is_yaml: bool = True) -> None:
+    """Add an infrastructure item; clearly malformed YAML (tabs, no content) is reported at low confidence."""
+    problem = yaml_problem(body) if is_yaml else None
+    if problem:
+        ctx.add("infrastructure", name, rel, detail, "low", line, note=f"parse note: {problem}")
+    else:
+        ctx.add("infrastructure", name, rel, detail, confidence, line, note)
+
+
 def _iac(ctx: _Context) -> None:
     for rel in ctx.files:
         base = _base(rel)
@@ -473,18 +510,20 @@ def _iac(ctx: _Context) -> None:
                             note=f"parse note: {problem}")
                 else:
                     ctx.add("infrastructure", "Terraform", rel, "terraform file", "high")
-        elif re.match(r"^pulumi(?:\.[\w-]+)?\.ya?ml$", lowered):
-            if ctx.text(rel) is not None:
-                ctx.add("infrastructure", "Pulumi", rel, base, "high")
-        elif lowered == "chart.yaml" or lowered == "chart.yml":
-            if ctx.text(rel) is not None:
-                ctx.add("infrastructure", "Helm chart", rel, "Chart.yaml", "high")
+            continue
+        named = None
+        if re.match(r"^pulumi(?:\.[\w-]+)?\.ya?ml$", lowered):
+            named = ("Pulumi", base)
+        elif lowered in ("chart.yaml", "chart.yml"):
+            named = ("Helm chart", "Chart.yaml")
         elif lowered in ("helmfile.yaml", "helmfile.yml"):
-            if ctx.text(rel) is not None:
-                ctx.add("infrastructure", "Helm chart", rel, base, "high")
+            named = ("Helm chart", base)
         elif lowered in ("kustomization.yaml", "kustomization.yml"):
-            if ctx.text(rel) is not None:
-                ctx.add("infrastructure", "Kustomize", rel, base, "high")
+            named = ("Kustomize", base)
+        if named:
+            body = ctx.text(rel)
+            if body is not None:
+                _add_yaml(ctx, named[0], rel, named[1], "high", body)
         elif lowered == "ansible.cfg":
             if ctx.present(rel):
                 ctx.add("infrastructure", "Ansible config", rel, "ansible.cfg", "high")
@@ -495,36 +534,33 @@ def _iac(ctx: _Context) -> None:
 def _sniff_yaml(ctx: _Context, rel: str, lowered: str) -> None:
     if any(pattern.match(rel) for _, pattern, _ in CI_FILES) or _is_compose(lowered):
         return
-    body = ctx.text(rel, quiet=True)
+    body = ctx.text(rel)
     if body is None:
         return
-    cfn = re.search(r"^\s*[\"']?AWSTemplateFormatVersion[\"']?\s*:", body, re.M)
-    if cfn:
-        problem = yaml_problem(body) if lowered.endswith((".yaml", ".yml")) else None
-        sam = re.search(r"AWS::Serverless-2016-10-31", body)
-        name = "AWS SAM" if sam else "CloudFormation"
-        ctx.add("infrastructure", name, rel, "AWSTemplateFormatVersion",
-                "low" if problem else "high", _line_of(body, re.compile(r"AWSTemplateFormatVersion")),
-                note=f"parse note: {problem}" if problem else None)
+    is_yaml = lowered.endswith((".yaml", ".yml"))
+    if re.search(r"^\s*[\"']?AWSTemplateFormatVersion[\"']?\s*:", body, re.M):
+        name = "AWS SAM" if re.search(r"AWS::Serverless-2016-10-31", body) else "CloudFormation"
+        _add_yaml(ctx, name, rel, "AWSTemplateFormatVersion", "high", body,
+                  _line_of(body, re.compile(r"AWSTemplateFormatVersion")), is_yaml=is_yaml)
         return
     if re.search(r"AWS::Serverless-2016-10-31", body):
-        ctx.add("infrastructure", "AWS SAM", rel, "Transform: AWS::Serverless-2016-10-31", "high",
-                _line_of(body, re.compile(r"AWS::Serverless-2016-10-31")))
+        _add_yaml(ctx, "AWS SAM", rel, "Transform: AWS::Serverless-2016-10-31", "high", body,
+                  _line_of(body, re.compile(r"AWS::Serverless-2016-10-31")), is_yaml=is_yaml)
         return
-    if not lowered.endswith((".yaml", ".yml")):
+    if not is_yaml:
         return
     if K8S_API.search(body) and K8S_KIND.search(body):
         kinds = [k for k in dict.fromkeys(K8S_KIND.findall(body)) if k not in K8S_KINDS_SKIP]
         if kinds:
             templated = "{{" in body
-            ctx.add("infrastructure", "Kubernetes manifest", rel, "kind: " + ", ".join(kinds),
-                    "medium" if templated else "high", _line_of(body, K8S_KIND),
-                    note="parse note: helm-style template markers present" if templated else None)
+            _add_yaml(ctx, "Kubernetes manifest", rel, "kind: " + ", ".join(kinds),
+                      "medium" if templated else "high", body, _line_of(body, K8S_KIND),
+                      note="parse note: helm-style template markers present" if templated else None)
         return
     if re.search(r"^\s*-?\s*hosts\s*:\s*\S", body, re.M) and re.search(
             r"^\s+(?:tasks|roles|pre_tasks|post_tasks)\s*:", body, re.M):
-        ctx.add("infrastructure", "Ansible playbook", rel, "hosts: with tasks/roles", "high",
-                _line_of(body, re.compile(r"^\s*-?\s*hosts\s*:", re.M)))
+        _add_yaml(ctx, "Ansible playbook", rel, "hosts: with tasks/roles", "high", body,
+                  _line_of(body, re.compile(r"^\s*-?\s*hosts\s*:", re.M)))
 
 
 # -- CI ----------------------------------------------------------------------------------------------------
@@ -542,7 +578,8 @@ def _ci(ctx: _Context) -> None:
                 break
             ctx.add("ci", system, rel, "CI configuration file", "high")
             for number, key, command in scan_commands(body, keys):
-                shown = command if len(command) <= MAX_COMMAND_CHARS else command[:MAX_COMMAND_CHARS] + "..."
+                masked = redact(command)  # mask first, then truncate, so a cut can never expose a value
+                shown = masked if len(masked) <= MAX_COMMAND_CHARS else masked[:MAX_COMMAND_CHARS] + "..."
                 ctx.add("ci", shown, rel, f"{key}:", "high", number)
             break
 
@@ -620,6 +657,7 @@ def detect_report(repo: Path) -> Dict[str, Any]:
                                               i["evidence"].get("line") or 0, i["name"]))
     counts = {name: sum(1 for i in items if i["category"] == name) for name in CATEGORIES}
     return {"read_only": True, "items": items, "skipped": sorted(ctx.skipped, key=lambda s: s["path"]),
+            "skipped_total": ctx.skipped_total,
             "summary": counts}
 
 
@@ -646,7 +684,9 @@ def render_report(report: Dict[str, Any]) -> str:
                 lines.append(f"      {item['note']}")
     if report["skipped"]:
         lines.append("")
-        lines.append(f"Skipped files ({len(report['skipped'])})")
+        lines.append(f"Skipped files ({report['skipped_total']})")
         for skipped in report["skipped"]:
             lines.append(f"  {skipped['path']} - {skipped['reason']}")
+        if report["skipped_total"] > len(report["skipped"]):
+            lines.append(f"  ... and {report['skipped_total'] - len(report['skipped'])} more")
     return "\n".join(lines)

@@ -259,6 +259,71 @@ class DetectionReportTests(WorkflowTestCase):
         self.assertIn("implied by", tools["docker"]["evidence"]["detail"])
         self.assertFalse(marker.exists())
 
+    def test_masking_covers_common_credential_forms(self):  # AC-4
+        forms = [f"curl -H 'Authorization: token ghp_{SENTINEL}' x", f"curl -H \"Authorization: Bearer {SENTINEL}\" x",
+                 f"docker login -p {SENTINEL} reg", f"docker login --{PW}={SENTINEL} reg", f"mysql -p{SENTINEL} db",
+                 f"curl -u admin:{SENTINEL} https://h", f"curl --user admin:{SENTINEL} https://h",
+                 f"git clone https://{USERINFO}host/r.git", f"git clone https://tok{SENTINEL}@host/r.git",
+                 f"export API_TOKEN={SENTINEL}", f"run --api-key {SENTINEL}", f"x -H 'X-Api-" + f"Key: {SENTINEL}'",
+                 f"PG{PW.upper()}={SENTINEL} psql", f"deploy --{PW} \"{SENTINEL} two\""]
+        for form in forms:
+            self.assertNotIn(SENTINEL, redact(form), form)
+            self.assertNotIn(" two", redact(form), form)
+        self.assertEqual(redact("psql -p 5432 -h db"), "psql -p 5432 -h db")  # a port is not a credential
+        self.assertEqual(redact("curl -u $USER:$PASS x"), "curl -u $USER:$PASS x")
+        self.write(".gitlab-ci.yml", "t:\n  script:\n" + "".join(f"    - {f}\n" for f in forms)
+                   + f"    - {'x' * 285} --{PW} {SENTINEL}\n")
+        for output in (self.wf("detect"), self.wf("detect", "--json")):
+            self.assertNotIn(SENTINEL, output)
+
+    def test_heredoc_bodies_and_continuations(self):
+        text = ("  run: |\n    cat > f <<'EOF'\n    body line\n    EOF\n    make a \\\n      --flag\n    make b\n")
+        got = [(n, c) for n, _, c in scan_commands(text, ("run",))]
+        self.assertEqual(got, [(2, "cat > f <<'EOF'"), (5, "make a --flag"), (7, "make b")])
+
+    def test_kustomize_ansible_cfg_and_other_malformed_yaml(self):  # M1
+        self.write("k/kustomization.yaml", "resources:\n  - a.yaml\n")
+        self.write("ansible.cfg", "[defaults]\n")
+        self.write("bad/k8s.yaml", "apiVersion: v1\nkind: Pod\nspec:\n\tx: 1\n")
+        self.write("Pulumi.yaml", "# nothing\n")
+        report = self.report()
+        self.assertEqual(self.find(report, "infrastructure", "Kustomize", "k/kustomization.yaml")[0]["confidence"], "high")
+        self.assertEqual(self.find(report, "infrastructure", "Ansible config", "ansible.cfg")[0]["confidence"], "high")
+        for name, path in (("Kubernetes manifest", "bad/k8s.yaml"), ("Pulumi", "Pulumi.yaml")):
+            item = self.find(report, "infrastructure", name, path)[0]
+            self.assertEqual(item["confidence"], "low")
+            self.assertTrue(item["note"].startswith("parse note:"))
+
+    def test_generic_yaml_skips_are_listed_and_capped(self):  # EC-2
+        self.write("real.yaml", "apiVersion: v1\nkind: Pod\n")
+        try:
+            os.symlink("real.yaml", self.repo / "link.yaml")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        self.write("big.yml", "apiVersion: v1\nkind: Pod\n" + "# pad\n" * (MAX_MANIFEST_BYTES // 6 + 10))
+        skipped = {s["path"]: s["reason"] for s in self.report()["skipped"]}
+        self.assertIn("symlink", skipped["link.yaml"])
+        self.assertIn("larger than", skipped["big.yml"])
+        for index in range(60):
+            os.symlink("real.yaml", self.repo / f"l{index:02d}.yaml")
+        report = self.report()
+        self.assertEqual(len(report["skipped"]), 50)
+        self.assertEqual(report["skipped_total"], 62)
+        self.assertIn("... and 12 more", render_report(report))
+
+    def test_unreadable_file_is_skipped_with_reason(self):
+        if os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0):
+            self.skipTest("needs POSIX permissions and a non-root user")
+        self.write("Dockerfile", "FROM node:20\n")
+        path = self.repo / "Dockerfile"
+        path.chmod(0)
+        try:
+            report = self.report()
+        finally:
+            path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+        self.assertIn("unreadable", {s["path"]: s["reason"] for s in report["skipped"]}["Dockerfile"])
+        self.assertEqual(self.find(report, "docker", "Dockerfile"), [])
+
     def test_cli_json_and_text(self):
         self.write("Dockerfile", "FROM node:20\n")
         data = json.loads(self.wf("detect", "--json"))

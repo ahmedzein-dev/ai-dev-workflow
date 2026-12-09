@@ -139,11 +139,15 @@ Helm, Kubernetes, Ansible), Docker (Dockerfile, compose files, `.dockerignore`, 
 CI, CircleCI and Azure Pipelines, with every command from `run:` and `script:` blocks and its line), instruction files
 (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor rules, Copilot instructions) and the tools these imply, marked found or
 missing on PATH. Each item shows its evidence (file and matched key or line) and a confidence: high for an explicit file
-or key, medium for an inference from a dependency or command, low for a name match only. Malformed files are reported at
-low confidence with a parse note. Symlinked, oversized or unreadable files are listed as skipped with the reason.
+or key, medium for an inference from a dependency or command, low for a name match only. Clearly malformed files (tab indentation, no content, unbalanced
+Terraform braces) are reported at low confidence with a parse note. Symlinked, oversized or unreadable files are listed
+as skipped with the reason (the first 50, then a count). The scanner reads lines, not full YAML, so unusual structure
+can be missed or reported at lower confidence.
 
 The command is read-only: it writes and applies nothing, runs no detected tool, and prints only keys, names and
-commands, never configuration values (credential-looking values in commands are masked). `discover` and the setup
+commands, never configuration values. Credential-looking values in reported commands are masked (`KEY=value`,
+`--password`/`-p` values, `curl -u user:pw`, `Authorization` and Bearer/Basic tokens, URL user information); the masking
+is pattern-based, so keep secrets out of CI command lines regardless. `discover` and the setup
 recommendations are unchanged.
 
 ## Task-state migration and recovery
