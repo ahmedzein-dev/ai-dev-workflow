@@ -9,7 +9,7 @@ window.ROADMAP = {
  "current": {
   "phase": 1,
   "next": {
-   "en": "The Questions Engine (F4.1.2, F4.1.3, F4.1.4, F4.4.1, F4.4.2) is complete (MVP 30 / 64). Bundle 1 continues with profiles and discovery content, F1.1.2, F1.7.1 and F1.7.2; each needs its own approved specification and plan. See HANDOVER.md.",
+   "en": "The Questions Engine and the profiles and discovery content (F3.1.3, F3.2.2, F4.2.2, F5.5.1) are complete (MVP 34 / 64). Bundle 1 continues with F1.1.2, F1.7.1 and F1.7.2; Bundle 2 specifications and plans are in progress. See HANDOVER.md.",
    "ar": "اكتملت F2.7.2 (الحد الأدنى العملي 25 / 64). تستمر الحزمة الأولى بميزات الأسئلة والملفات والاستخدام؛ وتحتاج كل ميزة مواصفاتها وخطتها المعتمدتين. انظر HANDOVER.md."
   }
  },
@@ -910,7 +910,7 @@ window.ROADMAP = {
        "t": "Topic applicability records (applied / not applicable with reason) Design topics apply to UI work unless a reason is recorded.",
        "pri": "P1",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.1.1"
        ],
@@ -938,7 +938,7 @@ window.ROADMAP = {
        "t": "backend, mobile, frontend profiles (brief 2 §7 contents) Includes UI/UX, visual and interaction design, accessibility, states and responsive topics; delegated design yields a coherent, usable interface verified by rendered checks in TESTING (D-047).",
        "pri": "P0",
        "eff": "L",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.2.1"
        ],
@@ -1136,7 +1136,7 @@ window.ROADMAP = {
        "t": "Business and technical context topics in the generic profile; instructions for discovery interviews Includes design review and design interview for UI work.",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F3.2.1"
        ],
@@ -1403,7 +1403,7 @@ window.ROADMAP = {
        "t": "Instructions: challenge, expose risks, offer better alternatives, explain future impact, no sycophancy; mentor overlay (brief / standard / deep) Also honest reporting of unavailable visual evidence when design is delegated.",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "mvp": true
       },
       {
