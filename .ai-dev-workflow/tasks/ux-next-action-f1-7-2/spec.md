@@ -29,6 +29,16 @@ As a developer using AIDevWorkflow, I want a concise recommendation before the w
 
 ---
 
+**Affected requirements:** F1.7.2 in PHASE_01.md and AC-10 of F1.7.1 (the baseline this task is measured against); FR-1 to FR-8 below.
+
+**Impact notes:** Output wording and ordering of `status`, `resume`, CLI refusals and Claude Code hook reasons change; the exit code, stdout and stderr channels, refusal timing, redaction, JSON output, task-file bytes and every gate decision stay as they are. The `workflow-help` golden output changes only as the owner approved (diff c1294535).
+
+**Relevant questions:** Not applicable — no question remains open; the owner decided the FR-4, EC-7 and AC-5 amendment of this version.
+
+**Applicable NFRs:** Python 3.9 standard library only; output deterministic for the same task state; no write is added to any task file by a read or refusal path; synthetic secrets in input are never printed (existing redaction unchanged); JSON and task-list output stay compatible with their preserved contracts.
+
+**Failure cases:** An unknown or unsafe refusal, an invalid session or ACTIVE pointer, a malformed task state, a blocked stage transition and an unreadable record each leave the existing output and fail-closed behavior unchanged and add no guidance line (see EC-1 to EC-9).
+
 ## 2. Edge Cases
 
 | ID | Scenario | Expected Behavior |

@@ -60,31 +60,31 @@
     }
   },
   "spec_review": {
-    "spec_sha256": "3ed101943d2c536e71451e1176f3bc4f3a72352556aef0b4bef86ec53b4d3bfb",
+    "spec_sha256": "80b15355f9badd01e6f623aeef1c02125b2ccd7214a216b10c85612487280bf9",
     "rules": {
       "J1": {
         "status": "pass",
         "note": "Amended FR-4 states a testable outcome: unchanged output when no safe action exists",
         "agent": "claude-code",
-        "at": "2026-12-09T06:37:20Z"
+        "at": "2026-12-09T11:13:43Z"
       },
       "J2": {
         "status": "pass",
-        "note": "EC-7 now specifies byte-identical output",
+        "note": "EC-7 specifies byte-identical output",
         "agent": "claude-code",
-        "at": "2026-12-09T06:37:20Z"
+        "at": "2026-12-09T11:13:43Z"
       },
       "J3": {
         "status": "pass",
-        "note": "No structures changed by the amendment; v1 review basis stands",
+        "note": "No structures changed by the v2 amendment or the added depth fields; v1 review basis stands",
         "agent": "claude-code",
-        "at": "2026-12-09T06:37:20Z"
+        "at": "2026-12-09T11:13:43Z"
       },
       "J4": {
         "status": "pass",
         "note": "FR-4 maps to AC-5 and EC-7; covered by tests and the approved golden diff",
         "agent": "claude-code",
-        "at": "2026-12-09T06:37:20Z"
+        "at": "2026-12-09T11:13:43Z"
       }
     },
     "map": {
@@ -319,6 +319,14 @@
       "valid": true,
       "changed_files": 142,
       "step": "S5"
+    },
+    {
+      "at": "2026-12-09T11:12:41Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e",
+      "valid": false,
+      "changed_files": 142
     }
   ],
   "decisions": [
@@ -553,6 +561,31 @@
       "agent": "claude-code",
       "from": "SPECIFICATION",
       "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T11:12:30Z",
+      "event": "depth-observations",
+      "agent": "claude-code",
+      "count": 2
+    },
+    {
+      "at": "2026-12-09T11:12:34Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L2",
+      "reason": "Cross-component presentation change over CLI, status and hooks; no gate, approval or record change, so L3 is not required"
+    },
+    {
+      "at": "2026-12-09T11:12:41Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": false
+    },
+    {
+      "at": "2026-12-09T11:13:43Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "80b15355"
     }
   ],
   "baseline": {
@@ -567,9 +600,9 @@
       "captured_at": "2026-12-02T09:46:58Z"
     }
   },
-  "updated_at": "2026-12-09T06:37:40Z",
+  "updated_at": "2026-12-09T11:13:43Z",
   "last_checkpoint": {
-    "at": "2026-12-09T06:25:48Z",
+    "at": "2026-12-09T11:12:41Z",
     "fingerprint": "31a1c75699c030259b7a63ee0c24c6871ae3cbfb1d064dd8e049717a354e923e",
     "changes": {
       ".github/workflows/tests.yml": "b2449a90aa56de3524c3c94c5fe8fedcca8d636f",
@@ -728,5 +761,19 @@
       "number": 0,
       "digest": "6e6af6111453770dbadac081debbee58c37ac9e1bfdbace6e28759cbec5eb202"
     }
+  },
+  "depth": {
+    "observations": [
+      {
+        "signal": "components",
+        "evidence": "Spans the CLI refusal formatter, the status next-action output and the Claude hook reasons, over one shared presentation builder"
+      },
+      {
+        "signal": "bounded",
+        "evidence": "Output wording only: no gate, approval, record family, exit code or file-byte change; unknown refusals stay byte-identical"
+      }
+    ],
+    "resolved": "L2",
+    "reason": "Cross-component presentation change over CLI, status and hooks; no gate, approval or record change, so L3 is not required"
   }
 }

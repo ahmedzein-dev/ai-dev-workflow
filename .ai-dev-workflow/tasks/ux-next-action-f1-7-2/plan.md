@@ -1,6 +1,6 @@
 # Implementation Plan: F1.7.2 — One clear next action and progressive disclosure
 
-> Spec: v2 · 3ed10194 (full SHA-256 `3ed101943d2c536e71451e1176f3bc4f3a72352556aef0b4bef86ec53b4d3bfb`)
+> Spec: v2 · 80b15355 (full SHA-256 `80b15355f9badd01e6f623aeef1c02125b2ccd7214a216b10c85612487280bf9`)
 > Frozen once approved. Record progress with `workflow.py step`, never by editing this plan.
 
 ## 1. Goal
@@ -45,6 +45,10 @@ This is presentation over established policy. A separate front-end stage map or 
 **Refusal safety.** Preserve the original error as the authoritative reason; the lead action cannot mask it. Where no unique, safe and valid action exists, no lead is added and the output stays byte-identical. Do not derive command execution from refusal text or invent an authorization. Adding a generic lead to an unknown error is low value and is therefore not done.
 
 **Golden integrity.** The roadmap explicitly requires owner approval of golden-output changes. Generate the candidate bytes after approved implementation work and review them before writing expected files; this is one existing approval boundary, not a new feature gate. Do not regenerate every fixture merely to make tests green.
+
+**Consequential decisions:** Not applicable — no decision of consequence is recorded here: one engine-derived presentation reuses the existing summary and `forward_problems`, and no gate, approval, record family or stage is added or changed.
+
+**Diagrams:** Not applicable — a presentation-only change over existing functions with no new component, data flow or state machine to draw.
 
 ## 7. Edge Cases
 
