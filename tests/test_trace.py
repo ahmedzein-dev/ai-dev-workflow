@@ -89,3 +89,10 @@ class CheckReferencesTest(WorkflowTestCase):
                           out)
             self.assertIn("engineering: CON records cannot be read; reference check incomplete.", out)
         self.assertFalse(json.loads(self.wf("check", "--json", expect=1))["ok"])
+
+    def test_invalid_task_names_and_control_characters_are_not_echoed(self):
+        EngineeringStore(self.repo).create("REQ", {**REQ, "source": "spec:bad\x1b[2Jtask#FR-1"})
+        out = self.wf("check", expect=1)
+        self.assertIn("engineering: REQ-1 cites spec:bad?[2Jtask#FR-1, which is not a valid task name", out)
+        self.assertNotIn("\x1b", out)
+        self.assertNotIn("has no spec.md", out)

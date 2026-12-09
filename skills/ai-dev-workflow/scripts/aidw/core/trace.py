@@ -5,12 +5,19 @@ import re
 from pathlib import Path
 from typing import Any
 
+from aidw.constants import SLUG_RE
 from aidw.core.requirements import spec_items
 from aidw.errors import WorkflowError
 from aidw.records.engineering import FAMILIES, IDENTITY, identity
 from aidw.store.engineering import EngineeringStore
 
 CITATION = re.compile(r"spec:([^\s#]+)#(FR-[0-9]+)(?![0-9])")
+
+
+def _printable(text: str) -> str:
+    """Record text shown in `check` output: control and formatting characters (terminal escapes) become '?'."""
+    shown = "".join(c if c.isprintable() else "?" for c in text)
+    return shown if len(shown) <= 64 else shown[:61] + "..."
 
 
 def _order(record_id: str) -> tuple[int, int]:
@@ -106,11 +113,12 @@ def problems(repo: Path) -> list[str]:
     for rid in sorted((r for r in records if r.startswith("REQ-")), key=_order):
         source = records[rid]["fields"].get("source")
         for task, item in CITATION.findall(source if isinstance(source, str) else ""):
+            if not SLUG_RE.fullmatch(task):
+                found.append(f"engineering: {rid} cites spec:{_printable(task)}#{item}, which is not a valid "
+                             "task name (lowercase letters, digits and hyphens).")
+                continue
             if task not in specs:
-                try:
-                    specs[task] = spec_items(repo, task)
-                except WorkflowError:
-                    specs[task] = None
+                specs[task] = spec_items(repo, task)
             if specs[task] is None:
                 found.append(f"engineering: {rid} cites spec:{task}#{item}, but task '{task}' has no spec.md.")
             elif item not in specs[task]:
