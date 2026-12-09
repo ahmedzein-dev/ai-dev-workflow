@@ -9,4 +9,4 @@
 
 ## Details
 
-No blocking dependency. The owner decided OD-1 to OD-4 on 2026-12-09 (binding baseline approval to spec approval in feature mode, file-level target status, dangling checks inside `check`, depth L2); OD-5 (baseline content) has a recorded default and does not block drafting.
+No blocking dependency. The owner decided OD-1 to OD-6 on 2026-12-09: mandatory baseline binding to spec approval in feature mode with reuse of a current baseline approval at every depth, conservative file-level target status, dangling checks only inside `check`, depth L2, requirements.md as the baseline, and the existing approval size limits with write-time bounds and a trimming resolution instead of a late block.

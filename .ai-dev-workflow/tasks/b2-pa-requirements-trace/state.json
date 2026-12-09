@@ -39,31 +39,31 @@
   },
   "approvals": {},
   "spec_review": {
-    "spec_sha256": "f95f86d9b40dc1bd5b1461b1fe1b9d3cc042b386badccc69eaaa6c0523cd478c",
+    "spec_sha256": "1d65682150287260bdd254cea159da9c559f3ce2b7e91f7f595b3c543070875c",
     "rules": {
       "J1": {
         "status": "pass",
-        "note": "Each FR states an observable command result, error line or refusal, including the exact spec-approval refusal and recorded baseline fields.",
+        "note": "Each FR states an observable command result, error line or refusal, including the size-bound write refusal, the reuse of a current baseline and the exact spec-approval refusal.",
         "agent": "claude-code",
-        "at": "2026-12-09T06:06:43Z"
+        "at": "2026-12-09T06:24:12Z"
       },
       "J2": {
         "status": "pass",
-        "note": "Every edge case states a concrete report, error, refusal or status, including the binding refusals in EC-8 to EC-11 and EC-15 to EC-17.",
+        "note": "Every edge case states a concrete report, error, refusal or status, including the EC-10 trimming resolution and the EC-18 reuse of a current baseline.",
         "agent": "claude-code",
-        "at": "2026-12-09T06:06:43Z"
+        "at": "2026-12-09T06:24:12Z"
       },
       "J3": {
         "status": "pass",
-        "note": "Follows core/requirements.py typed edits, store/engineering.py guarded writers, generic_approvals.status, and the existing api.py _approval_ready, _review_context and check_records paths cited in discovery; no new layer.",
+        "note": "Follows core/requirements.py typed edits, store/engineering.py guarded writers, generic_approvals.status, the read_review_text limits in core/approval_review.py, and the existing api.py _approval_ready, _review_context and check_records paths; no new layer.",
         "agent": "claude-code",
-        "at": "2026-12-09T06:06:43Z"
+        "at": "2026-12-09T06:24:12Z"
       },
       "J4": {
         "status": "pass",
-        "note": "Every FR is mapped to acceptance criteria and edge cases, including FR-8 binding to AC-8 and EC-15 to EC-17.",
+        "note": "Every FR is mapped to acceptance criteria and edge cases, including FR-5 and FR-7 to EC-10 and FR-8 to AC-8 and EC-15 to EC-18.",
         "agent": "claude-code",
-        "at": "2026-12-09T06:06:43Z"
+        "at": "2026-12-09T06:24:12Z"
       }
     },
     "map": {
@@ -91,7 +91,8 @@
       ],
       "FR-5": [
         "AC-5",
-        "EC-6"
+        "EC-6",
+        "EC-10"
       ],
       "FR-6": [
         "AC-6",
@@ -112,7 +113,8 @@
         "EC-11",
         "EC-15",
         "EC-16",
-        "EC-17"
+        "EC-17",
+        "EC-18"
       ],
       "FR-9": [
         "AC-9",
@@ -208,6 +210,12 @@
       "previous": "L2",
       "level": "L2",
       "reason": "Owner agreed L2 on 2026-12-09. Binds spec approval to a current baseline receipt through the existing readiness check; no receipt, approval type or gate is created, so L3 is not required"
+    },
+    {
+      "at": "2026-12-09T06:24:12Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "1d656821"
     }
   ],
   "baseline": {
@@ -217,7 +225,7 @@
       "captured_at": "2026-12-08T19:53:55Z"
     }
   },
-  "updated_at": "2026-12-09T06:06:52Z",
+  "updated_at": "2026-12-09T06:24:12Z",
   "depth": {
     "observations": [
       {
