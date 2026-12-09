@@ -2,34 +2,27 @@
 
 ## 1. Overall Status
 
-**Status:** [Completed | Completed with Limitations | Partially Completed | Blocked]
+**Status:** Partially Completed
 
-[Why this status. If it is not Completed, what keeps it from being higher (see `workflow.py outcome`).]
+Local verification and the independent audit are complete; the supported-platform CI run on the exact integration candidate has not run yet (Done-when DW-3). The status is raised once that run passes.
 
 ## 2. What Was Implemented
-
-[The delivered functionality and the main components changed.]
+`trace index|refs`, `objectives`, NFR targets with derived status, reference writes, dangling-reference reporting in `check`, the requirement baseline report and the spec-approval binding to a current baseline (A0 and A1), with documentation and the help golden.
 
 ## 3. Specification Compliance
-
-[Whether the result matches the approved spec; list any failed, blocked or unverified AC, EC and Done-when items.]
+AC-1 to AC-9 pass locally; the CI part of the last Done-when item is not yet verified.
 
 ## 4. Testing Results
-
-[Checks and tests run; what passed, what failed, what could not run; important coverage limits.]
+Rebased candidate: 549 tests OK (7 skipped), Ruff and Mypy clean, privacy scan clean.
 
 ## 5. Code Audit
-
-[Critical, Important and Minor findings and how each was resolved. If none: "No issues were identified within the reviewed scope."]
+No Critical or Important finding open; the integration finding was fixed; five Minor findings deferred.
 
 ## 6. Edge Cases and Regression Risks
-
-[Important edge cases and the regression risks that remain.]
+Hand-edited record robustness minors deferred (see audit.md).
 
 ## 7. Pending Dependencies
-
-[What waits on the user, backend, design, API changes, configuration or more testing. Write "None — nothing is pending." if so.]
+Owner approval of the regenerated help golden for the integrated candidate; one CI run on the integration candidate.
 
 ## 8. Next Actions
-
-[Only the necessary next steps.]
+Integrate with P-B, run CI, close.
