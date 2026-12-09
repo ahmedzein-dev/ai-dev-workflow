@@ -1,10 +1,10 @@
 === workflow.py --help ===
-usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,engineering-approvals} ...
+usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals} ...
 
 AIDevWorkflow engine for the ai-dev-workflow skill.
 
 positional arguments:
-  {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,engineering-approvals}
+  {init,new,status,depth,migrate,discover,spec-check,review,plan-check,approve,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals}
     init                Set up AIDevWorkflow in a project (after asking the user).
     new                 Create a task (only after an explicit invocation).
     status              List tasks, or show one task with its next step.
@@ -32,6 +32,8 @@ positional arguments:
     topics              Show the profile topics of a task and whether each applies (read-only).
     requirements        Manage existing engineering records.
     constraints         Manage existing engineering records.
+    objectives          Manage business objective (OBJ) records.
+    trace               Show who references which engineering record (read-only).
     engineering-approvals
                         Review, record and inspect hash-bound engineering approvals.
 
@@ -413,10 +415,10 @@ options:
   --json         Machine-readable output where supported.
 
 === workflow.py requirements --help ===
-usage: workflow.py requirements [-h] [--repo REPO] [--agent AGENT] [--json] {list,show,create,edit,map} ...
+usage: workflow.py requirements [-h] [--repo REPO] [--agent AGENT] [--json] {list,show,create,edit,map,baseline} ...
 
 positional arguments:
-  {list,show,create,edit,map}
+  {list,show,create,edit,map,baseline}
 
 options:
   -h, --help            show this help message and exit
@@ -435,6 +437,32 @@ options:
   --repo REPO           Path inside the project's git repository (default: current directory).
   --agent AGENT         Your agent name: claude-code, codex, gemini-cli, antigravity or other.
   --json                Machine-readable output where supported.
+
+=== workflow.py objectives --help ===
+usage: workflow.py objectives [-h] [--repo REPO] [--agent AGENT] [--json] {list,show,create,edit} ...
+
+positional arguments:
+  {list,show,create,edit}
+
+options:
+  -h, --help            show this help message and exit
+  --repo REPO           Path inside the project's git repository (default: current directory).
+  --agent AGENT         Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+  --json                Machine-readable output where supported.
+
+=== workflow.py trace --help ===
+usage: workflow.py trace [-h] [--repo REPO] [--agent AGENT] [--json] {index,refs} ...
+
+positional arguments:
+  {index,refs}
+    index        Every record with its outgoing and incoming references.
+    refs         Outgoing and incoming references of one record.
+
+options:
+  -h, --help     show this help message and exit
+  --repo REPO    Path inside the project's git repository (default: current directory).
+  --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+  --json         Machine-readable output where supported.
 
 === workflow.py engineering-approvals --help ===
 usage: workflow.py engineering-approvals [-h] [--repo REPO] [--agent AGENT] [--json] {review,approve,status} ...

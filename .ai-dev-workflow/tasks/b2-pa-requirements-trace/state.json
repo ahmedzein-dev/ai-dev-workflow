@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:53:55Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-A (owner directive: accelerated continuous execution)",
-  "stage": "IMPLEMENTATION",
+  "stage": "TESTING",
   "status": "active",
   "outcome": null,
   "template": {
@@ -260,7 +260,46 @@
       "generation": 1
     }
   },
-  "checks": [],
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:35:48Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "82cca8533c719787926e0cf748f890176a0cb7d58d7fc1bb7798707e5475f4cd",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 0.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 563 files: no findings.",
+      "fingerprint": "84e05cad74ff33fc4cb310d0f0627c6739c8c6dd18088059dad50448f7907e1d"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-09T10:35:49Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "09c7e502a6ece9c00cac6d7a03582e852db25c743be31241adbccb3deee6c6d5",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 507.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=7)",
+      "fingerprint": "84e05cad74ff33fc4cb310d0f0627c6739c8c6dd18088059dad50448f7907e1d"
+    }
+  ],
   "checkpoints": [
     {
       "at": "2026-12-09T09:15:57Z",
@@ -351,7 +390,15 @@
       "step": "S8"
     }
   ],
-  "decisions": [],
+  "decisions": [
+    {
+      "text": "Approve updating tests/golden/workflow-help.txt with the P-A help changes (objectives, trace, requirements baseline; constraints help block)",
+      "evidence": "Owner: P-A Golden. I approve SHA-256: f509ad7eed9b6944a1d577e07b8be5567beba62499b8a0ea67ad82306157ddb4",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T10:35:37Z"
+    }
+  ],
   "excluded": [],
   "history": [
     {
@@ -534,6 +581,32 @@
       "agent": "claude-code",
       "step": "S8",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T10:35:37Z",
+      "event": "decision",
+      "agent": "claude-code"
+    },
+    {
+      "at": "2026-12-09T10:35:44Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-09T10:35:48Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-09T10:44:16Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
     }
   ],
   "baseline": {
@@ -548,7 +621,7 @@
       "captured_at": "2026-12-09T09:15:56Z"
     }
   },
-  "updated_at": "2026-12-09T09:36:20Z",
+  "updated_at": "2026-12-09T10:44:16Z",
   "depth": {
     "observations": [
       {
@@ -599,5 +672,6 @@
       "tests/test_requirements_records.py": "636186bb298bb5982fc6f302b7f20b99cd97dd91",
       "tests/test_trace.py": "d85621f93f804741c341b79af74619f1291f17c7"
     }
-  }
+  },
+  "matrix_context": "d3f230463749862b1889bc93723bbaf08d78e9771c1b7e9ce7e43555c0685014"
 }
