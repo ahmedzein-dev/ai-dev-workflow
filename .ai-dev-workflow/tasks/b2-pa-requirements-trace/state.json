@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:53:55Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-A (owner directive: accelerated continuous execution)",
-  "stage": "SPEC_APPROVAL",
+  "stage": "PLAN_APPROVAL",
   "status": "active",
   "outcome": null,
   "template": {
@@ -37,7 +37,18 @@
     ],
     "summary": "Add a reference index (trace) and dangling-ID errors inside the existing check command (F2.7.3), an OBJ objectives record with typed edits (F4.2.1), measurable NFR target fields on REQ whose proposed/approved status is derived from the current single:baseline receipt for requirements.md (F4.3.2), and a baseline report plus a binding in the existing spec-approval readiness check that refuses feature-mode spec approval unless that requirement baseline is approved and current (F4.3.4). No new stage, record family, approval type or gate; approved status is never stored. Excludes ADR work, plan-gate staleness, event-log integrity, Scenario A evaluation and roadmap edits."
   },
-  "approvals": {},
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "1d65682150287260bdd254cea159da9c559f3ce2b7e91f7f595b3c543070875c",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve specification SHA-256: 1d65682150287260bdd254cea159da9c559f3ce2b7e91f7f595b3c543070875c. I accept the described decisions and corrections, including EC-10 using the existing approval receipt limits. (owner, Owner Approvals — Proceed Immediately, 2026-12-09)",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T06:30:16Z"
+    }
+  },
   "spec_review": {
     "spec_sha256": "1d65682150287260bdd254cea159da9c559f3ce2b7e91f7f595b3c543070875c",
     "rules": {
@@ -216,6 +227,30 @@
       "event": "spec-review",
       "agent": "claude-code",
       "spec_sha256": "1d656821"
+    },
+    {
+      "at": "2026-12-09T06:30:16Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "1d656821",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T06:30:16Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T06:32:38Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
     }
   ],
   "baseline": {
@@ -225,7 +260,7 @@
       "captured_at": "2026-12-08T19:53:55Z"
     }
   },
-  "updated_at": "2026-12-09T06:24:12Z",
+  "updated_at": "2026-12-09T06:32:38Z",
   "depth": {
     "observations": [
       {
