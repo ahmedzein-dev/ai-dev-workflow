@@ -220,6 +220,13 @@ def cmd_discover(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_detect(args: argparse.Namespace) -> int:
+    from aidw.adapters.report import detect_report, render_report
+    report = detect_report(find_repo(repo_arg(args)))
+    print(json.dumps(report, indent=2) if args.json else render_report(report))
+    return 0
+
+
 def print_spec_check(result: Dict[str, Any]) -> None:
     print(f"Spec check for '{result['task']}' — spec {short(result['spec_sha256'])}, template {result['template']}, "
           f"rules {result['rules'] or 'none (structure only)'}")

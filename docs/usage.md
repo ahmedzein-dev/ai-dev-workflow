@@ -127,8 +127,24 @@ python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py status            #
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py status <task>     # one task, with the next step
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py check             # validate all records
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py outcome <task>    # highest status the evidence allows
+python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py detect [--json]   # read-only detection report
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py --help
 ```
+
+### Detection report
+
+`detect` prints what the repository contains beyond languages and package managers: databases (compose services and
+images, client dependencies, migration directories), infrastructure as code (Terraform, Pulumi, CloudFormation or SAM,
+Helm, Kubernetes, Ansible), Docker (Dockerfile, compose files, `.dockerignore`, base images), CI (GitHub Actions, GitLab
+CI, CircleCI and Azure Pipelines, with every command from `run:` and `script:` blocks and its line), instruction files
+(`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor rules, Copilot instructions) and the tools these imply, marked found or
+missing on PATH. Each item shows its evidence (file and matched key or line) and a confidence: high for an explicit file
+or key, medium for an inference from a dependency or command, low for a name match only. Malformed files are reported at
+low confidence with a parse note. Symlinked, oversized or unreadable files are listed as skipped with the reason.
+
+The command is read-only: it writes and applies nothing, runs no detected tool, and prints only keys, names and
+commands, never configuration values (credential-looking values in commands are masked). `discover` and the setup
+recommendations are unchanged.
 
 ## Task-state migration and recovery
 
