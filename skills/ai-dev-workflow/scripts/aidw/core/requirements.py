@@ -125,7 +125,8 @@ def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
                 mapped[item].append(record["id"])
     return {"task": task, "mapped": {k: v for k, v in mapped.items() if v},
             "unmapped": [k for k, v in mapped.items() if not v],
-            "note": "Report only; no gate depends on this mapping."}
+            "note": "Report only. An approved spec bound to a requirement baseline loses validity while an active "
+                    "task's mapped REQ differs from its bound baseline version (see `staleness`)."}
 
 
 def baseline_report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:

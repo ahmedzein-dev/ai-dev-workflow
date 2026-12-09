@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
 from aidw.cli.helpers import print_depth, print_task_view, require_task
-from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
+from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
 from aidw.infra.text import agent_name, bullet_list, short
@@ -278,8 +278,31 @@ def cmd_plan_check(args: argparse.Namespace) -> int:
     print(f"Advisory: {len(result['advisory'])}")
     for item in result["advisory"]:
         print(f"  - {item['message']}")
+    if result.get("decisions"):
+        print(f"Cited decisions: {len(result['decisions'])}")
+        for entry in result["decisions"]:
+            print(f"  - {entry['id']}: {entry['status']} ({entry['reason']})")
     print("Ready for approval: " + ("yes" if result["ready"] else "no"))
     return 0 if result["ready"] else 1
+
+
+def cmd_staleness(args: argparse.Namespace) -> int:
+    from aidw.core.staleness import render_report
+    result = api.staleness_report(repo=repo_arg(args), task=args.task)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=True))
+    else:
+        print("\n".join(render_report(result)))
+    return 0
+
+
+def cmd_amendment(args: argparse.Namespace) -> int:
+    result = api.amendment(repo=repo_arg(args), task=args.task, document=args.document)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=True))
+    else:
+        print("\n".join(result["lines"]))
+    return 0
 
 
 def cmd_review(args: argparse.Namespace) -> int:
@@ -310,8 +333,8 @@ def cmd_approve(args: argparse.Namespace) -> int:
                 raise WorkflowError("Confirmation did not match.")
         except (EOFError, KeyboardInterrupt):
             raise WorkflowError("Approval cancelled.") from None
-        except BaselineRefused:
-            raise  # names the baseline scope status and the exact review command
+        except (BaselineRefused, DecisionsRefused):
+            raise  # names the baseline scope status, or each cited decision, and the exact next command
         except (WorkflowError, OSError, ValueError, KeyError, TypeError):
             raise WorkflowError("Interactive approval refused. Check the gate, safe review content, "
                                 "snapshot integrity and exact confirmation, then review again.") from None
@@ -326,6 +349,9 @@ def cmd_approve(args: argparse.Namespace) -> int:
         result = api.approve(repo=repo_arg(args), task=args.task, document=args.document, evidence=args.evidence,
                              agent=agent_name(args), by=args.by)
     print(result["message"])
+    if result.get("amendment") is not None:
+        from aidw.core.staleness import render_delta
+        print("\n".join(render_delta(result["amendment"])))
     return 0
 
 

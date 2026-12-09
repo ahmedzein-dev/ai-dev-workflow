@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from aidw.constants import FEATURE_GATES, FEATURE_MODE, STAGES
 from aidw.core import evidence as ev
 from aidw.core import minimum_depth
+from aidw.core import staleness
 from aidw.core.command import command_problem
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
@@ -35,6 +36,13 @@ def approval_status(repo: Path, state: Dict[str, Any], doc_name: str) -> Tuple[b
     if not current.exists() or sha256_file(current) != record["sha256"]:
         return False, (f"{doc_name}.md changed after v{record['version']} was approved; the change needs the "
                        "user's renewed approval.")
+    if state["status"] != "closed":
+        # F5.3.1/F5.3.2: an approved spec or plan of an active task depends on its bound requirement baseline and
+        # cited decisions; closed tasks and their history are never re-evaluated.
+        problem = (staleness.spec_problem(repo, state, record) if doc_name == "spec" else
+                   staleness.plan_problem(repo, state, record, read_text(snapshot)))
+        if problem:
+            return False, problem
     if doc_name == "plan":
         spec_record = state["approvals"].get("spec")
         if not spec_record or record.get("spec_sha256") != spec_record.get("sha256"):

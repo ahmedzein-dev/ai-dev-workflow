@@ -19,3 +19,7 @@ class ReviewChanged(WorkflowError):
 
 class BaselineRefused(WorkflowError):
     """Spec approval refused because the requirement baseline is not approved and current; shown verbatim."""
+
+
+class DecisionsRefused(WorkflowError):
+    """Plan approval refused because a cited decision is not approved and current; shown verbatim."""

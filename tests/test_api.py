@@ -386,3 +386,26 @@ class CommitModeNoticeTest(WorkflowTestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out.getvalue(), "Applied records.commit=config-only in this clone (local git exclude only).\n")
         self.assertIn("Task names use lowercase letters", err.getvalue())
+
+
+class DecisionGateApiTest(WorkflowTestCase):
+    """F5.3.1, F5.3.2: the new read-only API functions match the CLI and print nothing."""
+
+    def test_staleness_and_amendment_match_the_cli_and_write_nothing(self) -> None:
+        self.to_implementation()
+        repo = str(self.repo)
+        records = self.repo / ".ai-dev-workflow"
+        before = {p: p.read_bytes() for p in records.rglob("*") if p.is_file() and ".locks" not in p.parts}
+        with no_output(self):
+            report = api.staleness_report(repo=repo)
+            scoped = api.staleness_report(repo=repo, task="favorites")
+            delta = api.amendment(repo=repo, task="favorites", document="plan")
+        self.assertEqual(json.loads(self.wf("staleness", "--json")), report)
+        self.assertEqual(json.loads(self.wf("staleness", "--task", "favorites", "--json")), scoped)
+        self.assertEqual(json.loads(self.wf("amendment", "favorites", "plan", "--json")), delta)
+        self.assertEqual("no text change; evidence retained", delta["amendment"]["evidence"])
+        self.assertEqual(([], [], []), (report["decisions"], report["tasks"], report["baselines"]))
+        self.assertEqual(before, {p: p.read_bytes() for p in records.rglob("*") if p.is_file() and ".locks" not in p.parts})
+        self.assertEqual([], self.state()["approvals"]["plan"]["decisions"])
+        with self.assertRaises(TypeError):
+            api.amendment(repo, "favorites", "plan")  # type: ignore[misc]

@@ -31,6 +31,7 @@ from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
 from aidw.core import baseline as requirement_baseline
 from aidw.core import minimum_depth
+from aidw.core import staleness
 from aidw.core import trace as engineering_trace
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
@@ -43,7 +44,7 @@ from aidw.core.spec import judgment_flags, spec_rules_and_template, verification
 from aidw.core.spec import plan_check as _plan_check
 from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
-from aidw.errors import BaselineRefused, ReviewChanged, WorkflowError
+from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
 from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
@@ -707,6 +708,28 @@ def plan_check(*, repo: PathLike, task: str) -> Dict[str, Any]:
     return _plan_check(root, state)
 
 
+def staleness_report(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:
+    """Read-only staleness report (F5.3.2 FR-8; nothing is written and no task lock is taken). Returns `decisions`
+    (ADRs that need re-evaluation), `tasks` (active tasks whose spec or plan approval lost validity), `baselines`
+    (advanced requirement baselines without a mapped change), `unavailable`, `task` and `note`."""
+    root = _root(repo)
+    load_config(root)
+    return staleness.report(root, task)
+
+
+def amendment(*, repo: PathLike, task: str, document: str) -> Dict[str, Any]:
+    """Preview the amendment delta of renewing the spec or plan with the current file (F5.3.2 FR-9; read-only).
+    Returns `task`, `document`, `amendment` (None before a first approval) and `lines` (the rendered delta)."""
+    if document not in ("spec", "plan"):
+        raise WorkflowError("Use spec or plan.")
+    root, _, state = _task(repo, task)
+    content = read_text(task_dir(root, state["id"]) / f"{document}.md")
+    delta = _amendment(root, state, document, content, preview=True)
+    lines = staleness.render_delta(delta) if delta is not None else [
+        f"No earlier approval of the {document}: the next approval is the first, so there is no amendment delta."]
+    return {"task": state["id"], "document": document, "amendment": delta, "lines": lines}
+
+
 @_locked_task_change()
 def review(*, repo: PathLike, task: str, agent: str, maps: Sequence[str] = (), questions: Sequence[str] = (),
            dismiss: Sequence[Tuple[str, str]] = (), notes: Sequence[str] = (),
@@ -836,11 +859,15 @@ def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[App
             else:
                 context.extend([old, read_review_text(root, tdir / "spec.md")])
     bound = _approval_ready(root, cfg, state, document)
-    if document == "spec":
-        # A baseline change between review and confirmation changes the context (EC-16).
-        context.append(bound)
+    # A baseline change (EC-16), or a cited decision that changes, is approved again or starts to need
+    # re-evaluation (F5.3.1 EC-12), between review and confirmation changes the context.
+    context.append(bound)
+    delta = None
+    if prior is not None:
+        delta = "\n".join(staleness.render_delta(
+            _amendment(root, state, document, norm(raw), bound if document == "plan" else None)))
     return ApprovalReview(task, document, _snapshot_version(tdir, state, document), raw, prior,
-                          hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()), bound
+                          hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest(), delta), bound
 
 
 @_locked_task_change()
@@ -849,6 +876,8 @@ def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalRe
         fresh, bound = _review_with_baseline(repo, task, review.document)
     except BaselineRefused:
         raise
+    except DecisionsRefused:
+        raise ReviewChanged("Approval context changed. Review the current artifact again.") from None
     except (WorkflowError, OSError, ValueError, KeyError, TypeError):
         raise ReviewChanged("Approval context cannot be revalidated. Review the current artifact again.") from None
     if fresh != review:
@@ -858,8 +887,9 @@ def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalRe
                             review.confirmation, agent, "unverified operator", "A1", bound)
 
 
-def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> Optional[Dict[str, Any]]:
-    """Refuse an approval that is not ready; for the spec, return the requirement baseline it binds (or None)."""
+def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str) -> Any:
+    """Refuse an approval that is not ready; for the spec, return the requirement baseline it binds (or None); for
+    the plan, the decisions it binds (a list, empty when the plan cites no ADR)."""
     if doc_name == "spec":
         if state["stage"] != "SPEC_APPROVAL":
             raise WorkflowError(f"The spec can be approved only in SPEC_APPROVAL (current stage {state['stage']}).")
@@ -883,6 +913,9 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
         raise WorkflowError(bullet_list(problems))
     if doc_name == "spec" and state.get("mode", FEATURE_MODE) == FEATURE_MODE:
         return requirement_baseline.binding(root)
+    if doc_name == "plan":
+        # F5.3.1: refused unless every cited ADR is approved and current; the checked revisions are bound (EC-13).
+        return staleness.plan_binding(root, read_text(task_dir(root, state["id"]) / "plan.md"))
     return None
 
 
@@ -897,8 +930,11 @@ def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
 
 
 def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
-                     agent: str, operator: str, channel: str,
-                     bound: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                     agent: str, operator: str, channel: str, bound: Any = None) -> Dict[str, Any]:
+    if doc_name == "plan":
+        # The decisions checked by readiness are bound; a later change is caught by approval_status (EC-13).
+        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None,
+                               decisions=bound if isinstance(bound, list) else [])
     if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE or (
             bound is None and not requirement_baseline.present(root)):
         # No requirements.md and no receipt: the baseline does not apply and no engineering lock is taken.
@@ -910,9 +946,13 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
 
 
 def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
-                    agent: str, operator: str, channel: str, bound: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+                    agent: str, operator: str, channel: str, bound: Optional[Dict[str, Any]],
+                    decisions: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     tdir = task_dir(root, state["id"])
     digest = sha256_text(content)
+    bound_decisions: List[Dict[str, Any]] = list(decisions or [])
+    # Computed before the renewal archives and resets the evidence it lists (F5.3.2 FR-9).
+    delta = _amendment(root, state, doc_name, content, decisions)
     if ev.baseline_uncertain(state):
         state["baseline_scope_uncertain"] = True
     ev.new_revision(root, state, doc_name, digest)
@@ -928,9 +968,12 @@ def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: s
     if doc_name == "plan":
         record["spec_sha256"] = state["approvals"]["spec"]["sha256"]
         record["spec_version"] = state["approvals"]["spec"]["version"]
+        record["decisions"] = bound_decisions
     state["approvals"][doc_name] = record
     ev.bind_approval(state, doc_name, digest)
-    add_history(state, "approved", agent, document=doc_name, version=version, sha256=short(digest), channel=channel)
+    extra: Dict[str, Any] = {} if delta is None else {"amendment": delta}
+    add_history(state, "approved", agent, document=doc_name, version=version, sha256=short(digest), channel=channel,
+                **extra)
     if doc_name == "spec":
         add_history(state, "stage", agent, **{"from": "SPEC_APPROVAL", "to": "PLANNING", "reason": "spec approved"})
         state["stage"] = "PLANNING"
@@ -953,9 +996,87 @@ def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: s
             add_checkpoint(state, "implementation-start", agent, code_fingerprint(root), changes, True)
             message = (f"Plan v{version} ({short(digest)}) approved; frozen as {snapshot_rel}. Stage: IMPLEMENTATION. "
                        "Run `preflight` before editing code.")
+        if bound_decisions:
+            message += " Bound decisions: " + ", ".join(
+                f"{entry['id']} ({entry['class']}, revision {short(entry['revision'])})"
+                for entry in bound_decisions) + "."
     save_state(root, state)
-    return {"document": doc_name, "version": version, "sha256": digest, "snapshot": snapshot_rel,
-            "stage": state["stage"], "message": message}
+    result = {"document": doc_name, "version": version, "sha256": digest, "snapshot": snapshot_rel,
+              "stage": state["stage"], "message": message}
+    if doc_name == "plan":
+        result["decisions"] = bound_decisions
+    if delta is not None:
+        result["amendment"] = delta
+    return result
+
+
+def _amendment(root: Path, state: Dict[str, Any], document: str, content: str,
+               decisions: Optional[List[Dict[str, Any]]] = None, *, preview: bool = False) -> Optional[Dict[str, Any]]:
+    """The F5.3.2 amendment delta of renewing `document` with `content`, or None for a first approval. Read-only;
+    `decisions` is the binding being recorded, or with `preview` the current revisions of the cited ADRs."""
+    previous = state["approvals"].get(document)
+    if not previous:
+        return None
+    tdir = task_dir(root, state["id"])
+    try:
+        version = previous["version"]
+        if type(version) is not int or version < 1 or previous["snapshot"] != f"approved/{document}.v{version}.md":
+            raise WorkflowError("Invalid prior approval reference.")
+        prior = norm(read_review_text(root, tdir / previous["snapshot"]))
+        if sha256_text(prior) != previous["sha256"]:
+            raise WorkflowError("Prior approval snapshot failed integrity verification.")
+    except (WorkflowError, OSError, ValueError, KeyError, TypeError):
+        return {"document": document, "unavailable": staleness.UNAVAILABLE}
+    content = norm(content)
+    prior_items: List[Tuple[str, str]] = []
+    current_items: List[Tuple[str, str]] = []
+    prior_decisions: Optional[Dict[str, Optional[str]]] = None
+    current_decisions: Optional[Dict[str, Optional[str]]] = None
+    if document == "spec":
+        tpl, rules, _, _ = spec_rules_and_template(root, load_config(root))
+        prior_items = verification_items(Doc(prior), rules, tpl)
+        current_items = verification_items(Doc(content), rules, tpl)
+    else:
+        bound = previous.get("decisions")
+        if isinstance(bound, list):
+            prior_decisions = {e["id"]: e.get("revision") for e in bound if isinstance(e, dict) and "id" in e}
+        else:
+            prior_decisions = {adr: None for adr in staleness.citations(prior)[0]}
+        if preview:
+            ctx = staleness.Context(root)
+            current_decisions = {adr: staleness.validity(ctx, adr)["revision"]
+                                 for adr in staleness.citations(content)[0][:staleness.MAX_CITED]}
+        else:
+            current_decisions = {e["id"]: e["revision"] for e in decisions or []}
+    same = sha256_text(content) == previous["sha256"]
+    return staleness.amendment_delta(document=document, version=version, prior_text=prior, current_text=content,
+                                     same_bytes=same, prior_items=prior_items, current_items=current_items,
+                                     prior_decisions=prior_decisions, current_decisions=current_decisions,
+                                     evidence=None if same else _evidence_reset(root, state, document))
+
+
+def _evidence_reset(root: Path, state: Dict[str, Any], document: str) -> Dict[str, List[str]]:
+    """Step progress, check results and matrix rows (by ID and status) that the existing renewal would archive and
+    reset; empty lists when it archives nothing (mirrors `evidence.new_revision`)."""
+    empty: Dict[str, List[str]] = {"steps": [], "checks": [], "matrix": []}
+    revision = state.get("evidence_revision")
+    if not revision and not state["baseline"].get("implementation"):
+        return empty
+    if revision and document == "plan" and revision.get("pair", [None, None])[1] is None:
+        return empty
+    generation = ev.generation(state)
+    steps = [f"{step}: {entry.get('status')}"
+             for step, entry in sorted(state.get("progress", {}).items(), key=lambda item: staleness._order(item[0]))]
+    latest: Dict[str, str] = {}
+    for check in state.get("checks", []):
+        if check.get("kind", "result") == "result" and check.get("generation") == generation:
+            latest[check["id"]] = str(check.get("status"))
+    try:
+        rows = parse_matrix(root, state["id"])[0]
+    except (WorkflowError, OSError, ValueError):
+        rows = {}
+    return {"steps": steps, "checks": [f"{cid}: {status}" for cid, status in sorted(latest.items())],
+            "matrix": [f"{item}: {row.get('status')}" for item, row in rows.items()]}
 
 
 def _depth_report(root: Path, state: Dict[str, Any]) -> Dict[str, Any]:

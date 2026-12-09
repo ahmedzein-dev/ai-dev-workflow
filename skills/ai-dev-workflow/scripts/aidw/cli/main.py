@@ -6,7 +6,7 @@ import sys
 from typing import Optional, Sequence
 from aidw import __version__
 from aidw.agents.claude_hooks import cmd_hook
-from aidw.cli.commands import cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_detect, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_status, cmd_step
+from aidw.cli.commands import cmd_amendment, cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_detect, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_staleness, cmd_status, cmd_step
 from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
 from aidw.cli.topics import register as register_topics
@@ -122,6 +122,17 @@ def build_parser() -> argparse.ArgumentParser:
     confirmation.add_argument("--evidence", help="The user's own words approving this version.")
     p.add_argument("--by", help="Who approved, only if the user said so (default: user).")
     p.set_defaults(func=cmd_approve)
+
+    p = sub.add_parser("amendment", parents=[common],
+                       help="Preview what renewing an approved spec or plan changes (read-only).")
+    p.add_argument("task")
+    p.add_argument("document", choices=("spec", "plan"))
+    p.set_defaults(func=cmd_amendment)
+
+    p = sub.add_parser("staleness", parents=[common],
+                       help="List decisions that need re-evaluation and approvals that lost validity (read-only).")
+    p.add_argument("--task", help="Only this task's approvals.")
+    p.set_defaults(func=cmd_staleness)
 
     p = sub.add_parser("stage", parents=[common], help="Move the task to another stage (prerequisites are checked).")
     p.add_argument("task")

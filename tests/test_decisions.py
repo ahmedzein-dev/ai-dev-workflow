@@ -577,5 +577,132 @@ class CliTest(DecisionTestCase):
         self.assertIn("| ## " + record["id"], output)
 
 
+class BasisTest(DecisionTestCase):
+    """F5.3.2 FR-4 and FR-5: an engine-owned basis per named record, derived re-evaluation, `decisions reevaluate`."""
+
+    def edit_req(self, rid, statement):
+        from aidw.core import requirements
+        current = self.store.read(rid)
+        return requirements.write(self.store, "REQ", {"statement": statement}, record_id=rid,
+                                  revision=current["revision"])
+
+    def approve(self, record):
+        from aidw.core import generic_approvals as approvals
+        review = approvals.prepare(self.repo, "single:decision:" + record["id"])
+        approvals.confirm(self.repo, review, review.token, evidence="Owner: approved")
+
+    def show(self, rid):
+        return json.loads(self.wf("decisions", "show", rid))
+
+    def test_basis_tracks_named_records_and_supplied_engine_fields_are_refused(self):
+        """AC-4, EC-17."""
+        req1 = self.requirement(statement="One booking per slot.")
+        req2 = self.requirement(statement="Bookings are visible to staff.")
+        con = self.store.create("CON", {"statement": "Use the existing database.", "kind": "technical"})
+        record = self.draft(requirements=[req1["id"], con["id"]])
+        basis = record["fields"]["basis"]
+        self.assertEqual({req1["id"]: decisions.content_digest(self.store.read(req1["id"])),
+                          con["id"]: decisions.content_digest(self.store.read(con["id"]))}, basis)
+        edited = decisions.write(self.store, {"requirements": [req1["id"], req2["id"]]}, record_id=record["id"],
+                                 revision=record["revision"])
+        self.assertEqual({req1["id"]: basis[req1["id"]],
+                          req2["id"]: decisions.content_digest(self.store.read(req2["id"]))}, edited["fields"]["basis"])
+        for field in ("basis", "reevaluations"):
+            with self.subTest(field):
+                before = self.store.read(record["id"])
+                with self.assertRaisesRegex(WorkflowError, "engine-owned"):
+                    decisions.write(self.store, {field: {}}, record_id=record["id"], revision=edited["revision"])
+                with self.assertRaisesRegex(WorkflowError, "engine-owned"):
+                    self.draft(slug="other-" + field, **{field: []})
+                self.assertEqual(before, self.store.read(record["id"]))
+        self.assertEqual(1, len(self.adrs()))
+
+    def test_only_a_named_record_change_needs_re_evaluation(self):
+        """AC-4, EC-8, EC-9, EC-16."""
+        req1 = self.requirement(statement="One booking per slot.")
+        req2 = self.requirement(statement="Bookings are visible to staff.")
+        record = eligible_adr(self.store, "slots", requirements=[req1["id"]])
+        self.approve(record)
+        self.edit_req(req2["id"], "Bookings are visible to staff and owners.")
+        self.assertEqual("approved", self.show(record["id"])["display_status"])
+        self.assertEqual({record["id"]: []}, decisions.eligibility(self.store, [record["id"]]))
+        self.edit_req(req1["id"], "One booking per slot, also across rooms.")
+        shown = self.show(record["id"])
+        self.assertEqual("needs re-evaluation", shown["display_status"])
+        self.assertEqual([{"id": req1["id"], "state": "changed"}], shown["reevaluation"]["changed"])
+        self.assertIn(f"decisions reevaluate {record['id']} --expect-revision {record['revision']}",
+                      shown["reevaluation"]["command"])
+        self.assertIn("receipt still matches the ADR bytes", shown["reevaluation"]["receipt"])
+        listed = json.loads(self.wf("decisions", "list"))["decisions"][0]
+        self.assertEqual("needs re-evaluation", listed["display_status"])
+        present = self.wf("decisions", "present", "single:decision:" + record["id"])
+        self.assertIn("[needs re-evaluation]", present)
+        self.assertIn("Basis changed: REQ-1 changed; receipt still matches the ADR bytes", present)
+        self.assertIn("    " + record["revision"], present)
+        self.assertTrue(all(len(line) <= 100 for line in present.splitlines()))
+        status = json.loads(self.wf("engineering-approvals", "status", "single:decision:" + record["id"]))
+        self.assertEqual("current", status["status"])
+        self.assertEqual("proposed", self.store.read(record["id"])["fields"]["status"])
+        self.assertEqual([f"needs re-evaluation: {req1['id']} changed"],
+                         decisions.eligibility(self.store, [record["id"]])[record["id"]])
+        self.assertIn("needs re-evaluation", self.wf("engineering-approvals", "review", "set:again", "--target",
+                                                     "decision:" + record["id"], expect=1))
+        out = self.wf("decisions", "reevaluate", record["id"], "--expect-revision", "0" * 64, "--reason", "x",
+                      expect=1)
+        self.assertIn("reload", out)
+        result = json.loads(self.wf("decisions", "reevaluate", record["id"], "--expect-revision",
+                                    record["revision"], "--reason", "Rooms do not change the choice."))
+        self.assertEqual(decisions.content_digest(self.store.read(req1["id"])), result["fields"]["basis"][req1["id"]])
+        entry = result["fields"]["reevaluations"][0]
+        self.assertEqual(([req1["id"]], "Rooms do not change the choice."), (entry["changed"], entry["reason"]))
+        self.assertEqual("changed since approval", self.show(record["id"])["display_status"])
+        self.assertIn("basis is current; nothing to re-evaluate",
+                      self.wf("decisions", "reevaluate", record["id"], "--expect-revision", result["revision"],
+                              "--reason", "Again.", expect=1))
+        self.assertEqual(result["revision"], self.store.read(record["id"])["revision"])
+        self.approve(self.store.read(record["id"]))
+        self.assertEqual("approved", self.show(record["id"])["display_status"])
+
+    def test_missing_or_unreadable_named_record_needs_re_evaluation_without_failing_reads(self):
+        """EC-10."""
+        con = self.store.create("CON", {"statement": "Use the existing database.", "kind": "technical"})
+        asm = self.store.create("ASM", {"statement": "Staff use one timezone."})
+        record = self.draft(requirements=[con["id"], asm["id"]])
+        (self.repo / ROOT / "constraints.md").unlink()
+        (self.repo / ROOT / "assumptions.md").write_text("not a record\n", encoding="utf-8")
+        before = sorted(p.read_bytes() for p in (self.repo / ROOT).rglob("*") if p.is_file())
+        shown = self.show(record["id"])
+        self.assertEqual("needs re-evaluation", shown["display_status"])
+        self.assertEqual([{"id": con["id"], "state": "missing"}, {"id": asm["id"], "state": "unreadable"}],
+                         shown["reevaluation"]["changed"])
+        self.wf("decisions", "list")
+        self.assertEqual(before, sorted(p.read_bytes() for p in (self.repo / ROOT).rglob("*") if p.is_file()))
+        with self.assertRaisesRegex(WorkflowError, "missing; .* unreadable"):
+            decisions.reevaluate(self.store, record["id"], record["revision"], "Check")
+
+    def test_stored_needs_re_evaluation_reads_the_same_and_rejected_never_does(self):
+        req = self.requirement()
+        record = eligible_adr(self.store, "slots", requirements=[req["id"]])
+        flagged = decisions.set_status(self.store, record["id"], record["revision"], "needs-re-evaluation",
+                                       reason="Owner flagged it")
+        self.assertEqual("needs re-evaluation", self.show(flagged["id"])["display_status"])
+        other = eligible_adr(self.store, "other", requirements=[req["id"]])
+        rejected = decisions.set_status(self.store, other["id"], other["revision"], "rejected", reason="No",
+                                        evidence="Owner: no")
+        self.edit_req(req["id"], "Changed statement.")
+        self.assertEqual("rejected", self.show(rejected["id"])["display_status"])
+
+    def test_reevaluation_withdraws_a_delegated_listing(self):
+        req = self.requirement()
+        record = self.draft(requirements=[req["id"]])
+        fields = {**record["fields"], "class": "delegated", "class_reason": {"tests": [], "reason": "Naming."},
+                  "listed_at_gate": {"scope": "set:x", "at": "2026-12-09T00:00:00Z"}}
+        record = self.store.update(record["id"], record["revision"], fields, refs=record["refs"])
+        self.edit_req(req["id"], "Changed statement.")
+        result = decisions.reevaluate(self.store, record["id"], record["revision"], "Still naming only.")
+        self.assertNotIn("listed_at_gate", result["fields"])
+        self.assertEqual("delegated", result["fields"]["class"])
+
+
 def approvals_dir():
     return ".ai-dev-workflow/engineering/approval-receipts"

@@ -22,8 +22,11 @@ from aidw.store.state import list_tasks, load_state
 FIELDS = ("title", "problem", "slug", "status", "class", "class_reason", "requirements", "alternatives",
           "only_one_reason", "criteria", "tradeoffs", "impact", "reversibility", "recommendation", "consequences",
           "claims", "numbers", "conflicts", "reconsider_when")
-# Written only by the engine: status changes, delegation listing and conflict revisions.
-ENGINE_FIELDS = ("status_reason", "status_evidence", "superseded_by", "listed_at_gate")
+# Written only by the engine: status changes, delegation listing, conflict revisions and the decision basis.
+ENGINE_FIELDS = ("status_reason", "status_evidence", "superseded_by", "listed_at_gate", "basis", "reevaluations")
+# Engine-owned basis fields (F5.3.2): a client can never supply them.
+OWNED = ("basis", "reevaluations")
+REEVALUATE = 'decisions reevaluate {id} --expect-revision {revision} --reason "<why the decision still holds>"'
 # Typed fields that only `decisions status`, `classify` and `delegate` may change.
 COMMAND_FIELDS = ("status", "class", "class_reason")
 TEXT_FIELDS = ("title", "problem", "only_one_reason", "tradeoffs", "impact", "reversibility", "consequences",
@@ -196,6 +199,74 @@ def requirement_revision(record: Mapping[str, Any]) -> str:
                                       "body": record["body"]})).hexdigest()
 
 
+def content_digest(record: Mapping[str, Any]) -> str:
+    """SHA-256 of one record's canonical JSON (ID, family, schema, refs, fields and body). It depends on that record
+    only, so editing another record in the same file leaves it unchanged (F5.3.2, OD-3)."""
+    return hashlib.sha256(json_bytes({key: record[key] for key in ("id", "family", "schema", "refs", "fields",
+                                                                   "body")})).hexdigest()
+
+
+def basis_index(store: EngineeringStore) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Requirement, constraint and assumption records by ID, and the families that cannot be read (never raises)."""
+    records: dict[str, dict[str, Any]] = {}
+    unreadable = []
+    for family in REQUIREMENT_FAMILIES:
+        try:
+            rows = store.list_records(family)
+        except (WorkflowError, OSError, UnicodeError):
+            unreadable.append(family)
+            continue
+        for row in rows:
+            records[row["id"]] = row
+    return records, unreadable
+
+
+def named_records(fields: Mapping[str, Any]) -> list[str]:
+    named = fields.get("requirements")
+    return [ref for ref in named if isinstance(ref, str)] if isinstance(named, list) else []
+
+
+def basis_changes(fields: Mapping[str, Any], index: tuple[Mapping[str, Any], Sequence[str]]) -> list[tuple[str, str]]:
+    """(record ID, changed | missing | unreadable) for every named record whose recorded digest is absent or differs
+    from its current digest. Computed on read; nothing is stored."""
+    records, unreadable = index
+    basis = fields.get("basis")
+    basis = basis if isinstance(basis, dict) else {}
+    found = []
+    for ref in named_records(fields):
+        try:
+            family = identity(ref)[0]
+        except WorkflowError:
+            found.append((ref, "unreadable"))
+            continue
+        if family in unreadable:
+            found.append((ref, "unreadable"))
+        elif ref not in records:
+            found.append((ref, "missing"))
+        elif basis.get(ref) != content_digest(records[ref]):
+            found.append((ref, "changed"))
+    return found
+
+
+def describe_changes(changes: Sequence[tuple[str, str]]) -> str:
+    """`REQ-3 changed; REQ-4 missing` with the IDs of each kind in recorded order."""
+    parts = []
+    for kind in ("changed", "missing", "unreadable"):
+        ids = [ref for ref, what in changes if what == kind]
+        if ids:
+            parts.append(", ".join(ids) + " " + kind)
+    return "; ".join(parts)
+
+
+def reevaluate_command(record: Mapping[str, Any]) -> str:
+    return REEVALUATE.format(id=record["id"], revision=record["revision"])
+
+
+def needs_reevaluation(record: Mapping[str, Any], changes: Optional[Sequence[tuple[str, str]]]) -> bool:
+    stored = record["fields"].get("status")
+    return stored == "needs-re-evaluation" or bool(changes) and stored not in ("rejected", "superseded")
+
+
 def is_must(priority: Any) -> bool:
     return isinstance(priority, str) and priority.strip().casefold() == "must"
 
@@ -210,8 +281,17 @@ def unknown_fields(fields: Mapping[str, Any]) -> list[str]:
     return sorted(set(fields) - set(FIELDS) - set(ENGINE_FIELDS))
 
 
-def display_status(record: Mapping[str, Any], approvals: Sequence[Mapping[str, Any]] = ()) -> str:
-    """`approved` only while the latest receipt of some scope lists this ADR at its current revision."""
+def display_status(record: Mapping[str, Any], approvals: Sequence[Mapping[str, Any]] = (),
+                   changes: Optional[Sequence[tuple[str, str]]] = None) -> str:
+    """`approved` only while the latest receipt of some scope lists this ADR at its current revision; `needs
+    re-evaluation` while a record it rests on changed or its stored status says so (derived, never stored)."""
+    if needs_reevaluation(record, changes):
+        return "needs re-evaluation"
+    return receipt_display(record, approvals)
+
+
+def receipt_display(record: Mapping[str, Any], approvals: Sequence[Mapping[str, Any]] = ()) -> str:
+    """The P-B derived display: what the verified receipts say about the ADR's current bytes."""
     target = "decision:" + record["id"]
     found = set()
     for item in approvals:
@@ -241,12 +321,32 @@ def spike_advised(fields: Mapping[str, Any]) -> bool:
                for c in open_claims(fields))
 
 
-def view(record: dict[str, Any], approvals: Sequence[Mapping[str, Any]] = (), *, details: bool = True) -> dict[str, Any]:
+def reevaluation(record: Mapping[str, Any], approvals: Sequence[Mapping[str, Any]],
+                 changes: Sequence[tuple[str, str]]) -> dict[str, Any]:
+    """What a decision view shows while the ADR reads needs re-evaluation."""
+    result: dict[str, Any] = {"changed": [{"id": ref, "state": what} for ref, what in changes]}
+    if changes:
+        result["command"] = reevaluate_command(record)
+        result["reason"] = "needs re-evaluation: " + describe_changes(changes)
+    else:
+        result["reason"] = "stored status needs-re-evaluation"
+    if receipt_display(record, approvals) == "approved":
+        result["receipt"] = ("The approval receipt still matches the ADR bytes; the records the decision rests on "
+                             "changed, so it must be re-evaluated and approved again.")
+    return result
+
+
+def view(record: dict[str, Any], approvals: Sequence[Mapping[str, Any]] = (), *, details: bool = True,
+         index: Optional[tuple[Mapping[str, Any], Sequence[str]]] = None) -> dict[str, Any]:
+    """One ADR with its derived display. With a basis `index` the display also covers re-evaluation (F5.3.2)."""
     if record.get("family") != "ADR":
         raise WorkflowError("Record belongs to a different engineering family.")
     result = dict(record)
     fields = dict(record["fields"])
-    result["display_status"] = display_status(record, approvals)
+    changes = basis_changes(fields, index) if index is not None else None
+    result["display_status"] = display_status(record, approvals, changes)
+    if result["display_status"] == "needs re-evaluation":
+        result["reevaluation"] = reevaluation(record, approvals, changes or [])
     result["unresolved"] = unresolved(fields)
     result["unknown_fields"] = unknown_fields(fields)
     result["open_claims"] = [{"type": c.get("type"), "text": c.get("text")} for c in open_claims(fields)]
@@ -346,6 +446,11 @@ def write(store: EngineeringStore, changes: dict[str, Any], *, record_id: Option
     """Create a draft ADR, or edit one at its expected revision, from typed fields."""
     if not isinstance(changes, dict) or not changes:
         raise WorkflowError("Provide typed ADR fields.")
+    owned = set(changes) & set(OWNED)
+    if owned:
+        raise WorkflowError("ADR fields " + _names(owned) + " are engine-owned: the engine records the basis when "
+                            "requirements are set and appends re-evaluations through decisions reevaluate. "
+                            "Nothing was stored.")
     unknown = set(changes) - set(FIELDS) - set(ENGINE_FIELDS)
     if unknown:
         raise WorkflowError("Unknown ADR fields refused: " + _names(unknown) + ".")
@@ -366,12 +471,14 @@ def write(store: EngineeringStore, changes: dict[str, Any], *, record_id: Option
         check_field("alternatives", merged["alternatives"], merged)
     refs = prior["refs"] if prior else []
     if "requirements" in changes:
+        named = {}
         for ref in changes["requirements"]:
             try:
-                store.read(ref)
+                named[ref] = store.read(ref)
             except WorkflowError:
                 raise WorkflowError("ADR field requirements names a record that does not exist.") from None
         refs = list(changes["requirements"])
+        merged["basis"] = _basis(prior, named)
     if "conflicts" in changes:
         merged["conflicts"] = _merge_conflicts(store, prior["fields"].get("conflicts") if prior else None,
                                                changes["conflicts"])
@@ -383,6 +490,49 @@ def write(store: EngineeringStore, changes: dict[str, Any], *, record_id: Option
         return _save(store, prior, merged, refs)
     _refuse_controls(merged)
     return view(store.create("ADR", merged, refs=refs))
+
+
+def _basis(prior: Optional[Mapping[str, Any]], named: Mapping[str, Mapping[str, Any]]) -> dict[str, str]:
+    """A record newly named gets its current digest, a record no longer named is dropped, and every other entry is
+    kept as recorded, so an earlier change to it still needs re-evaluation."""
+    fields = prior["fields"] if prior else {}
+    before = set(named_records(fields))
+    recorded = fields.get("basis")
+    old = recorded if isinstance(recorded, dict) else {}
+    basis = {}
+    for ref, record in named.items():
+        if ref in before:
+            if ref in old:
+                basis[ref] = old[ref]
+        else:
+            basis[ref] = content_digest(record)
+    return basis
+
+
+def reevaluate(store: EngineeringStore, record_id: str, revision: str, reason: str) -> dict[str, Any]:
+    """Record the current digest of every named record and append the re-evaluation to the ADR's history. The ADR's
+    bytes change, so an approval of the earlier bytes no longer covers it; a delegated decision is listed again."""
+    if not _text(reason) or _has_controls(reason):
+        raise WorkflowError("A re-evaluation needs a --reason in plain text.")
+    prior = _load(store, record_id, revision)
+    fields = dict(prior["fields"])
+    index = basis_index(store)
+    changes = basis_changes(fields, index)
+    if not changes:
+        raise WorkflowError("basis is current; nothing to re-evaluate. Nothing was recorded.")
+    absent = [ref for ref, what in changes if what != "changed"]
+    if absent:
+        raise WorkflowError("Re-evaluation needs every named record: " + describe_changes(
+            [(ref, what) for ref, what in changes if what != "changed"]) + ". Repair the record family or remove "
+            "the record from requirements with decisions edit. Nothing was recorded.")
+    records = index[0]
+    fields["basis"] = {ref: content_digest(records[ref]) for ref in named_records(fields)}
+    recorded = fields.get("reevaluations")
+    history = recorded if isinstance(recorded, list) else []
+    fields["reevaluations"] = [*history, {"at": now_iso(), "reason": reason.strip(),
+                                          "changed": [ref for ref, _ in changes]}]
+    fields.pop("listed_at_gate", None)
+    return _save(store, prior, fields)
 
 
 def allowed(current: str, new: str) -> bool:
@@ -503,6 +653,7 @@ def eligibility(store: EngineeringStore, ids: Sequence[str]) -> dict[str, list[s
         requirements: Optional[dict[str, dict[str, Any]]] = _requirement_index(store)
     except WorkflowError:
         requirements = None
+    index: Optional[tuple[dict[str, dict[str, Any]], list[str]]] = None
     result: dict[str, list[str]] = {}
     for record_id in ids:
         record = adrs.get(record_id)
@@ -510,6 +661,12 @@ def eligibility(store: EngineeringStore, ids: Sequence[str]) -> dict[str, list[s
             result[record_id] = ["ADR is missing or unreadable"]
             continue
         result[record_id] = _problems(record["fields"], requirements)
+        if named_records(record["fields"]):
+            index = index or basis_index(store)
+            changes = basis_changes(record["fields"], index)
+            if changes:
+                # F5.3.2: no decision set is approved on an outdated basis.
+                result[record_id].append("needs re-evaluation: " + describe_changes(changes))
     return result
 
 
@@ -629,20 +786,27 @@ def _risks(fields: Mapping[str, Any], requirements: Mapping[str, Mapping[str, An
 
 
 def _block(record: Mapping[str, Any], problems: Sequence[str],
-           requirements: Mapping[str, Mapping[str, Any]], approvals: Sequence[Mapping[str, Any]]) -> list[str]:
+           requirements: Mapping[str, Mapping[str, Any]], approvals: Sequence[Mapping[str, Any]],
+           changes: Optional[Sequence[tuple[str, str]]] = None) -> list[str]:
     fields = record["fields"]
     recommendation = _dict(fields.get("recommendation"))
     reasons = _list(recommendation.get("reasons"))
     claims = [f"{c.get('type')}: {c.get('text')}" for c in open_claims(fields)]
+    shown = display_status(record, approvals, changes)
     if problems:
         after = "not approvable yet: " + ", ".join(problems)
-    elif display_status(record, approvals) == "approved":
+    elif shown == "approved":
         after = "already approved at these bytes; a new approval adds a receipt version"
     else:
         after = "one owner message approves the whole set; status then shows it approved"
     advice = ["    Advice: " + SPIKE + "; it never blocks approval"] if spike_advised(fields) else []
+    if changes:
+        receipt = "; receipt still matches the ADR bytes" if receipt_display(record, approvals) == "approved" else ""
+        advice += [_clip("  Basis changed: " + describe_changes(changes) + receipt),
+                   _clip(f"  Re-evaluate: decisions reevaluate {record['id']} --reason TEXT --expect-revision"),
+                   "    " + record["revision"]]
     return [
-        _clip(f"{record['id']} {fields.get('title', '(untitled)')} [{display_status(record, approvals)}]"),
+        _clip(f"{record['id']} {fields.get('title', '(untitled)')} [{shown}]"),
         _clip("  Recommendation: " + str(recommendation.get("choice") or "unresolved")),
         _items("  Why: ", [str(r) for r in reasons]),
         _items("  Risks and limits: ", _risks(fields, requirements)),
@@ -660,7 +824,8 @@ def shown_for_veto(delegated: Sequence[Mapping[str, Any]]) -> list[Mapping[str, 
 
 def presentation(scope: str, members: Sequence[Mapping[str, Any]], problems: Mapping[str, Sequence[str]],
                  requirements: Mapping[str, Mapping[str, Any]], approvals: Sequence[Mapping[str, Any]],
-                 delegated: Sequence[Mapping[str, Any]], counts: Optional[Mapping[str, Any]] = None) -> str:
+                 delegated: Sequence[Mapping[str, Any]], counts: Optional[Mapping[str, Any]] = None,
+                 basis: Optional[tuple[Mapping[str, Any], Sequence[str]]] = None) -> str:
     """One-screen summary: at most 40 lines of at most 100 characters."""
     header = [_clip(f"Decision scope {scope}: {len(members)} decision(s); summary first, full snapshots follow.")]
     footer = []
@@ -674,7 +839,8 @@ def presentation(scope: str, members: Sequence[Mapping[str, Any]], problems: Map
         total = counts.get("total", {})
         footer.append(_clip(f"Approvals measured from receipts: {total.get('confirmed_approvals', 0)} confirmed, "
                             f"{total.get('adrs_covered', 0)} ADRs covered; reviews and turns unavailable."))
-    blocks = [_block(r, problems.get(r["id"], ()), requirements, approvals) for r in members]
+    blocks = [_block(r, problems.get(r["id"], ()), requirements, approvals,
+                     basis_changes(r["fields"], basis) if basis is not None else None) for r in members]
     body: list[str] = []
     budget = MAX_LINES - len(header) - len(footer)
     for index, block in enumerate(blocks):

@@ -34,6 +34,7 @@ class ApprovalReview:
     raw: str
     prior: Optional[str]
     context: str
+    delta: Optional[str] = None  # F5.3.2 amendment delta, printed before the diff of a renewal
 
     @property
     def digest(self) -> str:
@@ -55,6 +56,8 @@ class ApprovalReview:
             header.append("First approval. Full document follows.")
             lines = current.splitlines()
         else:
+            if self.delta:
+                header.extend(self.delta.splitlines())
             header.append("Changes from the verified prior snapshot:")
             lines = list(difflib.unified_diff(norm(self.prior).splitlines(True), current.splitlines(True),
                                               "prior", "current", lineterm="\n"))

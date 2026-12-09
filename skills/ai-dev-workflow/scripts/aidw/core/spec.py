@@ -8,6 +8,7 @@ from aidw.constants import DEFAULT_VAGUE_WORDS, PLAN_NONE_OK, PLAN_SECTIONS
 from aidw.errors import WorkflowError
 from aidw.infra.text import read_text, sha256_file
 from aidw.records.markdown import CHECKBOX_RE, Doc, ID_RE, TemplateInfo, block_entries, check_ids, check_markers, check_placeholders, check_structure, clean_tokens, is_none_entry, issue, strip_md, target_entries, target_texts
+from aidw.core import staleness
 from aidw.core.topics import ui_advisories
 from aidw.records.parsers import blocking_deps
 from aidw.store.config import load_rules, record_template, task_dir, template_path
@@ -218,7 +219,8 @@ def spec_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[s
 def plan_check(repo: Path, state: Dict[str, Any]) -> Dict[str, Any]:
     plan_file = task_dir(repo, state["id"]) / "plan.md"
     tpl = TemplateInfo(read_text(record_template("plan.md")))
-    doc = Doc(read_text(plan_file))
+    text = read_text(plan_file)
+    doc = Doc(text)
     mandatory = check_structure(doc, tpl, "M-plan") + check_placeholders(doc, tpl, "M-plan") + check_markers(doc)
     if not doc.items.get("S"):
         mandatory.append(issue("M-plan", "Implementation Steps lists no steps (- **S1:** …)."))
@@ -238,10 +240,17 @@ def plan_check(repo: Path, state: Dict[str, Any]) -> Dict[str, Any]:
             mandatory.append(issue("M-plan", f"Section '{name}' says None without a reason."))
     for dep in blocking_deps(repo, state, ("spec", "plan")):
         mandatory.append(issue("M-dependency", f"{dep['id']} ({dep['summary']}) still blocks the plan."))
+    # F5.3.1: every canonical ADR ID is a citation; a cited ADR that is not yet valid is advisory here (the owner can
+    # approve the decisions with the plan) and refuses the plan approval itself.
+    cited, citation_problems = staleness.plan_decisions(repo, text)
+    mandatory += [issue("M-decision", message) for message in citation_problems]
     warnings = []
     for name in ("Current Behavior", "Proposed Solution", "Affected Areas"):
         section = doc.section_range(name, contains=True)
         if section and not re.search(r"`[^`]*[/.][^`]*`", "\n".join(doc.lines[section[1]:section[2]])):
             warnings.append(issue("A-plan", f"'{name}' cites no files; name the existing code the plan is based on."))
+    warnings += [issue("A-decision", f"{entry['id']} is {entry['reason']}; plan approval needs it approved and "
+                                     "current.") for entry in cited if entry["status"] != "valid"]
     return {"task": state["id"], "plan_sha256": sha256_file(plan_file), "mandatory": mandatory, "advisory": warnings,
-            "steps": [ident for ident, _, _, _ in doc.items.get("S", [])], "ready": not mandatory}
+            "steps": [ident for ident, _, _, _ in doc.items.get("S", [])], "decisions": cited,
+            "ready": not mandatory}
