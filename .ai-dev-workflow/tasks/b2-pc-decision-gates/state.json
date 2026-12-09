@@ -48,6 +48,18 @@
       "channel": "A0",
       "recorded_by": "claude-code",
       "recorded_at": "2026-12-09T12:08:28Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "1c4074e5dce47fa2c04f241bc88a8f1ec9c2d4bfe524ccca1efaec1c6cad6a52",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "Owner (chat, 2026-12-09), verbatim: \"I approve implementation plan SHA-256: 1c4074e5dce47fa2c04f241bc88a8f1ec9c2d4bfe524ccca1efaec1c6cad6a52. I have reviewed the complete plan. Proceed with S1–S10 once the mandatory P-A and P-B integration dependencies are satisfied. Preserve the documented concurrency, approval, delegation and staleness guarantees.\"",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T12:43:51Z",
+      "spec_sha256": "0ffa1e85fe7f45325f4eda4cb6ca7f72a58948103eb8cd88f869a4f1851f9e08",
+      "spec_version": 1
     }
   },
   "spec_review": {
@@ -249,6 +261,15 @@
       "agent": "claude-code",
       "from": "PLANNING",
       "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T12:43:51Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 1,
+      "sha256": "1c4074e5",
+      "channel": "A0"
     }
   ],
   "baseline": {
@@ -258,7 +279,7 @@
       "captured_at": "2026-12-09T06:34:12Z"
     }
   },
-  "updated_at": "2026-12-09T12:27:21Z",
+  "updated_at": "2026-12-09T12:43:51Z",
   "depth": {
     "observations": [
       {
@@ -276,5 +297,12 @@
     ],
     "resolved": "L3",
     "reason": "Owner selected L3 (2026-12-09): approval validity, execution gates and governance are directly affected"
+  },
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "0ffa1e85fe7f45325f4eda4cb6ca7f72a58948103eb8cd88f869a4f1851f9e08",
+      "1c4074e5dce47fa2c04f241bc88a8f1ec9c2d4bfe524ccca1efaec1c6cad6a52"
+    ]
   }
 }
