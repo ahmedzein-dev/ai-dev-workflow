@@ -19,7 +19,7 @@ As an engineer adopting the workflow, I want one report of databases, infrastruc
 - **FR-2:** Databases: services and images in compose files, database client dependencies in common manifests (PostgreSQL, MySQL, Redis, MongoDB, SQLite) and migration directories.
 - **FR-3:** Infrastructure as code: Terraform files, Pulumi, CloudFormation or SAM templates, Helm charts, Kubernetes manifests and Ansible playbooks.
 - **FR-4:** Docker: Dockerfile, compose files, `.dockerignore` and base images.
-- **FR-5:** CI: GitHub Actions, GitLab CI, CircleCI and Azure Pipelines files, listing every command from multi-line `run:` blocks (`|` and `>`) and `script:` lists with file and line references.
+- **FR-5:** CI: GitHub Actions, GitLab CI, CircleCI and Azure Pipelines files, reporting every command from multi-line `run:` blocks (`|` and `>`) and `script:` lists with its file, line and confidence. A command's text is shown only when each of its segments uses a known build, test or lint tool with flags that carry no value and plain words or paths; any other command is reported as `[command withheld]` with its file and line, and its tool when it can be inferred. A multi-line block or continuation containing a withheld line is withheld as a whole.
 - **FR-6:** Instruction files: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor rules and Copilot instructions.
 - **FR-7:** Tools on PATH: the tools implied by the detected items (for example docker, terraform, kubectl, helm, psql), each marked found or missing without executing them.
 
@@ -43,7 +43,7 @@ As an engineer adopting the workflow, I want one report of databases, infrastruc
 | EC-3 | A YAML or HCL file is malformed | The item is reported at low confidence with a parse note; no crash. |
 | EC-4 | A compose or env file holds secret values | Only keys and paths are printed, never values. |
 | EC-5 | A tool is on PATH but not executable | It is reported missing. |
-| EC-6 | A `run:` block holds many lines or comments | Every command line is listed once; comments and blanks are skipped. |
+| EC-6 | A `run:` block holds many lines or comments | Every command line is reported once (its text, or `[command withheld]`); comments and blanks are skipped. |
 
 ---
 
@@ -61,7 +61,7 @@ As an engineer adopting the workflow, I want one report of databases, infrastruc
 ## 4. Acceptance Criteria
 
 - **AC-1:** Given fixtures for databases, IaC, Docker and instruction files, when `detect` runs, then each expected item appears with evidence and confidence.
-- **AC-2:** Given a workflow with multi-line `run:` blocks and a GitLab `script:` list, when `detect` runs, then every command is listed with its file and line.
+- **AC-2:** Given a workflow with multi-line `run:` blocks and a GitLab `script:` list, when `detect` runs, then every command is reported with its file and line, its text shown only when it meets the display rule of FR-5 and otherwise `[command withheld]`.
 - **AC-3:** Given a root-level single-technology repository, when `discover` and the recommended checks run, then their output is byte-identical to before.
 - **AC-4:** Given any repository, when `detect` runs, then nothing is written or applied and no secret value is printed.
 - **AC-5:** Given implied tools, when `detect` runs, then each is marked found or missing without being executed.

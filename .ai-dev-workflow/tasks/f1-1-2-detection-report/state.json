@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:30:56Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare F1.1.2 detection report for SPEC_APPROVAL (owner request)",
-  "stage": "TESTING",
+  "stage": "SPEC_APPROVAL",
   "status": "active",
   "outcome": null,
   "template": {
@@ -47,31 +47,31 @@
     }
   },
   "spec_review": {
-    "spec_sha256": "16998223c3028c9aa2d42deefe18602502fd9ff4689273ac8505e720b566b436",
+    "spec_sha256": "0c43a21689a09f946fc7078acbf2556a77589598528095b5eca61b8c98fa6806",
     "rules": {
       "J1": {
         "status": "pass",
-        "note": "Each FR names observable report content and maps to an AC or EC",
+        "note": "Amended FR-5 states a testable display rule with withheld fallback",
         "agent": "claude-code",
-        "at": "2026-12-08T19:31:32Z"
+        "at": "2026-12-09T11:14:07Z"
       },
       "J2": {
         "status": "pass",
-        "note": "Edge cases cover empty, symlink, malformed, secrets, tool permissions and multi-line CI",
+        "note": "EC-6 reports each command once as text or [command withheld]",
         "agent": "claude-code",
-        "at": "2026-12-08T19:31:32Z"
+        "at": "2026-12-09T11:14:07Z"
       },
       "J3": {
         "status": "pass",
-        "note": "Follows the existing adapters module and safe manifest reader",
+        "note": "No structures changed by the amendment; v1 review basis stands",
         "agent": "claude-code",
-        "at": "2026-12-08T19:31:32Z"
+        "at": "2026-12-09T11:14:07Z"
       },
       "J4": {
         "status": "pass",
-        "note": "Every FR is mapped to an AC or EC",
+        "note": "FR-5 maps to AC-2 and AC-4; covered by detection report tests",
         "agent": "claude-code",
-        "at": "2026-12-08T19:31:32Z"
+        "at": "2026-12-09T11:14:07Z"
       }
     },
     "map": {
@@ -635,6 +635,20 @@
       "agent": "claude-code",
       "check": "unit",
       "status": "passed"
+    },
+    {
+      "at": "2026-12-09T11:14:01Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "SPEC_APPROVAL",
+      "reason": "Owner-approved amendment c0acd5ab…f42d changes FR-5, EC-6 and AC-2; spec v2 and plan renewal need approval"
+    },
+    {
+      "at": "2026-12-09T11:14:07Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "0c43a216"
     }
   ],
   "baseline": {
@@ -649,7 +663,7 @@
       "captured_at": "2026-12-09T06:01:49Z"
     }
   },
-  "updated_at": "2026-12-09T10:04:33Z",
+  "updated_at": "2026-12-09T11:14:07Z",
   "depth": {
     "observations": [],
     "resolved": "L1",

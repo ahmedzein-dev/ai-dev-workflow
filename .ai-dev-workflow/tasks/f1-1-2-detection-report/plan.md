@@ -1,6 +1,6 @@
 # Implementation Plan: F1.1.2 Detection report for missing capabilities
 
-> Spec: v1 · 16998223 (full SHA-256 `16998223c3028c9aa2d42deefe18602502fd9ff4689273ac8505e720b566b436`)
+> Spec: v2 · 0c43a216 (full SHA-256 `0c43a21689a09f946fc7078acbf2556a77589598528095b5eca61b8c98fa6806`)
 > Frozen once approved. Progress is recorded with `workflow.py step`, never by editing this plan.
 
 ## 1. Goal
@@ -23,7 +23,7 @@ A new module `adapters/report.py` with pure functions `detect_report(repo) -> di
 
 - **S1:** Report skeleton, evidence and confidence model, skipped-file reasons, symlink and size handling, secret-safe output, and the `detect` command with `--json` (FR-1; EC-1, EC-2, EC-4).
 - **S2:** Databases, IaC and Docker matchers (FR-2, FR-3, FR-4; EC-3).
-- **S3:** CI scanner for GitHub, GitLab, CircleCI and Azure files with multi-line blocks and line references (FR-5; EC-3, EC-6).
+- **S3:** CI scanner for GitHub, GitLab, CircleCI and Azure files with multi-line blocks, line references and the FR-5 display rule that withholds any command text not provably value-free (FR-5; EC-3, EC-6).
 - **S4:** Instruction files and the tools-on-PATH step (FR-6, FR-7; EC-5).
 - **S5:** Usage guide, golden help diff presented for owner review, full suite, privacy, Ruff, Mypy and CI.
 
