@@ -4,12 +4,12 @@
  * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of the Practical MVP of 64 features (D-047; D-030 defined the earlier 84).
  */
 window.ROADMAP = {
- "updated": "2026-12-08",
+ "updated": "2026-12-09",
  "baselineCommit": "6849eca",
  "current": {
   "phase": 1,
   "next": {
-   "en": "F2.7.2 is complete (MVP 25 / 64). Bundle 1 continues with its question, profile and usability features; each needs its own approved specification and plan. See HANDOVER.md.",
+   "en": "The Questions Engine (F4.1.2, F4.1.3, F4.1.4, F4.4.1, F4.4.2) is complete (MVP 30 / 64). Bundle 1 continues with profiles and discovery content, F1.1.2, F1.7.1 and F1.7.2; each needs its own approved specification and plan. See HANDOVER.md.",
    "ar": "اكتملت F2.7.2 (الحد الأدنى العملي 25 / 64). تستمر الحزمة الأولى بميزات الأسئلة والملفات والاستخدام؛ وتحتاج كل ميزة مواصفاتها وخطتها المعتمدتين. انظر HANDOVER.md."
   }
  },
@@ -1084,7 +1084,7 @@ window.ROADMAP = {
        "t": "questions next: open, needed by the next gate, highest impact, grouped, excluding answered/deferred keys",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F4.1.1",
         "F3.1.2"
@@ -1096,7 +1096,7 @@ window.ROADMAP = {
        "t": "Structured contradiction detection; re-ask triggers when a related record changes",
        "pri": "P1",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F4.1.1"
        ],
@@ -1107,7 +1107,7 @@ window.ROADMAP = {
        "t": "Qualitative question budget per experience (Quick: high-impact questions needed for the next gate); detect derivable or unjustifiably repeated questions, allowing a documented re-ask when evidence changed",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F4.1.2",
         "F3.3.4"
@@ -1203,7 +1203,7 @@ window.ROADMAP = {
        "t": "Feature-mode discovery uses the ledger and active profiles, scaled by depth; spec FR map to REQ",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F4.1.2",
         "F3.3.2"
@@ -1215,7 +1215,7 @@ window.ROADMAP = {
        "t": "Unknown-answer protocol in instructions and records (options, effects, recommendation, assume/defer) Also ready-to-forward messages to designers, backend, product owners, QA, DevOps and security.",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F4.1.1"
        ],

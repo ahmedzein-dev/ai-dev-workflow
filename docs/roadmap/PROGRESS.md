@@ -13,7 +13,7 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
-| MVP progress | **25 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
+| MVP progress | **30 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
 | Release | v1.0.4 published 2026-12-08 (tag on `0f1e8aa`); installed managing engine v1.0.4. v1.0.3 was published 2026-12-06 |
 | Authorization boundary | Bundle 1 is authorized by the owner (2026-12-08); each feature still needs its own approved specification and plan. No release after v1.0.4 is authorized. See [HANDOVER.md](HANDOVER.md) |
 | Blockers | TD-19 remains open |
@@ -29,7 +29,7 @@ history in MASTER_ROADMAP §9.
 | 1 | 9 / 29 | 9 / 15 | In progress |
 | 2 | 5 / 20 | 5 / 14 | In progress under D-046 |
 | 3 | 8 / 13 | 8 / 11 | In progress under D-046 |
-| 4 | 3 / 13 | 3 / 13 | In progress under D-046 |
+| 4 | 8 / 13 | 8 / 13 | In progress under D-046 |
 | 5 | 0 / 14 | 0 / 11 | Planned (MVP complete) |
 | 6 | 1 / 20 | — | Planned (ORE v1); F6.0.2 done early for D-037 |
 | 7 | 0 / 15 | — | Planned |
@@ -47,6 +47,12 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | — | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-09 — Questions Engine completed (MVP 30 / 64)
+
+- F4.1.2, F4.1.3, F4.1.4, F4.4.1 and F4.4.2 were delivered as one task (`b1-questions-engine`, Completed): `questions next`, `check`, `discover`, `unknown`, `ask --because` and `requirements map`. Full suite (467 tests), privacy, Ruff, Mypy, an independent review (findings F-1 to F-6 fixed) and cross-platform CI (7/7 on `3d010dc`) passed. The macOS Python 3.9 job needed four attempts because hosted runners did not acquire it (infrastructure only; no coverage removed).
+- Tracked, not counted: the roadmap wording "unless the question blocks the gate" (no gate reads questions; approved spec adds none); NFR target status (F4.3.2) and the Scenario A evaluation (F4.5.1).
+- Policy recorded: accelerated continuous execution and tiered verification (owner, 2026-12-08); see HANDOVER.md §6.
 
 ### 2026-12-08 — v1.0.4 released; F2.7.2 completed (MVP 25 / 64)
 
