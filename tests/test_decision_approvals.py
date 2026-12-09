@@ -114,3 +114,72 @@ class EligibilityHookTest(DecisionApprovalTestCase):
         with self.assertRaisesRegex(WorkflowError, "history is full"):
             self.approve(self.review(scope, targets[:1]))
         self.assertEqual(saved, approvals.status(self.repo, scope, history=True)["history"])
+
+
+class ScenarioTest(DecisionApprovalTestCase):
+    def display(self, scope, record_id):
+        return decisions.display_status(self.store.read(record_id), [approvals.status(self.repo, scope, history=True)])
+
+    def test_scenario_b_three_related_decisions_one_message(self):
+        records = [eligible_adr(self.store, slug, title, problem) for slug, title, problem in (
+            ("slot-locking", "Slot locking", "How are concurrent bookings of one slot serialised?"),
+            ("isolation-level", "Isolation level", "Which transaction isolation do bookings use?"),
+            ("retry-policy", "Retry policy", "How do clients retry a refused booking?"))]
+        scope, targets = "set:booking-concurrency", ["decision:" + r["id"] for r in records]
+        result = self.approve(self.review(scope, targets))
+        self.assertEqual(1, result["version"])
+        status = approvals.status(self.repo, scope, history=True)
+        self.assertEqual(("current", targets), (status["status"], status["coverage"]))
+        members = status["history"][0]["members"]
+        self.assertEqual(targets, [m["target"] for m in members])
+        for member, record in zip(members, records):
+            self.assertEqual(record["revision"], member["revision"])
+            self.assertEqual(record["revision"], member["sha256"])
+        self.assertEqual(3, len({m["sha256"] for m in members}))
+        self.assertEqual(["approved"] * 3, [self.display(scope, r["id"]) for r in records])
+        edited = self.store.read(records[1]["id"])
+        self.store.update(edited["id"], edited["revision"], {**edited["fields"], "impact": "All booking paths."})
+        self.assertEqual(["approved", "changed since approval", "approved"],
+                         [self.display(scope, r["id"]) for r in records])
+        self.assertEqual(("stale", []), (approvals.status(self.repo, scope)["status"],
+                                         approvals.status(self.repo, scope)["coverage"]))
+        self.assertEqual("proposed", self.store.read(edited["id"])["fields"]["status"])
+        self.assertEqual(1, len(approvals.status(self.repo, scope, history=True)["history"]))
+
+    def conflicted(self, slug):
+        must = self.store.create("REQ", {"statement": f"Bookings for {slug} confirm within one second.",
+                                         "kind": "non-functional", "priority": " Must "})
+        record = eligible_adr(self.store, slug, conflicts=[{"requirement": must["id"],
+                                                            "description": "Synchronous fraud checks add latency."}])
+        other = eligible_adr(self.store, slug + "-other")
+        scope, targets = "set:" + slug, ["decision:" + record["id"], "decision:" + other["id"]]
+        with self.assertRaisesRegex(WorkflowError, f"open conflict 1 with must requirement {must['id']}"):
+            self.review(scope, targets)
+        self.assertNoReceipt(scope)
+        return must, self.store.read(record["id"]), scope, targets
+
+    def test_scenario_h_must_conflict_blocks_until_requirement_changes(self):
+        must, record, scope, targets = self.conflicted("fraud-check")
+        conflict = record["fields"]["conflicts"][0]
+        resolve = {**conflict, "status": "resolved", "resolution_kind": "requirement-changed",
+                   "resolution": "The owner relaxed the latency target."}
+        with self.assertRaisesRegex(WorkflowError, "stays open"):
+            decisions.write(self.store, {"conflicts": [resolve]}, record_id=record["id"], revision=record["revision"])
+        with self.assertRaisesRegex(WorkflowError, "open conflict"):
+            self.review(scope, targets)
+        req = self.store.read(must["id"])
+        self.store.update(must["id"], req["revision"], {**req["fields"], "statement": "Confirm within three seconds."})
+        decisions.write(self.store, {"conflicts": [resolve]}, record_id=record["id"], revision=record["revision"])
+        self.approve(self.review(scope, targets))
+        self.assertEqual("current", approvals.status(self.repo, scope)["status"])
+
+    def test_scenario_h_must_conflict_resolved_by_an_owner_worded_decision_change(self):
+        _, record, scope, targets = self.conflicted("fraud-async")
+        conflict = record["fields"]["conflicts"][0]
+        decisions.write(self.store, {
+            "recommendation": {"choice": "Asynchronous fraud checks", "reasons": ["Keeps confirmation fast."]},
+            "conflicts": [{**conflict, "status": "resolved", "resolution_kind": "decision-changed",
+                           "resolution": "Owner: run the fraud check after confirmation instead."}]},
+            record_id=record["id"], revision=record["revision"])
+        self.approve(self.review(scope, targets))
+        self.assertEqual("current", approvals.status(self.repo, scope)["status"])

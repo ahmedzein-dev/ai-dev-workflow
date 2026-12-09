@@ -253,6 +253,16 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:20:58Z",
       "generation": 1
+    },
+    "S10": {
+      "status": "done",
+      "files": [
+        "tests/test_decision_approvals.py"
+      ],
+      "note": "Scenario-B (three related ADRs, one set message, per-member revision/SHA-256, one edit -> changed since approval and set stale) and Scenario-H (must conflict refused; resolved by changed requirement and by owner-worded decision change) fixtures; test_decision_approvals 7 OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:21:30Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -353,6 +363,15 @@
       "valid": true,
       "changed_files": 12,
       "step": "S9"
+    },
+    {
+      "at": "2026-12-09T09:21:30Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "009a0787e79cc3e8c72fd62636a75901739584997990d327223a735a23f176cf",
+      "valid": true,
+      "changed_files": 12,
+      "step": "S10"
     }
   ],
   "decisions": [],
@@ -513,6 +532,13 @@
       "agent": "claude-code",
       "step": "S9",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:21:30Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S10",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -527,7 +553,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:20:58Z",
+  "updated_at": "2026-12-09T09:21:30Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -541,8 +567,8 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:20:58Z",
-    "fingerprint": "7c653cb30afd8c171a97f92d5f04a54813709f1e4e025254bc74c704ba3a8597",
+    "at": "2026-12-09T09:21:30Z",
+    "fingerprint": "009a0787e79cc3e8c72fd62636a75901739584997990d327223a735a23f176cf",
     "changes": {
       "skills/ai-dev-workflow/assets/templates/delegation-policy.md": "c5de0007ce2e207da6121fe1a126165a101b4221",
       "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "0e065461ab74cce825eedff0fccce32650562ba0",
@@ -552,7 +578,7 @@
       "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "4d33edf75ea360e11c3cc3165bf797f9d996785b",
       "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "1e0113351febfd8c12b37bf3387b4415e7c63ba4",
       "tests/helpers.py": "4241cbc0061361534d22d68e45c7095a43007d24",
-      "tests/test_decision_approvals.py": "5a3283281c029758fde78b0e0c95979ac9c544eb",
+      "tests/test_decision_approvals.py": "24536975647fd2e0916d89bcc910260c44756255",
       "tests/test_decisions.py": "2d07e11a221c939c2a844069636fc0b2a41a65b6",
       "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207",
       "tests/test_generic_approvals.py": "94eac71175dc486408fae7ae219d3aef6153a168"
