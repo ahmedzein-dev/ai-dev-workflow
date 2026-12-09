@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "id": "b2-pb-decisions",
+  "title": "Bundle 2 P-B: decision records and approvals: F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.5.2",
+  "type": "feature",
+  "created_at": "2026-12-08T19:53:55Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow prepare Bundle 2 package P-B (owner directive: accelerated continuous execution)",
+  "stage": "PLAN_APPROVAL",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "/private/tmp/claude-501/s/676997045279/scratchpad/bundle2-prep.md",
+      "docs/roadmap/phases/PHASE_05.md",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/ENGINEERING_INTELLIGENCE.md",
+      "docs/engineering-records.md",
+      "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py",
+      "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering.py",
+      "skills/ai-dev-workflow/scripts/aidw/records/engineering.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/constraints.py",
+      "skills/ai-dev-workflow/scripts/aidw/cli/questions.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "tests/test_generic_approvals.py"
+    ],
+    "summary": "Add ADR typed records, lifecycle, alternatives/criteria/claims, delegation classification and policy, decision-set approval binding, must-requirement conflict blocking, and one-screen decision presentation with approval-interaction counts. New core/decisions.py and cli/decisions.py over the existing ADR family; ADR eligibility checks added to generic_approvals decision targets; no new stages, stores or receipt schema. Excludes plan-gate citation checks, staleness propagation, supersede chains, spikes (P-C and later)."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "340c0ac28c4d7e28be50683ff5e5d488bb62a85dc1784200e39532963f573b96",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve specification SHA-256: 340c0ac28c4d7e28be50683ff5e5d488bb62a85dc1784200e39532963f573b96. I approve L3 and OD-1 through OD-5 as described (owner, Maximum Throughput MVP Execution Sprint directive, 2026-12-09)",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T06:01:49Z"
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "340c0ac28c4d7e28be50683ff5e5d488bb62a85dc1784200e39532963f573b96",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "Each FR states a checkable rule with named fields, statuses or limits (40 lines, 100 chars, 16 members) and maps to an AC and edge case",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:57:23Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "Each EC row names the exact refusal, display or retained state",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:57:23Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Follows inspected code: core/generic_approvals.py (_snapshot, _confirm, status), store/engineering.py (validate writing rule, revision guard), core/requirements.py and core/constraints.py typed-edit pattern, cli/questions.py command shape, core/depth_policy.py labels; D-022, D-023, D-047, D-048",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:57:23Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "Every FR is mapped to an AC or EC; roadmap criteria owned by F5.3.x, F5.6.x are listed as tracked, not counted",
+        "agent": "claude-code",
+        "at": "2026-12-08T19:57:23Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-11",
+        "EC-14"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-3"
+      ],
+      "FR-3": [
+        "AC-1",
+        "EC-13"
+      ],
+      "FR-4": [
+        "AC-1",
+        "EC-13"
+      ],
+      "FR-5": [
+        "AC-4",
+        "AC-5"
+      ],
+      "FR-6": [
+        "AC-5",
+        "EC-8"
+      ],
+      "FR-7": [
+        "AC-3",
+        "AC-4",
+        "EC-2",
+        "EC-4"
+      ],
+      "FR-8": [
+        "AC-4",
+        "EC-5",
+        "EC-6",
+        "EC-7"
+      ],
+      "FR-9": [
+        "AC-6",
+        "EC-9"
+      ],
+      "FR-10": [
+        "AC-7",
+        "EC-10"
+      ],
+      "FR-11": [
+        "AC-8"
+      ]
+    },
+    "questions": {
+      "double-tap": "EC-1",
+      "offline": "n/a:local command line tool; no network is used",
+      "server-error": "EC-11",
+      "empty-result": "EC-10",
+      "app-killed": "n/a:per-file durable writes and indeterminate-publication refusals are inherited unchanged from F2.7.1 and F2.7.2; this task adds no multi-file write",
+      "concurrent-change": "EC-1",
+      "stale-data": "EC-4",
+      "lost-response": "n/a:local command line tool with no remote response; uncertain receipt publication keeps the existing F2.7.2 inspect-before-retry refusal"
+    },
+    "dismissed": {}
+  },
+  "progress": {},
+  "checks": [],
+  "checkpoints": [],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-08T19:53:55Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow prepare Bundle 2 package P-B (owner directive: accelerated continuous execution)"
+    },
+    {
+      "at": "2026-12-08T19:55:33Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 16
+    },
+    {
+      "at": "2026-12-08T19:55:42Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-08T19:55:42Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-08T19:57:23Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "340c0ac2"
+    },
+    {
+      "at": "2026-12-08T19:57:31Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L3",
+      "reason": "Approval eligibility, must-conflict blocking and delegation policy are trust-relevant; touches approval code; audit required"
+    },
+    {
+      "at": "2026-12-08T19:57:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T06:01:49Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "340c0ac2",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T06:01:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T06:06:37Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "3d010dc54d326673a4031d7cded716d075fcbba9",
+      "dirty": {},
+      "captured_at": "2026-12-08T19:53:55Z"
+    }
+  },
+  "updated_at": "2026-12-09T06:06:37Z",
+  "depth": {
+    "observations": [],
+    "resolved": "L3",
+    "reason": "Approval eligibility, must-conflict blocking and delegation policy are trust-relevant; touches approval code; audit required"
+  }
+}
