@@ -14,7 +14,7 @@ As a product owner, I want to judge the baseline against its acceptance requirem
 
 **Functional requirements:**
 - **FR-1:** Map every element of AC-10 (engine version, task context, measurement method, and a measured, estimated, assumed or unavailable label for each of interactions, commands, approvals, questions, time to first useful result and record overhead) to the preserved evidence for both UX-A and the replacement UX-B, naming the file and the label. A missing element is reported as unavailable with its reason, never invented.
-- **FR-2:** Demonstrate reproducibility: verify that the 28-file replacement seed matches its recorded manifest hashes and seed commit, and that the fixture's tests pass in the preserved working tree. Do not repeat any recorded measurement.
+- **FR-2:** Demonstrate reproducibility: verify that the 28-file replacement seed matches its recorded manifest hashes and seed commit, and that the fixture's tests pass in the preserved working tree. Also compare the UX-A fixture's portable files read-only with the hashes recorded in `seed-manifest.md` and `seed-provenance.md`, and report the unintended bytecode artifact (F-1), which cannot be rebuilt byte for byte, as an explicit limitation. Do not repeat any recorded measurement or modify either fixture.
 - **FR-3:** Demonstrate representativeness within stated bounds: state what the controlled fixtures represent (a small fix and a standard feature with approvals) and what they do not (a full repository, a live backend, UI or device), with no improvement or productivity claim.
 - **FR-4:** Preserve the parent task and its records unchanged, including the owner-Accepted historical findings F-1 and F-4, and record in this task how the replacement pair supersedes the original attempts for baseline use.
 - **FR-5:** Obtain an independent review of the AC-10 mapping and the limitations before closure. The outcome follows the engine's allowed status; nothing is marked Completed because a limitation was previously accepted.
@@ -35,7 +35,7 @@ As a product owner, I want to judge the baseline against its acceptance requirem
 | ID | Scenario | Expected Behavior |
 |----|----------|-------------------|
 | EC-1 | An AC-10 element has no measured value | It is labelled unavailable with the recorded reason. |
-| EC-2 | A manifest hash does not match the seed commit | The task stops, reports the mismatch and does not claim reproducibility. |
+| EC-2 | A manifest hash of the replacement seed or a recorded hash of a UX-A portable file does not match | The task stops, reports the mismatch and does not claim reproducibility for that fixture. |
 | EC-3 | The fixture tests fail or cannot run | The result is recorded as failed or blocked; the status is lowered accordingly. |
 | EC-4 | The independent review finds an Important gap | It is fixed within this task or the status stays Partially Completed. |
 | EC-5 | Python 3.9 or a live device is unavailable | The limitation is recorded; it is not claimed as passed. |
@@ -56,7 +56,7 @@ As a product owner, I want to judge the baseline against its acceptance requirem
 ## 4. Acceptance Criteria
 
 - **AC-1:** Given the preserved evidence, when the AC-10 mapping is read, then every element is cited for UX-A and the replacement UX-B with its label or a stated unavailable reason.
-- **AC-2:** Given the replacement seed, when its manifest and tests are verified, then all 28 hashes match and the fixture tests pass, with no measurement repeated.
+- **AC-2:** Given the replacement seed and the UX-A fixture, when their recorded hashes are compared and the replacement tests are run, then all 28 replacement hashes match, the fixture tests pass, every UX-A portable file matches or its difference is reported, the bytecode artifact is stated as a limitation, and no measurement is repeated.
 - **AC-3:** Given the representativeness statement, when it is read, then it names what the fixtures do and do not represent and makes no improvement claim.
 - **AC-4:** Given the parent task, when this task closes, then its records are byte-identical to the preserved copy.
 - **AC-5:** Given the independent review, when it finishes, then no Critical or Important finding is open and the report status equals the engine's allowed outcome.

@@ -1,6 +1,6 @@
 # Implementation Plan: F1.7.1 completion: verify AC-10 against the preserved baseline
 
-> Spec: v1 · 0ebe4e19
+> Spec: v2 · 38f5c948
 > Frozen once approved. Progress is recorded with `workflow.py step`, never by editing this plan.
 
 ## 1. Goal
@@ -47,6 +47,7 @@ Only `.ai-dev-workflow/tasks/f1-7-1-completion/` (plan, evidence, verification, 
 - **S1:** Hash the parent task directory (before) and copy no parent file. Write `evidence/parent-integrity.md` baseline section (FR-4, AC-4).
 - **S2:** Write `evidence/ac10-mapping.md` from the table in section 3, opening each cited file to confirm the label and number; mark any missing element unavailable with its reason (FR-1, EC-1, AC-1).
 - **S3:** Re-run read-only only what proves reproducibility: the manifest-hash comparison against seed commit `2085ffae` and the fixture tests on Python 3.13.2 in the preserved tree. A mismatch stops the task (EC-2); a failure lowers the status (EC-3). Cite the 2026-12-08 check; do not repeat any recorded measurement (FR-2, AC-2).
+- **S3b:** Compare the UX-A fixture's portable files read-only with the hashes recorded in `seed-manifest.md` and `seed-provenance.md`, without modifying the fixture or running any test or measurement. Write `evidence/ux-a-reproducibility.md` with the result per file and the unintended bytecode artifact (F-1) reported as an explicit limitation, and add a UX-A reproducibility row to `evidence/ac10-mapping.md`. A mismatch stops the task for that fixture (EC-2); do not claim reproducibility on it (FR-2, EC-2, AC-2).
 - **S4:** Python 3.9 per the owner decision in section 6, then write `evidence/python39-verification.md` stating exactly what ran and where, or that it did not run (FR-2, EC-5).
 - **S5:** Write `evidence/representativeness.md`: represents a small fix (UX-A) and a standard feature with approvals (replacement UX-B) in controlled, 28-file Python fixtures; does not represent the full 225-file repository, a live backend, UI or device, other runtimes, or user effort; states the replacement pair supersedes the original attempts for baseline use and why; no improvement or productivity claim (FR-3, FR-4, AC-3).
 - **S6:** Record verification, `verification.md` for AC-1 to AC-5 and the Done-when items; run the official privacy check and record integrity checks; repeat the parent hash and show zero differences (AC-4).
@@ -67,11 +68,11 @@ Recommendation: Option B if the owner accepts the download; otherwise Option A. 
 
 ## 7. Edge Cases
 
-EC-1: unavailable labels keep the parent's stated reason. EC-2: S3 stops on any hash mismatch and no reproducibility claim is made. EC-3: a failing or blocked test run is recorded and the status lowered. EC-4: S7 findings are fixed here or the status stays Partially Completed. EC-5: S4 records an unrun Python 3.9 or a device limit as a limitation, never as passed.
+EC-1: unavailable labels keep the parent's stated reason. EC-2: S3 and S3b stop on any hash mismatch and no reproducibility claim is made. EC-3: a failing or blocked test run is recorded and the status lowered. EC-4: S7 findings are fixed here or the status stays Partially Completed. EC-5: S4 records an unrun Python 3.9 or a device limit as a limitation, never as passed.
 
 ## 8. Testing Plan
 
-AC-1: S2 mapping, checked cell by cell by the reviewer in S7. AC-2: S3 hash comparison (28 of 28) and unit tests; Python 3.9 result per D1. AC-3: S5 statement read by the reviewer for any improvement claim. AC-4: S1 and S6 parent hash diff is empty. AC-5: S7 review and the engine's outcome evaluation. Done-when: evidence present, review complete, official privacy check passes.
+AC-1: S2 mapping, checked cell by cell by the reviewer in S7. AC-2: S3 hash comparison (28 of 28) and unit tests, plus the S3b UX-A hash comparison; Python 3.9 result per D1. AC-3: S5 statement read by the reviewer for any improvement claim. AC-4: S1 and S6 parent hash diff is empty. AC-5: S7 review and the engine's outcome evaluation. Done-when: evidence present, review complete, official privacy check passes.
 
 ## 9. Risks and Dependencies
 

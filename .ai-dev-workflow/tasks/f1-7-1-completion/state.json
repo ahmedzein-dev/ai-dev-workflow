@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:48:47Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow complete the minimum linked F1.7.1 work (owner Option 2)",
-  "stage": "IMPLEMENTATION",
+  "stage": "SPEC_APPROVAL",
   "status": "active",
   "outcome": null,
   "template": {
@@ -47,31 +47,31 @@
     }
   },
   "spec_review": {
-    "spec_sha256": "0ebe4e1967a13858e11f5731467dfd91ad88d243910d2a441fadae282b8d49d7",
+    "spec_sha256": "38f5c94876523f16a7827ff36351b66a99db0b3243a7fc86040ffb3332973f7c",
     "rules": {
       "J1": {
         "status": "pass",
-        "note": "Each FR is checked by a named acceptance criterion or edge case",
+        "note": "",
         "agent": "claude-code",
-        "at": "2026-12-08T19:49:31Z"
+        "at": "2026-12-09T09:19:08Z"
       },
       "J2": {
         "status": "pass",
-        "note": "Edge cases state the stop or label rule for each gap",
+        "note": "",
         "agent": "claude-code",
-        "at": "2026-12-08T19:49:31Z"
+        "at": "2026-12-09T09:19:08Z"
       },
       "J3": {
         "status": "pass",
-        "note": "Reuses preserved parent records and the existing fixture; adds no structures",
+        "note": "Reuses preserved parent records and fixtures; adds no structures",
         "agent": "claude-code",
-        "at": "2026-12-08T19:49:31Z"
+        "at": "2026-12-09T09:19:08Z"
       },
       "J4": {
         "status": "pass",
-        "note": "Every FR is mapped",
+        "note": "",
         "agent": "claude-code",
-        "at": "2026-12-08T19:49:31Z"
+        "at": "2026-12-09T09:19:08Z"
       }
     },
     "map": {
@@ -447,6 +447,27 @@
       "agent": "claude-code",
       "step": "S6",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:18:58Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "SPECIFICATION",
+      "reason": "Owner-directed minimal amendment: extend FR-2/AC-2 to UX-A read-only hash comparison (review finding I-1)"
+    },
+    {
+      "at": "2026-12-09T09:19:08Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "38f5c948"
+    },
+    {
+      "at": "2026-12-09T09:19:13Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
     }
   ],
   "baseline": {
@@ -461,7 +482,7 @@
       "captured_at": "2026-12-09T06:24:31Z"
     }
   },
-  "updated_at": "2026-12-09T06:37:57Z",
+  "updated_at": "2026-12-09T09:19:13Z",
   "depth": {
     "observations": [],
     "resolved": "L1",
