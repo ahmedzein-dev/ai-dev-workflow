@@ -418,6 +418,13 @@
       "by": "owner",
       "recorded_by": "claude-code",
       "at": "2026-12-09T06:30:17Z"
+    },
+    {
+      "text": "Consolidated golden approval for candidate 63c4800e8336 (help 4b30cb9c, status-task 7e278c2b, refusals e67eaa67); provenance of the P-A/P-B baselines confirmed",
+      "evidence": "Owner (chat, 2026-12-09), verbatim: \"I have reviewed the consolidated golden approval package and accept the presented content changes. I approve the following exact golden contents, subject to the approval-provenance confirmation below: workflow-help.txt: 4b30cb9cb5fdd9779364062da45b47b41b897baa880017e62e769961f57a86c2; status-task.txt: 7e278c2b9fa6eaea4d13d203d702e1b85402857fb24d1f4776daf64ff0109516; refusals.json: e67eaa6746fc2eaecff55c9231efcfadb7174e16c82060296b3b770b56065aab. Candidate commit: 63c4800e8336c2eaa080f6c43e7c446547e8f4bc. Candidate code fingerprint: 18de021e9e1c9714e99e49ca5f7885da65303f1abd2a15fad7bab6d4351144b3. If the condition is satisfied, record my approval and proceed immediately.\" Provenance condition confirmed from records: the original approvals f509ad7e (P-A) and aca061f8 (P-B) were hashes of the help-golden DIFFS (files in the session scratchpad hash to exactly those values), not of the golden files, so 45176cd7/3971334c are file hashes of the regenerated goldens, not changed content. Every line the original diffs added or removed is present in the regenerated goldens; the only differences are subcommand-list entries from other packages (P-B list also names objectives and trace from P-A) and the foundation topics command and --topic-na option from foundation commit 824d0bf, present in P-A history.",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-09T15:24:57Z"
     }
   ],
   "excluded": [],
@@ -756,6 +763,11 @@
       "agent": "claude-code",
       "from": "IMPLEMENTATION",
       "to": "TESTING"
+    },
+    {
+      "at": "2026-12-09T15:24:57Z",
+      "event": "decision",
+      "agent": "claude-code"
     }
   ],
   "baseline": {
@@ -770,7 +782,7 @@
       "captured_at": "2026-12-02T09:46:58Z"
     }
   },
-  "updated_at": "2026-12-09T12:46:18Z",
+  "updated_at": "2026-12-09T15:24:57Z",
   "last_checkpoint": {
     "at": "2026-12-09T12:46:17Z",
     "fingerprint": "a575e1cdcd63db96737e624e0e81e4872af51e2f64aabe9f7b84653ca1a3dcf1",
