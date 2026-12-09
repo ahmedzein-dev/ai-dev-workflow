@@ -229,6 +229,17 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:18:35Z",
       "generation": 1
+    },
+    "S8": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "tests/test_decisions.py"
+      ],
+      "note": "presentation (recommendation, why, risks and limits incl. open claims and non-must conflicts, spike advice, approving meaning, next; delegated veto list; 40x100 bound with overflow lines) and receipt-derived interactions counter; PresentationTest 3 OK (implemented in the S2-S5 and S7 commits)",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:18:41Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -311,6 +322,15 @@
       "valid": true,
       "changed_files": 9,
       "step": "S7"
+    },
+    {
+      "at": "2026-12-09T09:18:41Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "934171bdec35993533c2f2cf6802e076220545a23b34ed5684a20f84523aba16",
+      "valid": true,
+      "changed_files": 9,
+      "step": "S8"
     }
   ],
   "decisions": [],
@@ -457,6 +477,13 @@
       "agent": "claude-code",
       "step": "S7",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:18:41Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S8",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -471,7 +498,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T09:18:36Z",
+  "updated_at": "2026-12-09T09:18:41Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -485,7 +512,7 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:18:36Z",
+    "at": "2026-12-09T09:18:41Z",
     "fingerprint": "934171bdec35993533c2f2cf6802e076220545a23b34ed5684a20f84523aba16",
     "changes": {
       "skills/ai-dev-workflow/assets/templates/delegation-policy.md": "c5de0007ce2e207da6121fe1a126165a101b4221",
