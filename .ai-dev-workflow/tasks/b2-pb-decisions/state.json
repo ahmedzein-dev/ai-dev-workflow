@@ -6,7 +6,7 @@
   "created_at": "2026-12-08T19:53:55Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 2 package P-B (owner directive: accelerated continuous execution)",
-  "stage": "PLAN_APPROVAL",
+  "stage": "IMPLEMENTATION",
   "status": "active",
   "outcome": null,
   "template": {
@@ -45,6 +45,18 @@
       "channel": "A0",
       "recorded_by": "claude-code",
       "recorded_at": "2026-12-09T06:01:49Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "4114bbea2dccd3a280ffe130f21791e567fbefa664a7316a81a1d1a9a86c6af4",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve plan SHA-256: 4114bbea2dccd3a280ffe130f21791e567fbefa664a7316a81a1d1a9a86c6af4 ... Start implementation of all six P-B features immediately wherever dependencies permit. (owner, Owner Decisions — Unblock Implementation Immediately, 2026-12-09)",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T06:21:49Z",
+      "spec_sha256": "340c0ac28c4d7e28be50683ff5e5d488bb62a85dc1784200e39532963f573b96",
+      "spec_version": 1
     }
   },
   "spec_review": {
@@ -139,7 +151,24 @@
   },
   "progress": {},
   "checks": [],
-  "checkpoints": [],
+  "checkpoints": [
+    {
+      "at": "2026-12-09T06:21:49Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T06:22:10Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2",
+      "valid": true,
+      "changed_files": 0
+    }
+  ],
   "decisions": [],
   "excluded": [],
   "history": [
@@ -212,6 +241,29 @@
       "agent": "claude-code",
       "from": "PLANNING",
       "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-09T06:21:49Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 1,
+      "sha256": "4114bbea",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T06:21:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-09T06:22:10Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
     }
   ],
   "baseline": {
@@ -219,12 +271,29 @@
       "head": "3d010dc54d326673a4031d7cded716d075fcbba9",
       "dirty": {},
       "captured_at": "2026-12-08T19:53:55Z"
+    },
+    "implementation": {
+      "head": "631551e0bc6e8e4c1ce2d9b277a29b1790a02621",
+      "dirty": {},
+      "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T06:06:37Z",
+  "updated_at": "2026-12-09T06:22:10Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
     "reason": "Approval eligibility, must-conflict blocking and delegation policy are trust-relevant; touches approval code; audit required"
+  },
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "340c0ac28c4d7e28be50683ff5e5d488bb62a85dc1784200e39532963f573b96",
+      "4114bbea2dccd3a280ffe130f21791e567fbefa664a7316a81a1d1a9a86c6af4"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-09T06:22:10Z",
+    "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2",
+    "changes": {}
   }
 }
