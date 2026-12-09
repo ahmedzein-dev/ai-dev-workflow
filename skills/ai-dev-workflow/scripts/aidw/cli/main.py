@@ -11,6 +11,7 @@ from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
 from aidw.cli.topics import register as register_topics
 from aidw.cli.constraints import register as register_constraints
+from aidw.cli.objectives import register as register_objectives
 from aidw.cli.generic_approvals import register as register_engineering_approvals
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
 from aidw.core.depth import EXPERIENCE_OPTIONS
@@ -188,6 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_topics(sub, common)
     register_requirements(sub, common)
     register_constraints(sub, common)
+    register_objectives(sub, common)
     register_engineering_approvals(sub, common)
     return parser
 
