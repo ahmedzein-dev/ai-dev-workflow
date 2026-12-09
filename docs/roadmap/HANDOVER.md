@@ -11,8 +11,8 @@ Verified 2026-12-06 against `phase-1/foundations` at `de4d1ca97f25dbcaf5d7fb19b3
 | Release | `v1.0.4` (annotated tag on `0f1e8aa`, GitHub release published 2026-12-08). Earlier: `v1.0.3` on `7586112` |
 | Installed managing engine | **v1.0.4**, user-level copy `~/.agents/skills/ai-dev-workflow`, symlinked from `~/.claude/skills/` and `~/.gemini/config/skills/`. Backup of v1.0.3: `~/.aidw-backups/ai-dev-workflow-v1.0.3-20261208` |
 | Engine rule | The installed stable engine manages every task (self-hosting). Never replace it with a development copy without separate owner authorization |
-| Roadmap | 20 phases, **239** features; **Practical MVP 64** (25 completed, 39 planned); 21 deferred; progress 25 / 64. Verified by `tests/test_roadmap_data.py` |
-| Closed tasks | UXR-6 (Completed with Limitations), `practical-mvp-roadmap` (Completed) |
+| Roadmap | 20 phases, **239** features; **Practical MVP 64** (47 completed, 17 planned); 21 deferred; progress 47 / 64. Verified by `tests/test_roadmap_data.py` |
+| Closed tasks | UXR-6, `f1-7-1-completion`, `b2-pa-requirements-trace`, `b2-pb-decisions`, `ux-next-action-f1-7-2`, `f1-1-2-detection-report` (all Completed with Limitations), `practical-mvp-roadmap` (Completed) |
 | Last CI | run 47623898099 on `de4d1ca`: success. Release candidate `7586112`: 7/7 |
 
 Local root: `~/Documents/ChatGPT/AIDevWorkflow/`. Each sub-folder is a git worktree or clone; their `origin` is a local path, so **push to the GitHub URL**, not to `origin`.
@@ -47,7 +47,7 @@ Order: completed work, then **B1 Discovery (13)**, **B2 Decisions (12)**, **B3 T
 
 ## 4. Exact next action
 
-**Authorization status:** the owner authorized Bundle 1 on 2026-12-08. F2.7.2 and the Questions Engine (F4.1.2, F4.1.3, F4.1.4, F4.4.1, F4.4.2) are complete (MVP 30 / 64). Remaining B1 features, in dependency order: F3.1.3, F3.2.2, F4.2.2, F5.5.1 (profiles and discovery content), F1.1.2, F1.7.1, F1.7.2 (detection and usability). Each package needs its own owner-approved specification and plan. No release after v1.0.4 is authorized.
+**Authorization status:** the owner authorized Bundle 1 on 2026-12-08. Bundle 1 and Bundle 2 P-A and P-B are integrated and closed (MVP 47 / 64, CI 7/7 on the consolidated candidate). P-C (F5.3.1, F5.3.2) is next on its approved plan; F2.5.3 (check-specific staleness, L3) is committed to Bundle 3 with the approved D1/D2 safeguards. No release after v1.0.4 is authorized.
 
 ## 5. Technical debt, limitations, guarantees
 
