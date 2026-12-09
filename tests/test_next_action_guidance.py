@@ -233,7 +233,7 @@ class ResumeGuidanceTest(WorkflowTestCase):
         for out in (self.wf("status", "favorites"), self.wf("status", "favorites", "--details")):
             self.assertNotIn("earlier stage", out)
             self.assertNotIn("TESTING", out.split("Attention:")[0].split("Done:")[1])
-        done = [l for l in self.wf("status", "favorites").splitlines() if l.startswith("Done:")][0]
+        done = [ln for ln in self.wf("status", "favorites").splitlines() if ln.startswith("Done:")][0]
         self.assertIn("approval valid", done)
         self.assertIn("plan steps done", done)
 
