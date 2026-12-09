@@ -25,7 +25,8 @@ Answer for yourself:
 
 **Questions.** Ask only what materially affects the spec or the implementation and cannot be answered by reading the
 code. Keep questions short, group related ones, never repeat a question the user already answered. Never silently
-invent requirements, business rules, UI behavior or backend behavior; if something is unclear, clarify it before
+invent requirements, business rules, UI behavior or backend behavior (a number you propose is recorded as a
+proposed target with its basis, never as an agreed value); if something is unclear, clarify it before
 relying on it.
 
 Use the ledger: `workflow.py questions next --task <task>` shows what is worth asking before the next approval,

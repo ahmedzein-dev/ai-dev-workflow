@@ -243,6 +243,21 @@
       "agent": "claude-code",
       "at": "2026-12-09T09:34:53Z",
       "generation": 1
+    },
+    "S8": {
+      "status": "done",
+      "files": [
+        "CHANGELOG.md",
+        "docs/engineering-records.md",
+        "docs/usage.md",
+        "skills/ai-dev-workflow/SKILL.md",
+        "skills/ai-dev-workflow/references/discovery-and-dependencies.md",
+        "skills/ai-dev-workflow/references/specification.md"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:36:20Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -325,6 +340,15 @@
       "valid": true,
       "changed_files": 14,
       "step": "S7"
+    },
+    {
+      "at": "2026-12-09T09:36:20Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "e483a559409d235dafb01736d039e9ad8e0981c04fe68903268ffeb05843e221",
+      "valid": true,
+      "changed_files": 20,
+      "step": "S8"
     }
   ],
   "decisions": [],
@@ -503,6 +527,13 @@
       "agent": "claude-code",
       "step": "S7",
       "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:36:20Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S8",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -517,7 +548,7 @@
       "captured_at": "2026-12-09T09:15:56Z"
     }
   },
-  "updated_at": "2026-12-09T09:34:53Z",
+  "updated_at": "2026-12-09T09:36:20Z",
   "depth": {
     "observations": [
       {
@@ -544,9 +575,15 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T09:34:53Z",
-    "fingerprint": "7469c9a71d58d8df9ab69dfe74c0eac66336363002dce3f127664d04a4cead38",
+    "at": "2026-12-09T09:36:20Z",
+    "fingerprint": "e483a559409d235dafb01736d039e9ad8e0981c04fe68903268ffeb05843e221",
     "changes": {
+      "CHANGELOG.md": "91f0b8277c3ddccf522a0cd44880a9c2bfa0856a",
+      "docs/engineering-records.md": "db426e71616752f2a9b7592017ce413b2248f555",
+      "docs/usage.md": "41131ac266ee026704bcc1aa3c336745bbc3cdf7",
+      "skills/ai-dev-workflow/SKILL.md": "e16fb8f33c5b37827de4b0ec93f9f66b65664b99",
+      "skills/ai-dev-workflow/references/discovery-and-dependencies.md": "e5f86ea4a2d8f5f51447a0d8daf2ab82b01d170b",
+      "skills/ai-dev-workflow/references/specification.md": "afbf3610ae949f0688bd82e6984fafb7aaf992a6",
       "skills/ai-dev-workflow/scripts/aidw/api.py": "6c4c935b3325cf6b8f832cb3ae7543133a593a22",
       "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "f2d54aaa12a18bc7308aa17bf21a54ee01169df7",
       "skills/ai-dev-workflow/scripts/aidw/cli/objectives.py": "8f51b0da42487b7f9d88b0e0f291b97aebc698bd",

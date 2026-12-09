@@ -141,7 +141,10 @@ Show the version and the first 8 characters of its hash (from `status` or `spec-
 `spec-check` or `plan-check` result including advisory warnings, and any decisions or questions that need the user.
 Then ask plainly, for example: "Reply 'approve the spec' to approve spec v2 (3f9a1c0e), or tell me what to change."
 Record the approval with their words as `--evidence`. If the user approves with conditions or asks for changes, edit,
-re-check and present again.
+re-check and present again. In a project with requirement records, the spec can be approved only against an approved
+and current requirement baseline: check `requirements baseline --task <task>`, and if a new baseline approval is
+needed, present it in the same message and record it with `engineering-approvals` before the spec approval. Reuse a
+current baseline; never ask for it again.
 
 **Fast path for small changes.** You may draft `plan.md` while the spec awaits approval and present both together. If
 the user explicitly approves both in one message, record the spec approval, move to PLAN_APPROVAL after `plan-check`,

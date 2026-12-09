@@ -125,7 +125,7 @@ You rarely need to run the engine yourself; the agent does. For reference:
 ```bash
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py status            # list tasks
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py status <task>     # one task, with the next step
-python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py check             # validate all records
+python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py check             # validate all records and engineering references
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py outcome <task>    # highest status the evidence allows
 python3 ~/.agents/skills/ai-dev-workflow/scripts/workflow.py --help
 ```
@@ -258,7 +258,11 @@ revisions. A settled key or text can be asked again only with `--because RECORD_
 (none for L0, four core topics for L1, all topics for L2 and L3), leaving out topics recorded as not
 applicable. Each row carries `core`; `--record` records only the core topics as open questions. The other rows
 are candidates: record one with `questions ask` only when it is relevant and the code cannot answer it. `requirements map --task TASK` reports which spec FR items are cited by a REQ source of the form
-`spec:TASK#FR-n`. When an answer belongs to someone else, `questions unknown ID --owner OWNER --option
+`spec:TASK#FR-n`. `requirements baseline [--task TASK]` reports whether the requirement baseline is approved
+and current; in a project with requirements, the spec can be approved only against a current baseline (see
+[engineering records](engineering-records.md#requirement-baseline)), and an unchanged baseline is not approved
+again. `trace index` and `trace refs ID` show which records reference which, and `objectives` records business
+objectives with success metrics. When an answer belongs to someone else, `questions unknown ID --owner OWNER --option
 "LABEL=EFFECT" --recommendation TEXT --revision REVISION` stores the options and prints a ready-to-forward
 message; the question stays open until it is answered, assumed or deferred.
 
