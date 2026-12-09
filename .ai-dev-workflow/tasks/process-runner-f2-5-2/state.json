@@ -6,7 +6,7 @@
   "created_at": "2026-12-09T18:17:55Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.2 (owner directive: continue the approved parallel execution; spec and plan approvals are required before implementation)",
-  "stage": "SPEC_APPROVAL",
+  "stage": "PLAN_APPROVAL",
   "status": "active",
   "outcome": null,
   "template": {
@@ -28,7 +28,18 @@
     ],
     "summary": "execute() in core/checks.py is the only check-path subprocess call (subprocess.run with capture_output, no new session, full output in memory, stdin inherited); infra/gitutil.git_proc is separate. Design adds infra/process.py with run_process (C5), keeps execute() signature, uses temp files not pipes, job object on Windows, bounded retained output with a full digest."
   },
-  "approvals": {},
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "6981b39faa354d4987a36937afdae4edd3887681e5dcf508fdf15d884190f6c9",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Approve spec 6981b39faa354d4987a36937afdae4edd3887681e5dcf508fdf15d884190f6c9.",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-09T18:28:42Z"
+    }
+  },
   "spec_review": {
     "spec_sha256": "6981b39faa354d4987a36937afdae4edd3887681e5dcf508fdf15d884190f6c9",
     "rules": {
@@ -204,6 +215,30 @@
       "event": "spec-review",
       "agent": "claude-code",
       "spec_sha256": "6981b39f"
+    },
+    {
+      "at": "2026-12-09T18:28:42Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "6981b39f",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-09T18:28:42Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-09T18:29:47Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
     }
   ],
   "baseline": {
@@ -213,7 +248,7 @@
       "captured_at": "2026-12-09T18:17:55Z"
     }
   },
-  "updated_at": "2026-12-09T18:26:49Z",
+  "updated_at": "2026-12-09T18:29:47Z",
   "depth": {
     "observations": [
       {
