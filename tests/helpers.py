@@ -179,6 +179,32 @@ None.
 """
 
 
+ELIGIBLE_ADR = {
+    "alternatives": [
+        {"name": "Keep the module", "advantages": "No migration", "disadvantages": "Harder to test",
+         "cost": "Low", "complexity": "Low", "risk": "Low"},
+        {"name": "Split the module", "advantages": "Clear boundaries", "disadvantages": "One migration step",
+         "cost": "Medium", "complexity": "Medium", "risk": "Medium"},
+    ],
+    "criteria": [{"name": "Testability"}],
+    "tradeoffs": "Boundaries against migration effort.",
+    "impact": "Two modules change.",
+    "reversibility": "Reversible within one release.",
+    "recommendation": {"choice": "Split the module", "reasons": ["The project tests modules separately."]},
+    "consequences": "Imports move to the new module.",
+    "claims": [{"text": "The module has two callers.", "type": "fact", "source": "repository search"}],
+}
+
+
+def eligible_adr(store, slug: str, title: str = "Decision", problem: str = "Which structure?", **fields):
+    """A complete, consequential, proposed ADR that decision approvals accept."""
+    from aidw.core import decisions
+    record = decisions.write(store, {**ELIGIBLE_ADR, "slug": slug, "title": title, "problem": problem, **fields})
+    record = decisions.classify(store, record["id"], record["revision"], "consequential",
+                                tests=["crosses-components"], reason="Two components change.")
+    return decisions.set_status(store, record["id"], record["revision"], "proposed")
+
+
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=str(repo), check=True, capture_output=True, text=True).stdout
 

@@ -149,7 +149,64 @@
     },
     "dismissed": {}
   },
-  "progress": {},
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/records/engineering.py",
+        "tests/test_engineering_store.py"
+      ],
+      "note": "ADR writable statuses widened to the seven lifecycle values; approved and as-is refused for ADR; CMP/DGM unchanged; test_engineering_store 12 OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T06:36:33Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "tests/test_decisions.py",
+        "tests/helpers.py"
+      ],
+      "note": "Typed ADR schema, typed create/revision-guarded edit, entry validation, unresolved/unknown view; RecordTest 6 OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:16:54Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "tests/test_decisions.py"
+      ],
+      "note": "Transition table, owner words for rejected/deferred, superseded-by, approved derived per ADR revision from receipts; LifecycleTest 3 OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:16:55Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "tests/test_decisions.py"
+      ],
+      "note": "classify with D-023 tests, append-only conflicts with engine per-requirement content revision, both resolution kinds, trimmed case-insensitive must; ClassificationAndConflictTest 4 OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:16:55Z",
+      "generation": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "tests/test_decisions.py"
+      ],
+      "note": "eligibility/require_eligible, problems name fields and refs only; EligibilityTest OK",
+      "agent": "claude-code",
+      "at": "2026-12-09T09:16:56Z",
+      "generation": 1
+    }
+  },
   "checks": [],
   "checkpoints": [
     {
@@ -167,6 +224,51 @@
       "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2",
       "valid": true,
       "changed_files": 0
+    },
+    {
+      "at": "2026-12-09T06:36:33Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "6ddfd03798f571dd6f4df75dd8dec49a5d198935346672ecaf258dcac70f43fd",
+      "valid": true,
+      "changed_files": 5,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-09T09:16:55Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "4a19003d37f76b6111e0785aabfb4def4b89d2e65e5698f56262372b5d3cf15c",
+      "valid": true,
+      "changed_files": 5,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-09T09:16:55Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "4a19003d37f76b6111e0785aabfb4def4b89d2e65e5698f56262372b5d3cf15c",
+      "valid": true,
+      "changed_files": 5,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-09T09:16:55Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "4a19003d37f76b6111e0785aabfb4def4b89d2e65e5698f56262372b5d3cf15c",
+      "valid": true,
+      "changed_files": 5,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-09T09:16:56Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "4a19003d37f76b6111e0785aabfb4def4b89d2e65e5698f56262372b5d3cf15c",
+      "valid": true,
+      "changed_files": 5,
+      "step": "S5"
     }
   ],
   "decisions": [],
@@ -264,6 +366,41 @@
       "event": "preflight",
       "agent": "claude-code",
       "valid": true
+    },
+    {
+      "at": "2026-12-09T06:36:33Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:16:55Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:16:55Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:16:55Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-09T09:16:56Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -278,7 +415,7 @@
       "captured_at": "2026-12-09T06:21:49Z"
     }
   },
-  "updated_at": "2026-12-09T06:22:10Z",
+  "updated_at": "2026-12-09T09:16:56Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -292,8 +429,14 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-09T06:22:10Z",
-    "fingerprint": "4b263e951506a3862717f45b55874ba6bcd703bc7511378ac194677ccde1d9a2",
-    "changes": {}
+    "at": "2026-12-09T09:16:56Z",
+    "fingerprint": "4a19003d37f76b6111e0785aabfb4def4b89d2e65e5698f56262372b5d3cf15c",
+    "changes": {
+      "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "01c08d1411c18d9cbb75665decdf48ba8290400e",
+      "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "1e0113351febfd8c12b37bf3387b4415e7c63ba4",
+      "tests/helpers.py": "4241cbc0061361534d22d68e45c7095a43007d24",
+      "tests/test_decisions.py": "8873f2646834b15fc67c55a04586ff04c5ae7792",
+      "tests/test_engineering_store.py": "aa006cc5b96d2af71f513bfbb787330638c13207"
+    }
   }
 }
