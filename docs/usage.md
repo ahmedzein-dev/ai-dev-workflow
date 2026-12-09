@@ -268,7 +268,7 @@ no profile is confirmed, or when a confirmed profile is missing, modified or inv
 same ID from several profiles are merged and list every source profile. Each topic shows whether it is applied,
 not applicable with a recorded reason, or unrecorded. Record a topic as applied with `depth TASK --topic ID` and as not
 applicable with `depth TASK --topic-na ID=REASON --expect-revision REVISION`; the reason is required, is checked for
-secrets, and a topic cannot be both. The record is an optional `topics_na` field of the depth metadata, so older tasks
+secrets, and the latest disposition of a topic replaces the earlier one (a topic is never both). The record is an optional `topics_na` field of the depth metadata, so older tasks
 read unchanged and the report never rewrites them.
 
 For UI work (a confirmed frontend or mobile profile, or affected paths that match their applicability) the design topics

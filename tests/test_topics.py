@@ -69,17 +69,23 @@ class ApplicabilityRecordTest(TopicsTestCase):
         self.wf("depth", "favorites", "--topic-na", "accessibility", "--expect-revision", self.revision(), expect=1)
         self.assertEqual(before, self.state())
 
-    def test_topic_cannot_be_both_applied_and_not_applicable(self):
+    def test_a_topic_is_never_both_and_the_latest_disposition_wins(self):
         self.update(topics=["state"])
         before = self.state()
         with self.assertRaisesRegex(WorkflowError, "both applicable and not applicable"):
-            self.update(topics_na=[("state", "Changed my mind")])
-        with self.assertRaisesRegex(WorkflowError, "both applicable and not applicable"):
             self.update(topics=["accessibility", "perf"], topics_na=[("perf", "Not relevant here")])
         self.assertEqual(before, self.state())
-        self.update(topics_na=[("perf", "Not relevant here")])
-        with self.assertRaisesRegex(WorkflowError, "both applicable and not applicable"):
-            self.update(topics=["perf"])
+        # Not applicable replaces an earlier applied record.
+        self.update(topics_na=[("state", "Changed my mind")])
+        depth_state = self.state()["depth"]
+        self.assertNotIn("state", depth_state.get("topics", []))
+        self.assertEqual("Changed my mind", depth_state["topics_na"]["state"])
+        # Applied replaces an earlier not-applicable record, and the field is dropped when empty.
+        self.update(topics=["state"])
+        depth_state = self.state()["depth"]
+        self.assertIn("state", depth_state["topics"])
+        self.assertNotIn("topics_na", depth_state)
+        self.assertTrue(depth.valid_metadata(depth_state))
 
     def test_metadata_validator(self):
         base = {"observations": []}

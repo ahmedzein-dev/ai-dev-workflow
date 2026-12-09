@@ -971,22 +971,30 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                 if len(combined) > 64:
                     raise WorkflowError("Depth scope evidence exceeds 64 entries.")
                 metadata[field] = combined
+        same_call = sorted(set(topics) & {topic for topic, _ in topics_na})
+        if same_call:
+            raise WorkflowError("A topic cannot be both applicable and not applicable in one command: "
+                                + ", ".join(same_call) + ".")
         if topics_na:
             recorded = {}
             for topic, why in topics_na:
                 if not TOPIC_ID.fullmatch(topic):
                     raise WorkflowError(f"'{topic}' is not a topic ID. Use --topic-na ID=REASON.")
                 recorded[topic] = checked_text(why, f"The reason topic '{topic}' does not apply")
-            both = sorted((set(recorded) | set(metadata.get("topics_na", ()))) & (set(topics) | set(metadata.get("topics", ()))))
-            if both:
-                raise WorkflowError("A topic cannot be both applicable and not applicable: " + ", ".join(both) + ".")
             merged = {**metadata.get("topics_na", {}), **recorded}
             if len(merged) > 64:
                 raise WorkflowError("Topic dispositions exceed 64 entries.")
             metadata["topics_na"] = dict(sorted(merged.items()))
-        elif topics and set(topics) & set(metadata.get("topics_na", ())):
-            raise WorkflowError("A topic cannot be both applicable and not applicable: "
-                                + ", ".join(sorted(set(topics) & set(metadata["topics_na"]))) + ".")
+            if metadata.get("topics"):
+                # The latest disposition wins: a topic recorded as not applicable is no longer applicable.
+                metadata["topics"] = [t for t in metadata["topics"] if t not in recorded]
+        elif topics and metadata.get("topics_na"):
+            # Recording a topic as applicable replaces an earlier not-applicable disposition.
+            remaining = {t: why for t, why in metadata["topics_na"].items() if t not in topics}
+            if remaining:
+                metadata["topics_na"] = remaining
+            else:
+                metadata.pop("topics_na")
         if observations is not None:
             if reason is not None or len(observations) > MAX_OBSERVATIONS:
                 raise WorkflowError("Supply at most 16 observations without a resolution reason.")
