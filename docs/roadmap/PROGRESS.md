@@ -13,7 +13,7 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
-| MVP progress | **47 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
+| MVP progress | **49 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
 | Release | v1.0.4 published 2026-12-08 (tag on `0f1e8aa`); installed managing engine v1.0.4. v1.0.3 was published 2026-12-06 |
 | Authorization boundary | Bundle 1 is authorized by the owner (2026-12-08); each feature still needs its own approved specification and plan. No release after v1.0.4 is authorized. See [HANDOVER.md](HANDOVER.md) |
 | Blockers | TD-19 remains open |
@@ -30,7 +30,7 @@ history in MASTER_ROADMAP §9.
 | 2 | 6 / 20 | 6 / 14 | In progress under D-046 |
 | 3 | 10 / 13 | 10 / 11 | In progress under D-046 |
 | 4 | 12 / 13 | 12 / 13 | In progress under D-046 |
-| 5 | 7 / 14 | 7 / 11 | Planned (MVP complete) |
+| 5 | 9 / 14 | 9 / 11 | Planned (MVP complete) |
 | 6 | 1 / 20 | — | Planned (ORE v1); F6.0.2 done early for D-037 |
 | 7 | 0 / 15 | — | Planned |
 | 8 | 0 / 8 | — | Planned |
@@ -48,12 +48,18 @@ history in MASTER_ROADMAP §9.
 
 ## Log
 
+### 2026-12-09 — P-C closed (MVP 49 / 64)
+
+- P-C (F5.3.1 plan approval requires approved and current decisions; F5.3.2 staleness, re-evaluation, `staleness` and `amendment`) closed as **Completed with Limitations** (`b2-pc-decision-gates`, L3). Cross-platform CI 7/7 on the exact candidate (run 48365067620, commit `23a23cc91d42`). Mandatory `unit` run once (544 s).
+- Limitations: citation detection does not cover look-alike letters from other scripts or IDs split across lines; ADR validation costs about 2.2 to 5.1 s per `approval_status` call at 64 cited ADRs (TD-38); one owner-authorized redaction of three absolute home paths in discovery metadata (TD-34). Re-entering the stage machine to record CI archived the audit and report; the audit was re-established by a focused independent delta review traced to the original audit (recorded under TD-36, TD-37, CF-04).
+- Remaining MVP features: 15 (F2.5.1, F2.5.2, F2.5.3, F2.6.2, F2.6.3, F2.3.2, F2.3.3, F2.2.2, F1.6.1, F1.6.3, F1.7.4, F3.4.2, F4.5.1, F5.6.1, F5.6.2). Preparation records: `docs/roadmap/` on `docs/bundle3-prep` (findings register, inventory, technical debt, split, specification drafts). No release, tag or installed-engine replacement is authorized.
+
 ### 2026-12-09 — Bundle 1 and Bundle 2 integrated (MVP 47 / 64)
 
 - P-A (F2.7.3, F4.2.1, F4.3.2, F4.3.4), P-B (F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.5.2), F1.7.2 and F1.1.2 closed as **Completed with Limitations**; F1.7.1 closed earlier on the same basis (`f1-7-1-completion`). They were integrated as one candidate (`integration/bundle-1-2`, code fingerprint `18de021e9e1c`) with one cross-platform CI run (7/7, run 48343949813 on `92dd75d5bb61`).
 - Mandatory per-task `unit` runs on the same fingerprint: 526, 592, 506 and 484 s (about 35 min for four identical executions; the engine has no cross-task reuse). Recorded as F2.5.3 evidence with the earlier three avoidable reruns (about 25 min, estimated).
 - Owner approved the consolidated goldens (help `4b30cb9c`, status-task `7e278c2b`, refusals `e67eaa67`). Limitations: P-A and P-B audits predate consolidation (a delta review covered the integration interfaces); F1.1.2 secret protection is a documented limit; F1.7.2 claims no usability improvement; F1.7.1 keeps its disclosed limitations (Python 3.9 local evidence without retained log; the CI matrix now also ran Python 3.9 on this candidate).
-- P-C (F5.3.1, F5.3.2) has its approved plan and is unblocked; F2.5.3 (check-specific staleness, L3, Bundle 3) has an approved design direction.
+- P-C (F5.3.1, F5.3.2) was closed later the same day (see above); F2.5.3 (check-specific staleness, L3, Bundle 3) has an approved design direction.
 
 ### 2026-12-09 — Profiles and discovery content completed (MVP 34 / 64)
 

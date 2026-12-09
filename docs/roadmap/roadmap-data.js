@@ -9,7 +9,7 @@ window.ROADMAP = {
  "current": {
   "phase": 1,
   "next": {
-   "en": "Bundle 1 and Bundle 2 are integrated (MVP 47 / 64, each closed as Completed with Limitations with 7/7 CI on the consolidated candidate): F1.1.2, F1.7.1, F1.7.2, F2.7.3, F4.2.1, F4.3.2, F4.3.4, F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.5.2. P-C (F5.3.1, F5.3.2) is next on its approved plan. See HANDOVER.md.",
+   "en": "Bundle 1 and Bundle 2 are integrated (MVP 49 / 64; P-A, P-B, F1.7.1, F1.7.2 and F1.1.2 closed as Completed with Limitations with 7/7 CI on the consolidated candidate, and P-C (F5.3.1, F5.3.2) closed as Completed with Limitations with 7/7 CI on its own candidate, run 48365067620): F1.1.2, F1.7.1, F1.7.2, F2.7.3, F4.2.1, F4.3.2, F4.3.4, F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.3.1, F5.3.2, F5.5.2. Bundle 3 is next (see docs/roadmap/BUNDLE3_EXECUTION_SPLIT.md on docs/bundle3-prep). See HANDOVER.md.",
    "ar": "اكتملت F2.7.2 (الحد الأدنى العملي 25 / 64). تستمر الحزمة الأولى بميزات الأسئلة والملفات والاستخدام؛ وتحتاج كل ميزة مواصفاتها وخطتها المعتمدتين. انظر HANDOVER.md."
   }
  },
@@ -1339,7 +1339,7 @@ window.ROADMAP = {
        "t": "Plan approval requires every cited decision to be approved and current",
        "pri": "P0",
        "eff": "S",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F5.1.1"
        ],
@@ -1350,7 +1350,7 @@ window.ROADMAP = {
        "t": "Staleness: requirement/constraint change → decisions need re-evaluation → dependent plans lose validity",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F2.7.3"
        ],
