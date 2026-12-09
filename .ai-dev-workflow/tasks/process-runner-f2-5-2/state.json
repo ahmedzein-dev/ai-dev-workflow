@@ -6,7 +6,7 @@
   "created_at": "2026-12-09T18:17:55Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.2 (owner directive: continue the approved parallel execution; spec and plan approvals are required before implementation)",
-  "stage": "SPECIFICATION",
+  "stage": "SPEC_APPROVAL",
   "status": "active",
   "outcome": null,
   "template": {
@@ -30,31 +30,31 @@
   },
   "approvals": {},
   "spec_review": {
-    "spec_sha256": "204aef6b5a8d317e9d9bd8c076e7a0cf77b7ec910f2626d18de9dc0252ab25a1",
+    "spec_sha256": "ef6d6a258264fd5f2a8b86e1a736b1c32c5c3f0f3b7fb801e0d4f8c638ab9654",
     "rules": {
       "J1": {
         "status": "pass",
         "note": "each FR names an observable result and a test in the AC list",
         "agent": "claude-code",
-        "at": "2026-12-09T18:19:53Z"
+        "at": "2026-12-09T18:20:49Z"
       },
       "J2": {
         "status": "pass",
         "note": "each edge case states the engine's behavior and is mapped to an AC or FR",
         "agent": "claude-code",
-        "at": "2026-12-09T18:19:53Z"
+        "at": "2026-12-09T18:20:49Z"
       },
       "J3": {
         "status": "pass",
         "note": "follows core/checks.py execute() (single subprocess call site) and the infra layer used by infra/gitutil.py; new module infra/process.py imports no core, store or api",
         "agent": "claude-code",
-        "at": "2026-12-09T18:19:53Z"
+        "at": "2026-12-09T18:20:49Z"
       },
       "J4": {
         "status": "pass",
         "note": "every FR is mapped to an AC or Done-when item via review --map",
         "agent": "claude-code",
-        "at": "2026-12-09T18:19:53Z"
+        "at": "2026-12-09T18:20:49Z"
       }
     },
     "map": {
@@ -185,6 +185,19 @@
       "agent": "claude-code",
       "level": "L3",
       "reason": "L3 as listed in the owner-accepted Bundle 3 split (2026-12-09): shared execution path and cross-platform process control"
+    },
+    {
+      "at": "2026-12-09T18:20:49Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "ef6d6a25"
+    },
+    {
+      "at": "2026-12-09T18:20:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
     }
   ],
   "baseline": {
@@ -194,7 +207,7 @@
       "captured_at": "2026-12-09T18:17:55Z"
     }
   },
-  "updated_at": "2026-12-09T18:20:24Z",
+  "updated_at": "2026-12-09T18:20:49Z",
   "depth": {
     "observations": [
       {

@@ -31,6 +31,16 @@ As an engineering owner, I want a timed-out test run to leave no stray processes
 
 **Dependency assumptions:** Designed on `phase-1/foundations` (P-C closed, MVP 49 / 64). F2.3.2 consumes `run_process` through contract C5; F2.6.2 adds one trust call before `execute`; F2.5.1 adds result fields after it; neither edits `infra/process.py`. The runner changes no approval, evidence, context or fingerprint semantics.
 
+**Affected requirements:** F2.5.2 in the Practical MVP roadmap (TD-11 timeouts kill only the direct child, TD-12 output held in memory; permanent regression tests for both Windows controller failures, D-037 FA-3); Bundle 3 contract C5 (shared process runner for F2.3.2) and C6 (single call site in the check path); AI-3 (failure causes) is served by returning raw exit and signal facts that F2.5.1 records.
+
+**Impact notes:** New `infra/process.py` (runner, Windows job object through `ctypes`); `core/checks.py` `execute()` becomes a thin wrapper that keeps its signature; one added fail-closed rule in `api.run_check` for truncated analyzer output; new `tests/test_process.py` and additions to the existing check tests; documentation (usage guide, security reference, CHANGELOG). No change to state schema, approvals, evidence, contexts, fingerprints, CLI options or help text.
+
+**Relevant questions:** Which platform behaviors differ (POSIX sessions and process groups, Windows jobs and the nested-job case on CI runners), what output volume is realistic (verbose test runs), what a check does with standard input, and what happens to background processes. Network and user-interface questions are not applicable to a local command line engine.
+
+**Applicable NFRs:** Python 3.9 standard library only (`ctypes` on Windows only); retained memory bounded by the cap regardless of output size; no shell; anonymous owner-only temporary files removed on every path; no secret persisted by the runner; deterministic result for the same program output; Windows, macOS and Ubuntu on Python 3.9 and 3.13 in CI; run overhead for a short-lived program is the process start plus file creation (measured and recorded in the plan; no bound is claimed before measurement).
+
+**Failure cases:** A program that cannot start, cannot be found, ignores termination, spawns children, closes or never reads standard input, writes more than a pipe buffer or more than the cap, dies from a signal, leaves background processes, runs where a job object cannot be created, or is interrupted each produce the specified result or a named error with no leftover temporary file and no surviving group member (EC-1 to EC-15).
+
 ---
 
 ## 2. Edge Cases
