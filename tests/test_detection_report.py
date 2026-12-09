@@ -332,6 +332,10 @@ class DetectionReportTests(WorkflowTestCase):
         for output in (text, as_json):
             self.assertNotIn("ghp_", output)
         self.assertIn("[path withheld]", text)
+        # detection is separate from rendering: the workflow is still detected and its command still reported
+        items = [i for i in self.report()["items"] if i["category"] == "ci"]
+        self.assertTrue(any(i["name"] == "make build" and "line" in i["evidence"] for i in items))
+        self.assertTrue(any(i["name"] == "GitHub Actions" for i in items), [i["name"] for i in items])
         for odd in (".github/workflows/pw-correcthorse.yml", ".github/workflows/ci-hunter2k3j9x8.yml"):
             self.write(odd, "jobs:\n  a:\n    steps:\n      - run: make build\n")
         text = self.wf("detect")

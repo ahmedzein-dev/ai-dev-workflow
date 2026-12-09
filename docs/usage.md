@@ -168,7 +168,14 @@ A withheld command shows `[command withheld]` with its file and line, and the to
 one, so the tool still appears under tools on PATH. Many ordinary commands (`echo`, `mkdir -p`, scripts, custom `npm run`
 script names, `Makefile` targets outside the fixed words, anything with an argument value) are therefore not shown. A
 file path is printed only in a plain bounded shape without a key-like prefix or a long opaque run, and the file name of a CI file only when it is one of a few fixed
-names (`ci`, `main`, `test`, `build`, `lint`, `release`, `deploy` and similar); otherwise it shows as `[path withheld]`. Keep secrets out of CI command
+names (`ci`, `main`, `test`, `build`, `lint`, `release`, `deploy` and similar); otherwise it shows as `[path withheld]`. Limits of secret protection, stated plainly: the report is a structure report, not a secret scanner. The closed
+vocabulary protects CI command text only. Names and paths of other items (directories, dependency files, migration
+folders, image repositories, dependency, service and resource names) come from the repository and are printed as found,
+after only masking of URL user information, a check for key-like prefixes and long opaque runs, and the image tag
+rules; a short or unprefixed secret-like directory name is therefore printed, in the text and the JSON output and in the
+skipped-files list. Withholding hides a CI command, not its existence: its line number, key and file presence, and the
+tool it implies, are still reported. Only GitHub Actions, GitLab CI, CircleCI and Azure Pipelines files are read. The
+report never reads `.env` or other secret files and never runs anything. Keep secrets out of CI command
 lines. Image names and other items carry only keys, names and images: user information (everything before the last `@`)
 and digests are removed, and a key-like or long mixed tag is replaced by `[tag withheld]`.
 
