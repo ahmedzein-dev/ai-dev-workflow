@@ -5,9 +5,7 @@
 Written by `workflow.py run`; do not edit between the markers.
 
 <!-- aidw:checks:start -->
-| Check | Status | Summary | Code fingerprint | When | Agent |
-|---|---|---|---|---|---|
-| privacy | passed | Scanned 573 files: no findings. | `31a1c75699` | 2026-12-09T06:25:55Z | claude-code |
+_No checks recorded yet. Run `workflow.py run <task> <check>`._
 <!-- aidw:checks:end -->
 
 ## Acceptance matrix
@@ -27,4 +25,4 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 
 [What could not be run or verified (device, service, credential, backend), and why. Write "None — <reason>" if there are none.]
 
-<!-- aidw:evidence-revision 1 -->
+<!-- aidw:evidence-revision 2 -->
