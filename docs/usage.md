@@ -147,21 +147,29 @@ can be missed or reported at lower confidence.
 The command is read-only: it writes and applies nothing, runs no detected tool, and prints only keys, names and
 commands, never configuration values.
 
-CI commands are shown only when they are provably harmless, and everything else is withheld. A command is printed
-only if each shell segment (split on `&&`, `||`, `;` and `|`) is `cd <path>` or starts with a known build, test or
-lint tool (npm, yarn, pnpm, pip, pipx, uv, poetry, python, pytest, tox, go, cargo, make, cmake, mvn, gradle, dotnet,
-flutter, dart, bundle, rake, composer, php, ruff, mypy, eslint, prettier, black; `terraform` fmt, validate, plan or
-init; `docker` build, compose config or compose build; `kubectl` apply, get or diff; `helm` lint or template; `git`
-status, diff or log), and every other token is either a flag without a value (`--name`) or a plain word or path of at
-most 60 characters using only letters, digits, `_`, `.`, `/` and `-`. A token with any other character (`=` `:` `@`
-`%` `$` quotes, brackets, redirects, wildcards and so on), a long mixed letter-and-digit word, a key-like prefix, or a
-word such as login, config, secret, exec or publish withholds the whole command, as does any credential keyword
-(secret, token, password, credential, auth, key, cookie, bearer, login, session) or a password flag of a credential tool.
-Multi-line items, `\` continuations and any block (`|` or `>`) containing a withheld line are withheld as a whole.
+CI commands are shown only when they match a closed, conservative shape; everything else is withheld. This reduces
+what can leak but is not a guarantee. A command is printed only if each shell segment (split on `&&`, `||`, `;` and
+`|`) is `cd <word or path>` or starts with a known build, test or lint tool (npm, yarn, pnpm, pip, pipx, uv, poetry,
+python, python3, pytest, tox, go, cargo, make, cmake, mvn, mvnw, gradle, gradlew, dotnet, flutter, dart, bundle, rake,
+composer, php, ruff, mypy, eslint, prettier, black; `terraform` fmt, validate, plan or init; `docker` build, compose
+config or compose build; `kubectl` apply, get or diff; `helm` lint or template; `git` status, diff or log), and every
+other token has one of three shapes: a flag of lowercase letters and hyphens with no value (`--name`, at most 21
+characters after the dashes), a lowercase word of letters and hyphens (at most 31 characters), or a lowercase path of
+`/`-separated segments of `a-z`, `0-9`, `_`, `.` and `-` (at most 40 characters, at most four digits in all and no run
+of four digits, no segment of 12 or more characters mixing letters and digits, and no segment starting with a key-like
+prefix such as `ghp_`, `sk_`, `akia`, `xox` or `eyj` after a `/` or a `.`). Any uppercase letter, quote, `=`, `:`, `@`,
+`$`, redirect or other character, any tool outside the list, or a word such as login, logout, auth, config, secret,
+exec, publish or token makes the whole command withheld, as does text containing secret, token, passw, credential,
+auth, cookie, bearer, login, session, an API or private key, a `NAME_PAT=` or `...key=` assignment, `--key`, `<<<`, or a
+password flag of a credential tool. Multi-line items and `\` continuations are withheld, and a block scalar (`|`, `>`,
+`|-`, `>-`, `|+`) prints only if every line of it prints, otherwise the whole block is withheld.
+
 A withheld command shows `[command withheld]` with its file and line, and the tool it implies when that tool is a known
-one, so the tool still appears under tools on PATH. Many ordinary commands (`echo`, `mkdir -p`, scripts, anything with
-an argument value) are therefore not shown. Items other than commands carry only keys, names and images, with user
-information removed.
+one, so the tool still appears under tools on PATH. Many ordinary commands (`echo`, `mkdir -p`, scripts, `Makefile` or
+`README.md`, anything with an argument value or an uppercase letter) are therefore not shown. Documented limit: a plain
+lowercase word or path can still be a secret, so a printed command is not proven safe; keep secrets out of CI command
+lines. Image names and other items carry only keys, names and images: user information (everything before the last `@`)
+and digests are removed, and a key-like or long mixed tag is replaced by `[tag withheld]`.
 
 `discover` and the setup
 recommendations are unchanged.

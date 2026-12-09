@@ -77,7 +77,7 @@ CREDENTIAL_TOOLS = {"redis-cli", "zip", "unzip", "7z", "mysql", "mysqldump", "ma
                     "sftp", "openssl", "gpg"}
 TOOL_SECRET_FLAG = re.compile(r"(?<!\S)-(?:a|P|p|k|K|e|pass|passin|passout)\S*")
 URL_USERINFO_MASK = re.compile(r"(?<=://)[^/\s]*@")
-BARE_USERINFO = re.compile(r"(?<![\w.@-])[^\s/@:\"']+:[^\s/@]+@(?=[\w.-]+[/:\s]|[\w.-]+$)")
+BARE_USERINFO = re.compile(r"(?<![\w.@-])[^\s/@:\"']+:[^\s/]*@(?=[\w.-]+(?:[/:\s]|$))")
 BLOCK_SCALAR = re.compile(r"^[|>][+\-0-9]*\s*(?:#.*)?$")
 KEY_LINE = re.compile(r"^(\s*)((?:-\s+)*)([A-Za-z_][\w-]*)\s*:(?:\s+(.*?))?\s*$")
 
@@ -102,27 +102,34 @@ SAFE_SUBCOMMANDS: Dict[str, Set[Tuple[str, ...]]] = {"terraform": {("fmt",), ("v
                     "git": {("status",), ("diff",), ("log",)}}
 DENIED_WORDS = {"login", "logout", "auth", "config", "secret", "secrets", "exec", "publish", "adduser", "token",
                 "tokens", "credentials", "credential", "-e", "--env", "--env-file"}
-SAFE_FLAG = re.compile(r"^-{1,2}[A-Za-z][A-Za-z0-9-]{0,30}$")
-SAFE_WORD = re.compile(r"^[A-Za-z0-9_./-]{1,60}$")
-SECRET_PREFIX = re.compile(r"^(?:AKIA|ASIA|sk_|pk_|rk_|ghp_|gho_|ghs_|glpat|xox|eyJ|SG\.)")
+SAFE_FLAG = re.compile(r"^-{1,2}[a-z][a-z-]{0,20}$")
+SAFE_WORD = re.compile(r"^[a-z][a-z-]{0,30}$")
+SAFE_SEGMENT = re.compile(r"^[a-z0-9_.-]{1,24}$")
+SECRET_PREFIX = re.compile(r"(?i)(?:^|[/.])(?:ghp_|gho_|ghs_|ghu_|github_pat|sk_|pk_|rk_|akia|asia|xox|eyj|glpat|sg\.)")
 SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\|")
 
 
-def _safe_word(token: str) -> bool:
-    if SAFE_FLAG.match(token):
-        return True
-    if not SAFE_WORD.match(token) or SECRET_PREFIX.match(token):
+def _safe_path(token: str) -> bool:
+    """A path of lowercase `/`-separated segments, at most 4 digits in all and no run of 4 or more."""
+    if len(token) > 40 or token.endswith("//") or SECRET_PREFIX.search(token):
         return False
-    # A long mixed letter-and-digit word that is not a path looks like a key, not a file or a subcommand.
-    return not (len(token) >= 16 and "/" not in token and "." not in token
-                and re.search(r"\d", token) and re.search(r"[A-Za-z]", token))
+    if sum(ch.isdigit() for ch in token) > 4 or re.search(r"\d{4}", token):
+        return False
+    segments = token[:-1].split("/") if token.endswith("/") and len(token) > 1 else token.split("/")
+    return all(SAFE_SEGMENT.match(segment) and not SECRET_PREFIX.search(segment) and not (
+        len(segment) >= 12 and re.search(r"\d", segment) and re.search(r"[a-z]", segment)) for segment in segments)
+
+
+def _safe_word(token: str) -> bool:
+    """The closed shape for any printed token: a lowercase flag, a lowercase word or a lowercase path."""
+    return bool(SAFE_FLAG.match(token) or SAFE_WORD.match(token) or _safe_path(token))
 
 
 def _safe_segment(tokens: List[str]) -> bool:
     if not tokens:
         return False
     if tokens[0] == "cd":
-        return len(tokens) == 2 and bool(SAFE_WORD.match(tokens[1])) and not SECRET_PREFIX.match(tokens[1])
+        return len(tokens) == 2 and not SAFE_FLAG.match(tokens[1]) and _safe_word(tokens[1])
     tool, rest = tokens[0], tokens[1:]
     if tool not in SAFE_TOOLS:
         return False
@@ -391,6 +398,29 @@ def _base(rel: str) -> str:
     return PurePosixPath(rel).name
 
 
+TAG_PREFIX = re.compile(r"(?i)(?:^|[._-])(?:ghp_|gho_|ghs_|ghu_|github_pat|sk_|pk_|rk_|akia|asia|xox|eyj|glpat|sg\.)")
+
+
+def display_image(raw: str) -> str:
+    """An image reference without user information or digest, and with a key-like tag or odd name withheld."""
+    image = raw.strip("\"'")
+    if "@" in image:  # everything up to the last `@` is user information, unless it is a digest
+        head, tail = image.rsplit("@", 1)
+        image = head if re.match(r"^sha256:[0-9a-f]{64}$", tail) else tail
+    last = image.rsplit("/", 1)[-1]
+    name, tag = image, None
+    if ":" in last:
+        name, tag = image[:image.rindex(":")], image[image.rindex(":") + 1:]
+    if not re.match(r"^[A-Za-z0-9_./:${}-]+$", name) or SECRET_PREFIX.search(name):
+        return "[image withheld]"
+    if tag is not None:
+        mixed = len(tag) >= 16 and "." not in tag and re.search(r"\d", tag) and re.search(r"[A-Za-z]", tag)
+        if not re.match(r"^[A-Za-z0-9_.${}-]{1,24}$", tag) or TAG_PREFIX.search(tag) or mixed:
+            return name + ":[tag withheld]"
+        return f"{name}:{tag}"
+    return name
+
+
 def _image_database(image: str) -> Optional[str]:
     repo = image.split("@", 1)[0].rsplit("/", 1)[-1].split(":", 1)[0].lower()
     return DB_IMAGES.get(repo)
@@ -493,7 +523,7 @@ def _dockerfile(ctx: _Context, rel: str, body: str) -> None:
         match = re.match(r"(?i)^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?", line)
         if not match:
             continue
-        image = match.group(1)
+        image = display_image(match.group(1))
         if match.group(2):
             stages.add(match.group(2).lower())
         if image.lower() == "scratch" or image.lower() in stages:
@@ -538,7 +568,7 @@ def _compose(ctx: _Context, rel: str, body: str) -> None:
         elif current and indent > service_indent:
             image_key = re.match(r"^image\s*:\s*(\S+)", stripped)
             if image_key:
-                images[current[0]] = (_plain(image_key.group(1)), number + 1)
+                images[current[0]] = (display_image(_plain(image_key.group(1))), number + 1)
     for service, service_line in names:
         ctx.add("docker", f"Compose service {service}", rel, f"service: {service}", "high", service_line)
         image = images.get(service)

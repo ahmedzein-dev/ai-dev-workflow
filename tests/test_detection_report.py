@@ -14,7 +14,7 @@ from unittest import mock
 from helpers import WorkflowTestCase, git
 
 from aidw.adapters.detect import project_files
-from aidw.adapters.report import WITHHELD, detect_report, render_report, scan_commands
+from aidw.adapters.report import WITHHELD, command_is_safe, detect_report, render_report, scan_commands
 from aidw.adapters.safe_manifest import MAX_MANIFEST_BYTES
 
 SENTINEL = "s3cr3t-sentinel-9f2"
@@ -286,7 +286,13 @@ class DetectionReportTests(WorkflowTestCase):
                  f"lftp -u user,{S} h", f"smbclient -U u%{S} //h/s", f"vault write x value={S}",
                  f"heroku config:set X={S}", f"./deploy.sh {S}", f"npm run deploy {S}",
                  f"pip install --index-url https://x/{S}", f"make deploy {S}abcdef0123456789",
-                 "x" * 400 + f" --{PW} {S}"]
+                 "x" * 400 + f" --{PW} {S}",
+                 f"python scripts/upload_s3.py wJalrXUtnFEMI/K7MDENG/{S}", f"npm run deploy ./ghp_{S}",
+                 f"cd 9f86d081884c7d659a2feaa0c55ad015{S} && npm test", f"npm run deploy -pHunter2{S}",
+                 f"python seed.py admin Summer2024{S}", f"make deploy CorrectHorseBatteryStaple{S}",
+                 "python notify.py 4111111111111111", f"go test ./... abcd1234efgh5678.{S}",
+                 "npm run deploy ./ghp_abcdefghijk", "make x/akiaabcdefgh", "make y/sk_livexyz", "make a.xoxbabcde",
+                 "cd Summer2024 && npm test", "make --jobs=4", "npm run build --silent=true", "make Makefile"]
         report, text, as_json = self.ci_report(forms)
         commands = [i for i in report["items"] if i["category"] == "ci" and "line" in i["evidence"]]
         self.assertEqual({i["name"] for i in commands}, {WITHHELD})
@@ -294,6 +300,26 @@ class DetectionReportTests(WorkflowTestCase):
         for output in (text, as_json):
             self.assertNotIn(S, output)
         self.assertIn("docker", {i.get("tool") for i in commands})
+
+    def test_each_shape_rule_is_load_bearing(self):
+        for command in ("npm run deploy ./ghp_abcdefghijk", "make x/akiaabcdefgh", "make a/b.sk_xyz", "make y/xoxbabcde"):
+            self.assertFalse(command_is_safe(command), command)  # only the key-prefix check stops these
+        self.assertFalse(command_is_safe("cd Summer2024 && npm test"))  # cd takes a lowercase word or path only
+        self.assertFalse(command_is_safe("cd -x && npm test"))
+        self.assertFalse(command_is_safe("make --jobs=4"))  # a flag never carries a value
+        self.assertFalse(command_is_safe("make a1234"))  # no run of four digits
+        self.assertFalse(command_is_safe("make a1/b2/c3/d4/e5"))  # at most four digits in all
+        self.assertFalse(command_is_safe("make " + "a" * 41 + "/b"))
+        self.assertFalse(command_is_safe("make /abs/path"))
+        for command in ("make a b", "cd web && npm ci", "./gradlew build", "go test ./...", "make web/app-1.0"):
+            self.assertTrue(command_is_safe(command), command)
+        # a continuation joined into one command is withheld even when the joined text would pass
+        self.assertEqual([w for _, _, _, w in scan_commands("  run: |\n    make a \\\n      b\n", ("run",))],
+                         [True])
+        for header in (">", ">-", "|-", "|+"):
+            text = f"  run: {header}\n    make a\n    make Summer2024\n    make b\n"
+            self.assertEqual([w for _, _, _, w in scan_commands(text, ("run",))], [True, True, True], header)
+
 
     def test_multiline_leaks_are_withheld_as_a_whole(self):  # AC-4
         S = SENTINEL
@@ -345,14 +371,16 @@ class DetectionReportTests(WorkflowTestCase):
             self.assertEqual(tools[name]["evidence"]["detail"], "implied by CI command")
             self.assertEqual(tools[name]["confidence"], "medium")
 
-    def test_user_information_is_removed_from_images(self):
-        info = "user" + ":" + SENTINEL + "@"
-        self.write("Dockerfile", f"FROM {info}reg.io/app:1\n")
+    def test_user_information_and_key_like_tags_are_removed_from_images(self):
+        info = "user" + ":" + SENTINEL + "@x@"  # the password itself contains an `@`
+        self.write("Dockerfile", f"FROM {info}reg.io/app:1\nFROM app:ghp_{SENTINEL}\n")
         self.write("docker-compose.yml", f"services:\n  a:\n    image: https://{info}reg.io/app:2\n  b:\n"
-                   f"    image: {info}reg.io/app:3\n")
+                   f"    image: {info}reg.io/app:3\n  c:\n    image: app:9f86d081884c7d659a2feaa0c55ad015{SENTINEL}\n"
+                   f"  d:\n    image: app:sk_{SENTINEL}\n")
         for output in (self.wf("detect"), self.wf("detect", "--json")):
             self.assertNotIn(SENTINEL, output)
-            self.assertIn("***@reg.io/app", output)
+            self.assertIn("reg.io/app:1", output)
+            self.assertIn("app:[tag withheld]", output)
 
     def test_kustomize_ansible_cfg_and_other_malformed_yaml(self):  # M1
         self.write("k/kustomization.yaml", "resources:\n  - a.yaml\n")
