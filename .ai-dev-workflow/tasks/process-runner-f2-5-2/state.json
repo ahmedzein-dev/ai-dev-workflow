@@ -387,6 +387,44 @@
       "status": "passed",
       "summary": "Scanned 728 files: no findings.",
       "fingerprint": "71cb414f81110d8483def0f137c817266db136fc30be8ce2f0cf400a9a6d28f4"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-10T02:29:15Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "61ac7dda0d3c1fe099c10a1bf437fa2486946a44360daf5ca25a48e975bdb5a7",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 729 files: no findings.",
+      "fingerprint": "4d048414f5b2e095e0fea735d2cbf37c06ad3412983a7978b239cc72a070437e"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-10T02:29:16Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "362fb737594f382627c58835595d72ba385c0be6e850768bc3c2682ad1200b04",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 600.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=8)",
+      "fingerprint": "4d048414f5b2e095e0fea735d2cbf37c06ad3412983a7978b239cc72a070437e"
     }
   ],
   "checkpoints": [
@@ -767,6 +805,42 @@
       "agent": "claude-code",
       "from": "AUDIT",
       "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-10T02:29:14Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "TESTING",
+      "reason": "Windows CI exposed a defect in the test's handle-count helper (ctypes argtypes); fixed, re-running checks"
+    },
+    {
+      "at": "2026-12-10T02:29:16Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T02:39:16Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T02:40:07Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-10T02:40:08Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
     }
   ],
   "baseline": {
@@ -781,7 +855,7 @@
       "captured_at": "2026-12-09T18:32:44Z"
     }
   },
-  "updated_at": "2026-12-10T02:01:26Z",
+  "updated_at": "2026-12-10T02:40:08Z",
   "depth": {
     "observations": [
       {
@@ -822,7 +896,7 @@
       "tests/test_process.py": "1e43245b051ab0ffa5d08f2322d69f9cad59d7fb"
     }
   },
-  "matrix_context": "21408bb8344b4c3e79444e380dadce75904e1b0459237bb153d5c91e95c94293",
+  "matrix_context": "ab4d21aa7ce564bbbfd5e5de2d1c9eb12fe4a330abea19dee0708e408a57471c",
   "unresolved_evidence_findings": {
     "F-1": "Important",
     "F-2": "Important",
@@ -834,6 +908,6 @@
     "F-8": "Minor",
     "F-9": "Minor"
   },
-  "audit_context": "dd30a4ab21a84f695aab2ce62882a777862d0af7422ae4b67fca66bfa185387d",
-  "report_context": "e3b1f7a2c5b13ecd0b32ecad8ef0ace49a092da9a03443670f0d2efc071231e4"
+  "audit_context": "79fd1bec950a49cbf93d138eaed10f4dfc205b9466ce0e873940a6dd3ee20e9b",
+  "report_context": "106e9d363402ae0ff47a7e7a16b5ba7036bce51ae4986fada7693f5662fa0ec5"
 }

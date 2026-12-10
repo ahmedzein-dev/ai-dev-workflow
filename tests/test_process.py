@@ -378,6 +378,8 @@ class WindowsHandleTest(RunnerTestCase):
         from ctypes import wintypes
         kernel = ctypes.WinDLL("kernel32")  # type: ignore[attr-defined]
         kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel.GetProcessHandleCount.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel.GetProcessHandleCount.restype = wintypes.BOOL
         count = wintypes.DWORD()
         kernel.GetProcessHandleCount(kernel.GetCurrentProcess(), ctypes.byref(count))
         return int(count.value)
