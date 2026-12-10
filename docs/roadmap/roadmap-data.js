@@ -745,7 +745,7 @@ window.ROADMAP = {
        "t": "Evidence v2: HEAD commit, OS, tool versions (from the adapter registry), output SHA-256, optional redacted log file",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "F1.2.1"
        ],

@@ -13,7 +13,7 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
-| MVP progress | **51 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
+| MVP progress | **52 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
 | Release | v1.0.4 published 2026-12-08 (tag on `0f1e8aa`); installed managing engine v1.0.4. v1.0.3 was published 2026-12-06 |
 | Authorization boundary | Bundle 1 is authorized by the owner (2026-12-08); each feature still needs its own approved specification and plan. No release after v1.0.4 is authorized. See [HANDOVER.md](HANDOVER.md) |
 | Blockers | TD-19 remains open |
@@ -27,7 +27,7 @@ history in MASTER_ROADMAP §9.
 |---|---|---|---|
 | 0 | 15 / 15 | — | Done |
 | 1 | 12 / 29 | 12 / 15 | In progress |
-| 2 | 8 / 20 | 8 / 14 | In progress under D-046 |
+| 2 | 9 / 20 | 9 / 14 | In progress under D-046 |
 | 3 | 10 / 13 | 10 / 11 | In progress under D-046 |
 | 4 | 12 / 13 | 12 / 13 | In progress under D-046 |
 | 5 | 9 / 14 | 9 / 11 | Planned (MVP complete) |
@@ -47,6 +47,11 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | — | Planned (checklist from v1.1) |
 
 ## Log
+
+### 2026-12-10 — F2.5.1 evidence v2 closed (MVP 52 / 64)
+
+- F2.5.1 (task `evidence-v2-f2-5-1`, Completed; CI 7/7 on `77a0719`, run 48550569135): `environment` recorded before execution (HEAD, OS, engine Python, tool versions the project declares, never probed), the runner's output digest, optional `run --keep-log` redacted logs outside the project (20 kept per project), and the TD-39 step-attribution warning. Golden diff approved by the owner before verification (only `run --keep-log`). Independent review: 12 findings, 8 fixed, 4 Minor deferred.
+- Remaining MVP features: 12 (F2.5.3, F2.6.3, F2.3.2, F2.3.3, F2.2.2, F1.6.1, F1.6.3, F1.7.4, F3.4.2, F4.5.1, F5.6.1, F5.6.2). TD-48, TD-49 and the audit-disposition improvement stay mandatory under F2.6.3. No release, tag or installed-engine replacement.
 
 ### 2026-12-10 — F2.6.2 trust store closed (MVP 51 / 64)
 

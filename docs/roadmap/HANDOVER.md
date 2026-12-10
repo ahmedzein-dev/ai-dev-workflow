@@ -11,7 +11,7 @@ Verified 2026-12-06 against `phase-1/foundations` at `de4d1ca97f25dbcaf5d7fb19b3
 | Release | `v1.0.4` (annotated tag on `0f1e8aa`, GitHub release published 2026-12-08). Earlier: `v1.0.3` on `7586112` |
 | Installed managing engine | **v1.0.4**, user-level copy `~/.agents/skills/ai-dev-workflow`, symlinked from `~/.claude/skills/` and `~/.gemini/config/skills/`. Backup of v1.0.3: `~/.aidw-backups/ai-dev-workflow-v1.0.3-20261208` |
 | Engine rule | The installed stable engine manages every task (self-hosting). Never replace it with a development copy without separate owner authorization |
-| Roadmap | 20 phases, **239** features; **Practical MVP 64** (51 completed, 13 planned); 21 deferred; progress 51 / 64. Verified by `tests/test_roadmap_data.py` |
+| Roadmap | 20 phases, **239** features; **Practical MVP 64** (52 completed, 12 planned); 21 deferred; progress 52 / 64. Verified by `tests/test_roadmap_data.py` |
 | Closed tasks | UXR-6, `f1-7-1-completion`, `b2-pa-requirements-trace`, `b2-pb-decisions`, `ux-next-action-f1-7-2`, `f1-1-2-detection-report` (all Completed with Limitations), `practical-mvp-roadmap` (Completed) |
 | Last CI | run 47623898099 on `de4d1ca`: success. Release candidate `7586112`: 7/7 |
 
