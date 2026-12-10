@@ -756,7 +756,7 @@ window.ROADMAP = {
        "t": "Process runner: new process group/session (job object on Windows), kill the group on timeout, stream output to a temp file or drain pipes while running (TD-11, TD-12; both failure modes reproduced on Windows by the F6.0.2 trial: a venv launcher child and a blocked 4 KB pipe; both kept as permanent regression tests, D-037 FA-3)",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "E1.0"
        ],
