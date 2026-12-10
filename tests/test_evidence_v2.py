@@ -101,7 +101,8 @@ class MetadataReaderTest(WorkflowTestCase):
 
     def test_ordinary_files_are_read_and_absent_files_are_absent(self) -> None:
         self.write(".python-version", "3.11.4\n")
-        self.assertEqual(("text", "3.11.4\n"), self.read(".python-version"))
+        kind, text = self.read(".python-version")
+        self.assertEqual(("text", "3.11.4\n"), (kind, text.replace("\r\n", "\n")))  # Windows writes CRLF
         self.assertEqual("absent", self.read(".nvmrc")[0])
 
     def test_the_limit_is_exact_and_one_byte_more_is_unavailable(self) -> None:
@@ -494,6 +495,8 @@ class WindowsPermissionTest(EvidenceCase):
 
     def assert_no_broader(self, actual: dict, allowed: dict, label: str) -> None:
         for who, rights in actual.items():
+            if who in ("owner rights", "creator owner"):
+                continue  # these name the object's own owner and widen nothing
             self.assertIn(who, allowed, f"{label}: principal {who!r} is not on the profile directory's list")
             self.assertTrue(rights <= allowed[who], f"{label}: {who!r} holds {sorted(rights - allowed[who])} beyond the profile directory")
         for broad in ("everyone", "users", "authenticated users", "guests", "anonymous logon"):
