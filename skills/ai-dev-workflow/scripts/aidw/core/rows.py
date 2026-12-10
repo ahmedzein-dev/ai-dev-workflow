@@ -7,7 +7,7 @@ anything the rule cannot place, is judgment."""
 from __future__ import annotations
 
 import re
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 CHECK_KIND = "check-backed"
 JUDGMENT_KIND = "judgment-based"

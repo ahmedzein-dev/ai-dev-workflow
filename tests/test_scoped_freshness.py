@@ -109,7 +109,7 @@ class ScopedFreshnessTest(ScopedCase):
         self.assertIn("A0 attestation", out)
         self.assertIn("Not verified: tool versions", out)
         for word in ("equal", "same", "equivalent"):
-            self.assertNotIn(word, "\n".join(l for l in out.splitlines() if l.startswith("Scope:")).lower())
+            self.assertNotIn(word, "\n".join(ln for ln in out.splitlines() if ln.startswith("Scope:")).lower())
 
     def test_the_declaration_changes_the_definition_and_an_older_result_is_never_revived(self):  # EC-6, EC-34
         self.setup_scoped()

@@ -10,7 +10,6 @@ from unittest import mock
 from helpers import FILLED_PLAN, FILLED_SPEC, PY, WorkflowTestCase
 from aidw import api
 from aidw.store.lock import locked_records
-from aidw.store.state import save_state
 
 
 class SharedCase(WorkflowTestCase):
@@ -258,7 +257,6 @@ class SharedRunTest(SharedCase):
 
     def test_an_unconfirmed_command_is_refused_before_anything_runs(self):
         self.setup_tasks()
-        from aidw.store import trust as trust_store
         with mock.patch.object(api, "_trust_gate", side_effect=api.WorkflowError("not confirmed")):
             with self.assertRaises(api.WorkflowError):
                 self.shared()

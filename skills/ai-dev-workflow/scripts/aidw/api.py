@@ -30,7 +30,6 @@ from aidw.core.checks import (TRUNCATED_ERROR, analyzer_key, analyzer_verdict, b
                               regenerate_check_block)
 from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import trust as trust_core
-from aidw.core import environment as environment_core
 from aidw.infra import process as process_runner
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
@@ -54,7 +53,7 @@ from aidw.core.spec import plan_check as _plan_check
 from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
 from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
-from aidw.infra.gitutil import change_set, code_fingerprint, code_snapshot, find_repo, git_baseline, git_proc, snapshot_fingerprint
+from aidw.infra.gitutil import change_set, code_fingerprint, code_snapshot, find_repo, git_baseline, snapshot_fingerprint
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
 from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, TOPIC_ID, checked_text
@@ -274,9 +273,9 @@ def validate_task(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any]) -> Tup
     if stage_i >= STAGES.index("AUDIT"):
         rows, problems = parse_matrix(repo, slug)
         errors += [f"verification.md: {p}" for p in problems]
-        for check, result, freshness in check_freshness(repo, state, cfg):
+        for check, outcome, freshness in check_freshness(repo, state, cfg):
             if freshness != "fresh":
-                warnings.append(freshness_problem(check, freshness, result) if freshness in ("invalid", NOT_ESTABLISHED)
+                warnings.append(freshness_problem(check, freshness, outcome) if freshness in ("invalid", NOT_ESTABLISHED)
                                 else f"{check_label(check)} is {freshness}.")
     if stage_i >= STAGES.index("FINAL_REPORT") and state["status"] != "closed":
         audit = audit_checked(repo, state)
@@ -1297,7 +1296,7 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
             old = state.get("matrix_components")
             differing = [n for n in ("binding", "definitions", "code") if isinstance(old, dict) and old.get(n) != components[n]]
             if differing == ["code"]:  # F2.5.3: only the code moved, so the matrix stays in place (FR-4)
-                ev.keep_matrix(root, state, f"[Not Verified by the engine: the code changed ({str(old['code'])[:10]} to "
+                ev.keep_matrix(root, state, f"[Not Verified by the engine: the code changed ({str((old or {}).get('code'))[:10]} to "
                                             f"{fingerprint[:10]}); reconfirm this row against the current code. It was Passed before.]")
             else:
                 ev.refresh_review(root, state, reset_matrix=True)

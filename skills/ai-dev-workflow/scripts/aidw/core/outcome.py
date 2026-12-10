@@ -8,7 +8,7 @@ from aidw.core import evidence as ev
 from aidw.core.gates import (approval_status, audit_checked, audit_is_current, check_freshness, check_label, current_steps, expected_items,
                              freshness_problem, plan_steps, reference_problems, report_context, scope_notes)
 from aidw.infra.gitutil import code_fingerprint
-from aidw.records.parsers import blocking_deps, parse_audit, parse_matrix
+from aidw.records.parsers import blocking_deps, parse_matrix
 from aidw.store.config import task_dir
 
 

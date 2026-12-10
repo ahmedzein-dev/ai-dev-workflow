@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
-import sys
 import unittest
-from pathlib import Path
 
 from helpers import WorkflowTestCase
 from aidw.core import scope

@@ -290,7 +290,8 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
         if state["status"] == "closed":
             current = scope_core.whole_scope(fingerprint)
         else:
-            if declared.get(check["id"]) and declared[check["id"]]["toolchain"]:
+            declaration = declared.get(check["id"])
+            if declaration and declaration["toolchain"]:
                 environment = environment or observe_environment(repo)
             current = current_scope(repo, cfg, check, snapshot, fingerprint, environment)
         if not _matching_check(repo, state, cfg, check, result):
@@ -406,12 +407,12 @@ def _later_failure(state: Dict[str, Any], full: Dict[str, Any], fingerprint: str
     """A run with extra arguments cannot satisfy a required check, but its failure on the same code still counts."""
     if state["status"] == "closed":
         return full
-    scoped = bool(current and current.get("mode") == scope_core.SCOPED)
+    scoped = current is not None and current.get("mode") == scope_core.SCOPED
     for entry in reversed(state.get("checks", [])):
         if entry is full:
             break
         if scoped:  # a failure on the same scoped inputs counts whatever else changed in the repository
-            same_code = (entry.get("scope") or {}).get("identity") == current["identity"]
+            same_code = (entry.get("scope") or {}).get("identity") == (current or {}).get("identity")
         else:
             same_code = entry.get("fingerprint") == fingerprint
         if (entry["id"] == full["id"] and entry.get("supplemental") and entry.get("status") == "failed" and
@@ -737,7 +738,6 @@ def audit_checked(repo: Path, state: Dict[str, Any], fingerprint: Optional[str] 
 
 
 def _audited(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
-    slug = state["id"]
     problems: List[str] = []
     audit = audit_checked(repo, state)
     problems += audit["problems"]

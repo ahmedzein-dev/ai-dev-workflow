@@ -203,7 +203,7 @@ class Project:
         return marker.read_text(encoding="utf-8").count("x") if marker.exists() else 0
 
     def total_runs(self) -> int:
-        return sum(self.runs(c["id"]) for c in self.checks)
+        return sum(self.runs(str(c["id"])) for c in self.checks)
 
     def state(self, task: str) -> Dict[str, Any]:
         path = self.repo / ".ai-dev-workflow" / "tasks" / task / "state.json"
@@ -294,7 +294,7 @@ def has_option(engine: Path, command: str, option: str) -> bool:
     from workflow import build_parser
     parser = build_parser()
     sub = next(a for a in parser._actions if getattr(a, "choices", None))
-    target = sub.choices.get(command)
+    target = getattr(sub, "choices").get(command)
     return bool(target and any(option in a.option_strings for a in target._actions))
 
 
@@ -343,7 +343,7 @@ def sc1_incident(engine: Path) -> Dict[str, Any]:
                     p.must("run", task, check)
                 code, text = p.call("stage", task, "AUDIT")
                 reached = code == 0
-        executions = {c["id"]: p.runs(c["id"]) for c in p.checks}
+        executions = {str(c["id"]): p.runs(str(c["id"])) for c in p.checks}
         return {"scenario": "SC-1", "name": "F2.5.1 incident replay", "executions": executions,
                 "unit_executions": executions["unit"], "stage_cycles": p.cycles(task), "rows_reauthored": reauthored,
                 "check_table_rows_after": len(p.check_table_ids(task)), "reached_audit": reached,
@@ -498,7 +498,7 @@ def sc4_merged_task(engine: Path) -> Dict[str, Any]:
                 if not p.matrix_rows(task):
                     reauthored = len(rows)
                     p.write_rows(task, rows)
-                for check in [c["id"] for c in p.checks if c["id"] not in p.check_table_ids(task)]:
+                for check in [str(c["id"]) for c in p.checks if c["id"] not in p.check_table_ids(task)]:
                     p.must("run", task, check)
                 code, text = p.call("stage", task, "AUDIT")
         return {"scenario": "SC-4", "name": "merged task and worktree move", "context_before": before,
@@ -522,6 +522,7 @@ def sc5_adr_benchmark(engine: Path) -> Dict[str, Any]:
             from aidw.core import decisions
             from aidw.core import generic_approvals as approvals
             from aidw.core.gates import approval_status
+            read_only: Any
             try:
                 from aidw.core.eval_context import read_only_evaluation as read_only
             except ImportError:
@@ -569,7 +570,8 @@ def sc5_adr_benchmark(engine: Path) -> Dict[str, Any]:
             p.must("stage", task, "PLAN_APPROVAL")
             p.must("approve", task, "plan", "--evidence", "Plan approved, go ahead")
             if os.environ.get("AIDW_PROFILE"):
-                import cProfile, pstats
+                import cProfile
+                import pstats
                 _, _, state = api._task(root, task)
                 profiler = cProfile.Profile()
                 with read_only():

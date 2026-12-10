@@ -222,7 +222,7 @@ class RetiredReentryTest(ContextCase):
         self.assertEqual(1, len(list((self.task / "evidence-history").glob("review-*.json"))))
         archived = json.loads(next((self.task / "evidence-history").glob("review-*.json")).read_text())
         self.assertIn("| DW-1 | Passed |", archived["verification.md"])
-        self.assertNotIn("Passed", [l.split("|")[2].strip() for l in matrix.splitlines() if l.startswith("| EC-1") or l.startswith("| DW-1")])
+        self.assertNotIn("Passed", [ln.split("|")[2].strip() for ln in matrix.splitlines() if ln.startswith("| EC-1") or ln.startswith("| DW-1")])
 
     def test_the_check_table_shows_exactly_the_fresh_results_and_no_result_is_removed(self):  # AC-3
         self.to_testing()

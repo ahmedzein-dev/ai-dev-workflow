@@ -38,8 +38,9 @@ class GuardRemovalTest(unittest.TestCase):
                              mock.patch.object(rows_core, "has_token", lambda *a, **k: True))
 
     def test_a_declaration_needs_its_approval_record(self):
-        permissive = lambda cfg, check: (__import__("aidw.core.scope", fromlist=["x"]).declaration_of(check), None) \
-            if check.get("depends_on") else (None, None)
+        def permissive(cfg, check):
+            from aidw.core import scope
+            return (scope.declaration_of(check), None) if check.get("depends_on") else (None, None)
         self.assertProtected("test_scoped_freshness.ScopedFreshnessTest.test_a_hand_edited_declaration_without_a_matching_record_is_ignored",
                              mock.patch.object(gates, "approved_declaration", permissive),
                              mock.patch.object(api, "approved_declaration", permissive))

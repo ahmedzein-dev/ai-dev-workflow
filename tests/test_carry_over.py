@@ -58,7 +58,8 @@ class CarryOverTest(WorkflowTestCase):
         for label, mutate in (("missing", lambda s: s["progress"]["S1"].pop("evidence_semantics")),
                               ("different", lambda s: s["progress"]["S1"].update(evidence_semantics=0))):
             with self.subTest(label):
-                self.tearDown(); self.setUp()
+                self.tearDown()
+                self.setUp()
                 state = self.amended(mutate)
                 self.assertNotIn("carry_over", state)
                 self.assertEqual({}, state["progress"])
@@ -68,7 +69,8 @@ class CarryOverTest(WorkflowTestCase):
         def drop(state):
             state["checkpoints"] = [c for c in state["checkpoints"] if c.get("step") != "S1"]
         self.assertNotIn("carry_over", self.amended(drop))
-        self.tearDown(); self.setUp()
+        self.tearDown()
+        self.setUp()
 
         def other_agent(state):
             state["progress"]["S1"]["agent"] = "someone-else"

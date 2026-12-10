@@ -1,12 +1,9 @@
 """F2.5.3 counters: five separately labelled values, written only by mutating operations (FR-18, EC-25, AC-16)."""
 from __future__ import annotations
 
-import json
 
-from helpers import PY
-from test_scoped_freshness import ScopedCase, CHECKS, WORDS
+from test_scoped_freshness import ScopedCase
 from test_shared_run import SharedCase
-from aidw import api
 
 
 class CounterTest(ScopedCase):
@@ -44,7 +41,6 @@ class CounterTest(ScopedCase):
         self.setup_scoped()
         self.write("README.md", "outside every declaration\n")               # whole fingerprint moves, scoped results stay fresh
         self.assertEqual({"unit": "fresh", "docs": "fresh"}, self.freshness())
-        self.rows_confirmed()
         self.wf("stage", "favorites", "AUDIT")
         eliminated = self.state()["metrics"]["eliminated"]
         self.assertEqual({"unit", "docs"}, {v["check"] for v in eliminated.values()})
@@ -54,11 +50,6 @@ class CounterTest(ScopedCase):
         self.assertEqual(2, len(keys))   # one elimination per scoped result and fingerprint, not one per operation (I4)
         self.wf("status", "favorites")
         self.assertEqual(keys, set(self.state()["metrics"]["eliminated"]))
-
-    def rows_confirmed(self):
-        token = f"confirmed-at:{self.fp10()}"
-        for item, text in (("DW-1", "check:unit; check:docs"),):
-            pass
 
 
 class SharedCounterTest(SharedCase):
