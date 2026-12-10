@@ -18,6 +18,7 @@ import workflow
 from helpers import PY, WorkflowTestCase
 from aidw import api
 from aidw.core import checks as core_checks
+from aidw.core.command import join_command
 from aidw.core import trust as trust_core
 from aidw.store import trust as trust_store
 
@@ -34,7 +35,7 @@ class TrustCase(WorkflowTestCase):
     AUTO_TRUST = False
 
     def setup_checks(self, accepts_args: bool = False, command: str | None = None) -> None:
-        check = {"id": "unit", "name": "unit", "command": command or f'"{PY}" -c "print(1)"', "required": True}
+        check = {"id": "unit", "name": "unit", "command": command or f'"{PY}" -c "x=1"', "required": True}
         if accepts_args:
             check["accepts_args"] = True
         self.init(checks=[check])
@@ -87,7 +88,7 @@ class GateTest(TrustCase):
         self.run_check("unit")
         cfg = self.repo / ".ai-dev-workflow" / "config.json"
         data = json.loads(cfg.read_text(encoding="utf-8"))
-        data["checks"][0]["command"] = f'"{PY}" -c "print(2)"'
+        data["checks"][0]["command"] = f'"{PY}" -c "x=2"'
         cfg.write_text(json.dumps(data), encoding="utf-8")
         text = self.run_check("unit", expect=1)
         self.assertIn("has changed since it was confirmed", text)
@@ -97,7 +98,7 @@ class GateTest(TrustCase):
         self.confirm()
         cfg = self.repo / ".ai-dev-workflow" / "config.json"
         data = json.loads(cfg.read_text(encoding="utf-8"))
-        data["checks"][0]["command"] = f'"{PY}"   -c   "print(1)"'
+        data["checks"][0]["command"] = f'"{PY}"   -c   "x=1"'
         data["checks"][0]["accepts_args"] = True
         cfg.write_text(json.dumps(data), encoding="utf-8")
         self.run_check("unit")
@@ -115,35 +116,35 @@ class GateTest(TrustCase):
     def test_accepts_args_never_authorizes_an_unconfirmed_command(self) -> None:
         self.setup_checks(accepts_args=True)
         self.confirm()
-        self.run_check("unit", "--", "-c", "print(9)", expect=1)
+        self.run_check("unit", "--", "-c", "x=9", expect=1)
 
     def test_one_confirmation_serves_other_tasks_check_ids_and_supplemental_runs(self) -> None:
         self.setup_checks()
         self.confirm()
         self.run_check("unit")
         self.run_check("unit")
-        self.run_check("adhoc", "--", PY, "-c", "print(1)")  # the same effective command as a supplemental run
-        text = self.run_check("adhoc", "--", PY, "-c", "print(5)", expect=1)  # a different command: not confirmed
+        self.run_check("adhoc", "--", PY, "-c", "x=1")  # the same effective command as a supplemental run
+        text = self.run_check("adhoc", "--", PY, "-c", "x=5", expect=1)  # a different command: not confirmed
         self.assertIn("trust --command --", text)
         cfg = self.repo / ".ai-dev-workflow" / "config.json"
         data = json.loads(cfg.read_text(encoding="utf-8"))
-        data["checks"].append({"id": "same", "name": "same", "command": f'"{PY}" -c "print(1)"', "required": False})
+        data["checks"].append({"id": "same", "name": "same", "command": f'"{PY}" -c "x=1"', "required": False})
         cfg.write_text(json.dumps(data), encoding="utf-8")
         self.run_check("same")  # same effective command under another id: no new confirmation
         self.assertEqual(len(self.entries()), 1)
 
     def test_supplemental_command_workflow_end_to_end(self) -> None:
         self.setup_checks()
-        text = self.run_check("adhoc", "--", PY, "-c", "print(7)", expect=1)
+        text = self.run_check("adhoc", "--", PY, "-c", "x=7", expect=1)
         self.assertIn("workflow.py trust --command --", text)
-        review = self.review("--command", "--", PY, "-c", "print(7)")
+        review = self.review("--command", "--", PY, "-c", "x=7")
         self.assertIn("[new] supplemental command", review)
         self.assertIn("--confirm", review)
         self.assertLess(review.index("--evidence"), review.rindex(" -- "))  # every option before --
         self.wf("trust", "--command", "--confirm", fingerprint(review), "--evidence", "Owner confirms the ad-hoc run.",
-                "--", PY, "-c", "print(7)")
-        self.run_check("adhoc", "--", PY, "-c", "print(7)")
-        self.run_check("adhoc", "--", PY, "-c", "print(8)", expect=1)
+                "--", PY, "-c", "x=7")
+        self.run_check("adhoc", "--", PY, "-c", "x=7")
+        self.run_check("adhoc", "--", PY, "-c", "x=8", expect=1)
 
     def test_revoke_removes_the_confirmation(self) -> None:
         self.setup_checks()
@@ -187,7 +188,7 @@ class ConfirmationTest(TrustCase):
         fp = fingerprint(self.review())
         cfg = self.repo / ".ai-dev-workflow" / "config.json"
         data = json.loads(cfg.read_text(encoding="utf-8"))
-        data["checks"][0]["command"] = f'"{PY}" -c "print(3)"'
+        data["checks"][0]["command"] = f'"{PY}" -c "x=3"'
         cfg.write_text(json.dumps(data), encoding="utf-8")
         self.wf("trust", "--confirm", fp, "--evidence", "Owner", expect=1)
         self.assertFalse(self.store_file().exists())
@@ -216,7 +217,7 @@ class ConfirmationTest(TrustCase):
     def test_options_after_the_delimiter_are_data_and_confirm_nothing(self) -> None:
         self.setup_checks(accepts_args=True)
         self.wf("trust", "--check", "unit", "--", "--confirm", "0" * 16, "--evidence", "Owner")
-        self.wf("trust", "--command", "--", PY, "-c", "print(1)", "--confirm", "0" * 16, "--evidence", "Owner")
+        self.wf("trust", "--command", "--", PY, "-c", "x=1", "--confirm", "0" * 16, "--evidence", "Owner")
         self.assertFalse(self.store_file().exists())
         self.wf("trust", "--check", "unit", "x", expect=1)  # arguments need the delimiter
 
@@ -228,7 +229,7 @@ class ConfirmationTest(TrustCase):
         self.assertIn(trust_core.ARGS_PLACEHOLDER, refusal)
         review = self.review("--check", "unit", "--", TOKEN)
         self.assertNotIn(TOKEN, review)
-        supplemental = self.run_check("adhoc", "--", PY, "-c", "print(1)", TOKEN, expect=1)
+        supplemental = self.run_check("adhoc", "--", PY, "-c", "x=1", TOKEN, expect=1)
         self.assertNotIn(TOKEN, supplemental)
         self.wf("trust", "--check", "unit", "--confirm", fingerprint(review), "--evidence", "Owner", "--", TOKEN)
         self.assertNotIn(TOKEN, self.store_file().read_text(encoding="utf-8"))
@@ -237,7 +238,7 @@ class ConfirmationTest(TrustCase):
     def test_ordinary_arguments_are_printed_quoted_so_pasting_reproduces_them(self) -> None:
         self.setup_checks(accepts_args=True)
         text = self.run_check("unit", "--", "two words", expect=1)
-        self.assertIn("'two words'", text)
+        self.assertIn(join_command(["two words"]), text)
 
     def test_the_same_identity_is_not_added_twice_and_the_cap_is_enforced(self) -> None:
         self.setup_checks()
@@ -345,7 +346,7 @@ class ReviewFindingsTest(TrustCase):
         self.wf("trust", "--check", "unit", "--confirm", fingerprint(review), "--evidence", "Owner", "--",
                 "--password", value)
         self.assertNotIn(value, self.store_file().read_text(encoding="utf-8"))
-        supplemental = self.run_check("adhoc", "--", PY, "-c", "print(1)", "--token", value, expect=1)
+        supplemental = self.run_check("adhoc", "--", PY, "-c", "x=1", "--token", value, expect=1)
         self.assertNotIn(value, supplemental)
 
 
@@ -369,7 +370,7 @@ class IdentityTest(TrustCase):
             self.assertEqual(tuple(seen["argv"][1:]), effective.tokens[1:])
 
     def test_the_guard_refuses_when_one_argument_differs_even_with_the_same_program(self) -> None:
-        command = f'"{PY}" -c "print(1)"'
+        command = f'"{PY}" -c "x=1"'
         confirmed = trust_core.effective_command(self.repo, command, ["one"])
         with mock.patch.object(core_checks, "run_process") as runner:
             result = core_checks.execute_detailed(self.repo, command, ["two"], 5, expected=confirmed)
@@ -403,10 +404,10 @@ class IdentityTest(TrustCase):
         self.wf("trust", "--check", "unit", "--confirm", "0" * 16, "--evidence", "Owner", expect=1)
 
     def test_the_identity_covers_program_and_every_token(self) -> None:
-        a = trust_core.effective_command(self.repo, f'"{PY}" -c "print(1)"', [])
-        self.assertEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}"  -c   "print(1)"', []).identity)
-        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "print(1)"', ["x"]).identity)
-        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "print(2)"', []).identity)
+        a = trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', [])
+        self.assertEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}"  -c   "x=1"', []).identity)
+        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', ["x"]).identity)
+        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "x=2"', []).identity)
 
 
 class StoreLocationTest(TrustCase):
