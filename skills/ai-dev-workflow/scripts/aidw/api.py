@@ -42,7 +42,7 @@ from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core import scope as scope_core
 from aidw.core.eval_context import read_only
-from aidw.core.gates import (AUDIT_HISTORY_LIMIT, NOT_ESTABLISHED, approval_status, approved_declaration, audit_components, audit_context, audit_is_current, check_freshness,
+from aidw.core.gates import (AUDIT_HISTORY_LIMIT, NOT_ESTABLISHED, approval_status, approved_declaration, audit_checked, audit_components, audit_context, audit_is_current, check_freshness,
                              METRICS_KEY, check_label, consumption_records, context_capture, context_components, metrics_lines, current_scope, current_steps,
                              definition_problem, freshness_problem, matrix_context, plan_steps, report_change_text, report_components, scope_notes,
                              report_context, transition)
@@ -279,7 +279,7 @@ def validate_task(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any]) -> Tup
                 warnings.append(freshness_problem(check, freshness, result) if freshness in ("invalid", NOT_ESTABLISHED)
                                 else f"{check_label(check)} is {freshness}.")
     if stage_i >= STAGES.index("FINAL_REPORT") and state["status"] != "closed":
-        audit = parse_audit(repo, slug)
+        audit = audit_checked(repo, state)
         if stage_i == STAGES.index("FINAL_REPORT") and state["history"] and \
                 state["history"][-1].get("from") == "AUDIT":
             errors += [f"audit.md: {p}" for p in audit["problems"]]
@@ -1529,10 +1529,10 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                  supplemental=bool(extra_args) or not configured, task=state["id"])
     # F2.5.3 (contract C6): the scope this result is recorded under. A listed tool needs one observation of the
     # environment, taken once and reused for the evidence record below.
-    declared_scope = (scope_core.declaration_of(chosen) if configured and not lenient and
+    declared_scope = (scope_core.declaration_of(chosen) if configured and
                       approved_declaration(cfg, chosen)[0] else None)
     observed_early = _observe_environment(root) if declared_scope and declared_scope["toolchain"] else None
-    scope_now = (current_scope(root, cfg, chosen, snapshot, before, observed_early) if configured and not lenient
+    scope_now = (current_scope(root, cfg, chosen, snapshot, before, observed_early) if configured
                  else scope_core.whole_scope(before))
     entry["scope"] = {"mode": scope_now["mode"], "identity": scope_now["identity"], "declaration": scope_now["declaration"],
                       "established": scope_now["established"], "unavailable": scope_now["unavailable"],
@@ -1795,6 +1795,9 @@ def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], ag
     chosen0 = next((c for c in cfg0.get("checks", []) if c["id"] == check), None)
     if chosen0 is None or chosen0.get("builtin") or "command" not in chosen0:
         raise WorkflowError(f"--also needs a configured command check; '{check[:40]}' is not one.")
+    if chosen0.get("parser"):
+        raise WorkflowError(f"--also does not take a check with a parser: '{check[:40]}' judges its output against each "
+                            "task's own analyzer baseline, which one shared execution cannot do. Run it in each task.")
     run_id = hashlib.sha256(f"{task}|{check}|{now_iso()}|{os.getpid()}|{os.urandom(8).hex()}".encode()).hexdigest()[:16]
     rows: Dict[str, Dict[str, Any]] = {n: {"task": n, "recorded": False, "reason": "not started"} for n in names}
 

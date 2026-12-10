@@ -167,7 +167,9 @@ def consumption_records(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], 
         key = f"{op}:{check['id']}:{identity}"
         consumed[key] = {"check": check["id"], "operation": op}
         if scope.get("mode") == scope_core.SCOPED and result.get("fingerprint") != fingerprint:
-            eliminated[key] = {"check": check["id"], "reason": "scoped identity current, whole-repository fingerprint differs",
+            # One elimination per scoped result and whole-repository fingerprint, however many operations consume it:
+            # the baseline engine would have required one rerun, not one per operation.
+            eliminated[f"{check['id']}:{identity}:{fingerprint[:16]}"] = {"check": check["id"], "reason": "scoped identity current, whole-repository fingerprint differs",
                                "duration_s": result.get("duration_s")}
     return consumed, eliminated
 
@@ -234,6 +236,8 @@ def _scope_verdict(state: Dict[str, Any], check: Dict[str, Any], result: Dict[st
     task = result.get("task")
     if task is not None and task != state["id"]:
         return "stale"  # a result is fresh only in the task whose id it records
+    if task is None and result.get("shared_execution"):
+        return "stale"  # a shared entry that names no task cannot be tied to this one (FR-7)
     if current["mode"] == scope_core.WHOLE:
         if recorded is not None and recorded.get("mode") == scope_core.SCOPED:
             return "stale"
@@ -294,7 +298,7 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
             continue
         verdict = _scope_verdict(state, check, result, current, fingerprint, environment)
         if verdict == "fresh":
-            rows.append((check, _later_failure(state, result, fingerprint), "fresh"))
+            rows.append((check, _later_failure(state, result, fingerprint, current), "fresh"))
         else:
             rows.append((check, result, verdict))
     return rows
@@ -397,15 +401,21 @@ def check_label(check: Dict[str, Any]) -> str:
     return f"{'Required check' if check.get('required') else 'Check'} '{check['id']}'"
 
 
-def _later_failure(state: Dict[str, Any], full: Dict[str, Any], fingerprint: str) -> Dict[str, Any]:
+def _later_failure(state: Dict[str, Any], full: Dict[str, Any], fingerprint: str,
+                   current: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """A run with extra arguments cannot satisfy a required check, but its failure on the same code still counts."""
     if state["status"] == "closed":
         return full
+    scoped = bool(current and current.get("mode") == scope_core.SCOPED)
     for entry in reversed(state.get("checks", [])):
         if entry is full:
             break
+        if scoped:  # a failure on the same scoped inputs counts whatever else changed in the repository
+            same_code = (entry.get("scope") or {}).get("identity") == current["identity"]
+        else:
+            same_code = entry.get("fingerprint") == fingerprint
         if (entry["id"] == full["id"] and entry.get("supplemental") and entry.get("status") == "failed" and
-                entry.get("fingerprint") == fingerprint and entry.get("generation") == ev.generation(state)):
+                same_code and entry.get("generation") == ev.generation(state)):
             return entry
     return full
 

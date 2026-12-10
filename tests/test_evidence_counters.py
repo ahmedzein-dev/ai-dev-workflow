@@ -49,9 +49,9 @@ class CounterTest(ScopedCase):
         eliminated = self.state()["metrics"]["eliminated"]
         self.assertEqual({"unit", "docs"}, {v["check"] for v in eliminated.values()})
         self.assertTrue(all(isinstance(v["duration_s"], float) for v in eliminated.values()))
-        self.wf("stage", "favorites", "FINAL_REPORT", expect=None)            # a second consuming operation: its own keys
+        self.wf("stage", "favorites", "FINAL_REPORT", expect=None)            # a second consuming operation
         keys = set(self.state()["metrics"]["eliminated"])
-        self.assertEqual(2, sum(1 for k in keys if k.startswith("AUDIT:")))   # not written twice for AUDIT
+        self.assertEqual(2, len(keys))   # one elimination per scoped result and fingerprint, not one per operation (I4)
         self.wf("status", "favorites")
         self.assertEqual(keys, set(self.state()["metrics"]["eliminated"]))
 

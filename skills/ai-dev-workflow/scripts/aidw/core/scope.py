@@ -22,6 +22,8 @@ WHOLE = "whole"
 SCOPED = "scoped"
 GUARDED_WORDS = ("privacy", "security", "secret", "scan")
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{0,31}$")
+MAX_DOUBLE_STAR, MAX_STARS = 4, 12
+_SECRET_NAME = re.compile(r"(?i)(pass|secret|token|key|cred|auth|private|cert|session|cookie)")
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 _PATH_PART = re.compile(r"^[^\\\x00-\x1f:]+$")
 
@@ -33,6 +35,7 @@ def digest(value: Any) -> str:
 
 def glob_regex(pattern: str) -> "re.Pattern[str]":
     out, i = "", 0
+    pattern = re.sub(r"(?:\*\*/)+", "**/", pattern)  # consecutive `**/` mean one: keeps matching linear
     while i < len(pattern):
         if pattern.startswith("**/", i):
             out += "(?:.*/)?"
@@ -49,7 +52,7 @@ def glob_regex(pattern: str) -> "re.Pattern[str]":
         else:
             out += re.escape(pattern[i])
             i += 1
-    return re.compile("^" + out + "$")
+    return re.compile("^" + out + r"\Z", re.DOTALL)
 
 
 def safe_pattern(pattern: Any) -> bool:
@@ -57,6 +60,8 @@ def safe_pattern(pattern: Any) -> bool:
     if not isinstance(pattern, str) or not pattern or len(pattern) > 200 or pattern != pattern.strip():
         return False
     if pattern.startswith("/") or pattern.endswith("/") or "\\" in pattern or "//" in pattern:
+        return False
+    if pattern.count("**") > MAX_DOUBLE_STAR or pattern.count("*") > MAX_STARS:
         return False
     parts = pattern.split("/")
     return all(part not in ("", ".", "..") and _PATH_PART.match(part) for part in parts)
@@ -119,6 +124,9 @@ def validate_declaration(check: Mapping[str, Any], known_tools: Optional[Sequenc
     for name in names:
         if not _ENV_NAME.match(name) or secret_like(name):
             problems.append(f"env name {name[:40]!r} is not a valid variable name or looks like a secret")
+        elif _SECRET_NAME.search(name):
+            problems.append(f"env name {name[:40]!r} looks like it holds a secret; its value would feed a stored digest, so it "
+                            "cannot be a declared input")
     return problems
 
 

@@ -81,7 +81,7 @@ def downgrade_rows(lines: Sequence[str], table: dict, note: str) -> Tuple[List[s
             continue
         new = [c.strip() for c in cells]
         new[status_col] = "Not Verified"
-        new[evidence_col] = f"{cells[evidence_col].strip()} {note}"
+        new[evidence_col] = cells[evidence_col].strip() if note in cells[evidence_col] else f"{cells[evidence_col].strip()} {note}"
         out[index] = "| " + " | ".join(new) + " |"
         changed.append(item)
     return out, changed

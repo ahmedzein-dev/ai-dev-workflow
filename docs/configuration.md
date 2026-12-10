@@ -70,7 +70,7 @@ A required command check may carry a scope, written by `init --update` and never
 |---|---|
 | `depends_on` | Up to 32 project-relative paths or globs (`*`, `**`, `?`; no `..`, backslash or control characters). While only other files change, the result stays current. |
 | `toolchain` | Up to 16 tool names from the environment table; the result goes stale when a listed tool's recorded version differs and is `not-established` when it is unavailable. |
-| `env` | Up to 16 environment variable names; the result records whether each is unset, empty or set, with a digest, never the value (values over 256 characters or secret-like are `not-established`). |
+| `env` | Up to 16 environment variable names (names that suggest a secret, such as password, token, key, secret or credential, are refused); the result records whether each is unset, empty or set, with a digest, never the value (values over 256 characters or secret-like are `not-established`). |
 
 The declaration is honored only with a matching record in `setup.scope_approvals` (the owner's words, up to 500 characters, with a digest, the agent, the time and channel A0). Built-in checks and checks with a parser use the whole-repository scope only, as does a declaration that matches no file, cannot be listed or has no record. A check named for privacy, security, secrets or a scan needs the pattern `**`. A declared scope changes the check definition, so earlier results are stale until the check runs again.
 
