@@ -1,0 +1,750 @@
+{
+  "schema": 1,
+  "id": "signed-approval-receipts-f2-3-2",
+  "title": "F2.3.2 Signed Approval Receipts (A2/A3)",
+  "type": "feature",
+  "created_at": "2026-12-10T09:05:34Z",
+  "created_by": "codex",
+  "invocation": "You are joining the ongoing AIDevWorkflow development project as the Codex execution agent.\n\n## Session Initialization\n\nThis is a fresh session. Do not rely on previous conversation context.\n\n\n\nRead the current project instructions, HANDOVER, PROGRESS, roadmap, Bundle 3 preparation artifacts, approved execution split, feature addenda, contracts and findings register.\n\n\n\nTreat the latest verified repository records as the source of truth.\n\n## Current Context\n\n- Project: AIDevWorkflow — Verifiable",
+  "stage": "FINAL_REPORT",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      ".ai-dev-workflow/PROJECT.md",
+      ".ai-dev-workflow/config.json",
+      ".ai-dev-workflow/templates/spec-kit.md",
+      "docs/roadmap/HANDOVER.md",
+      "docs/roadmap/PROGRESS.md",
+      "docs/roadmap/phases/PHASE_02.md",
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/TARGET_ARCHITECTURE.md",
+      "docs/roadmap/roadmap-data.js",
+      "docs/security.md",
+      ".ai-dev-workflow/tasks/approval-threat-model-f2-6-1/approved/spec.v1.md",
+      ".ai-dev-workflow/tasks/process-runner-f2-5-2/report.md",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py",
+      "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+      "skills/ai-dev-workflow/scripts/aidw/infra/process.py",
+      ".github/workflows/tests.yml",
+      "tests/test_approval_channel.py",
+      "tests/test_golden.py"
+    ],
+    "summary": "Prepare F2.3.2 A2/A3 task spec and plan together, with owner decision on protected signing and verification custody. Baseline phase-1/foundations f53f118 includes F2.5.2 C5. Use docs/bundle3-prep 066afd8 for the approved split, addenda, findings and F2.5.3 contract. Scope is task spec and plan approval receipts, validity gates and check/CI verification. Keep the hash-only pair, Claude lane, later minimum trust and CI recipe work, and roadmap files outside implementation scope. No feature implementation during preparation."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "092795dcfdc464d002f4a22cce4181d30d140254a8035f6c01907b8fd83a35fd",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Approve both documents and the proposed A2/A3 key custody profile:\n\n- Specification SHA-256: `092795dcfdc464d002f4a22cce4181d30d140254a8035f6c01907b8fd83a35fd`\n- Implementation plan SHA-256: `fd807556a796ad14d211f145244f2fc4fff332fd811f09a19bf6f94fafa728e3`\n\nRecord both approvals in the required order and proceed immediately with continuous execution of S1–S5.\n\n\n\nImplementation requirements within the approved scope:\n\n- Verify the protected trust-root boundary on every supported platform, including Windows registry permissions. Fail closed if the required protection cannot be established.\n- Preserve A0/A1 compatibility and the independent approval-validity and evidence-freshness contracts.\n- Distinguish synthetic A3 cryptographic verification from actual physical authenticator testing. Never claim physical verification without direct evidence.\n- Obtain mandatory golden-diff approval before final closure.\n- Preserve all established shared-file boundaries and do not interfere with Claude's lane.\n\nAvoid repeated discovery, redundant verification and unnecessary interruptions.\n\n\n\nNo independent integration, release, tag or installed-engine replacement is authorized.",
+      "channel": "A0",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-10T09:15:51Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "fd807556a796ad14d211f145244f2fc4fff332fd811f09a19bf6f94fafa728e3",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "Approve both documents and the proposed A2/A3 key custody profile:\n\n- Specification SHA-256: `092795dcfdc464d002f4a22cce4181d30d140254a8035f6c01907b8fd83a35fd`\n- Implementation plan SHA-256: `fd807556a796ad14d211f145244f2fc4fff332fd811f09a19bf6f94fafa728e3`\n\nRecord both approvals in the required order and proceed immediately with continuous execution of S1–S5.\n\n\n\nImplementation requirements within the approved scope:\n\n- Verify the protected trust-root boundary on every supported platform, including Windows registry permissions. Fail closed if the required protection cannot be established.\n- Preserve A0/A1 compatibility and the independent approval-validity and evidence-freshness contracts.\n- Distinguish synthetic A3 cryptographic verification from actual physical authenticator testing. Never claim physical verification without direct evidence.\n- Obtain mandatory golden-diff approval before final closure.\n- Preserve all established shared-file boundaries and do not interfere with Claude's lane.\n\nAvoid repeated discovery, redundant verification and unnecessary interruptions.\n\n\n\nNo independent integration, release, tag or installed-engine replacement is authorized.",
+      "channel": "A0",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-10T09:15:52Z",
+      "spec_sha256": "092795dcfdc464d002f4a22cce4181d30d140254a8035f6c01907b8fd83a35fd",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "092795dcfdc464d002f4a22cce4181d30d140254a8035f6c01907b8fd83a35fd",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-10T09:11:35Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-10T09:11:35Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Reuses API approval readiness and locked writer, core/approval_review bounded reads, core/gates approval validity, store/state validation, and F2.5.2 infra/process C5. Outcome and close are checked through their existing approval consumers.",
+        "agent": "codex",
+        "at": "2026-12-10T09:11:35Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-10T09:11:35Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "AC-4",
+        "EC-6",
+        "EC-7"
+      ],
+      "FR-2": [
+        "AC-1",
+        "AC-2",
+        "EC-9"
+      ],
+      "FR-3": [
+        "AC-1",
+        "AC-3",
+        "EC-2",
+        "EC-3"
+      ],
+      "FR-4": [
+        "AC-2",
+        "AC-8",
+        "AC-9",
+        "EC-4",
+        "EC-5",
+        "EC-11"
+      ],
+      "FR-5": [
+        "AC-1",
+        "AC-4",
+        "EC-6",
+        "EC-7",
+        "EC-9"
+      ],
+      "FR-6": [
+        "AC-2",
+        "AC-3",
+        "AC-7",
+        "EC-1",
+        "EC-10"
+      ],
+      "FR-7": [
+        "AC-3",
+        "AC-5",
+        "AC-7",
+        "EC-12"
+      ],
+      "FR-8": [
+        "AC-7",
+        "AC-8",
+        "EC-10"
+      ],
+      "FR-9": [
+        "AC-6",
+        "AC-10",
+        "EC-8",
+        "DW-4"
+      ]
+    },
+    "questions": {
+      "double-tap": "EC-6",
+      "offline": "EC-8",
+      "server-error": "EC-8",
+      "empty-result": "EC-1",
+      "app-killed": "EC-9",
+      "concurrent-change": "EC-7",
+      "stale-data": "EC-3",
+      "lost-response": "EC-6"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/records/approval_receipts.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/state.py",
+        "tests/test_approval_receipts.py"
+      ],
+      "note": "Canonical receipt JSON and bounded SSHSIG shape, compatible schema 1 validation and five wire tests passed.",
+      "agent": "codex",
+      "at": "2026-12-10T09:18:59Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/infra/approval_platform.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/approval_ssh.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/receipts.py",
+        "tests/test_approval_trust.py"
+      ],
+      "note": "Audit F-2 fixed in source with native Windows handle and DACL checks for tools, scratch and owner files, including untrusted creation in immediate parents. Native Windows execution still requires its CI job.",
+      "agent": "codex",
+      "at": "2026-12-10T09:39:55Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "tests/test_approval_receipts.py"
+      ],
+      "note": "Audit F-1 fixed. Final plan readiness rechecks its prerequisite spec after the verifier call. Race regression passes.",
+      "agent": "codex",
+      "at": "2026-12-10T09:39:54Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/approval_trust.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py",
+        "tests/test_approval_receipts.py"
+      ],
+      "note": "Audit F-3 fixed. Gate uses authenticated bounded snapshot bytes through layout and staleness. Added end-to-end synthetic A3 import and channel label check.",
+      "agent": "codex",
+      "at": "2026-12-10T09:39:55Z",
+      "generation": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        "docs/usage.md",
+        "docs/security.md",
+        "tests/test_golden.py",
+        "tests/golden/workflow-help.txt",
+        "tests/test_approval_trust.py",
+        "tests/test_approval_receipts.py"
+      ],
+      "note": "Operator and recovery guidance, trusted-context synthetic harness and task-specific golden diff prepared. Owner approval and actual protected CI remain closure gates.",
+      "agent": "codex",
+      "at": "2026-12-10T09:32:51Z",
+      "generation": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T09:32:51Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "87ad6c8866de55dc7de51b531a553062c89e0ddde3f42be90dec3530e77270a7",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.0,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 749 files: no findings.",
+      "fingerprint": "78cc6f939a73602aca40b512a6a3d73d106262ea7638d152822b6dc756572c93"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T09:32:53Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "1fd71b463858860e355d93deadb13e906906a66d2a4d44ccbb0d62ae2659ec6f",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 156.9,
+      "exit_code": -2,
+      "status": "failed",
+      "summary": "exit -2: KeyboardInterrupt",
+      "failure_kind": "signal",
+      "signal": 2,
+      "fingerprint": "78cc6f939a73602aca40b512a6a3d73d106262ea7638d152822b6dc756572c93"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T09:40:10Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "87ad6c8866de55dc7de51b531a553062c89e0ddde3f42be90dec3530e77270a7",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 751 files: no findings.",
+      "fingerprint": "73c3f3ab6683fb24f9c43d247d78b5a3bc493beec1b5ccbb239ac58e987e78f2"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T09:40:12Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "1fd71b463858860e355d93deadb13e906906a66d2a4d44ccbb0d62ae2659ec6f",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 628.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=9)",
+      "fingerprint": "73c3f3ab6683fb24f9c43d247d78b5a3bc493beec1b5ccbb239ac58e987e78f2"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-10T09:15:52Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "1c1e1e6f1585c7829a31ef9d4fd3e1b876c42131d69144e054cd0c3ea6657bc8",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-10T09:15:52Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "1c1e1e6f1585c7829a31ef9d4fd3e1b876c42131d69144e054cd0c3ea6657bc8",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-10T09:18:59Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "72aea67b3e9746cb0c5d3cf0c664051217b68567d6cfb70153cb8542cbcb1bd7",
+      "valid": true,
+      "changed_files": 3,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-10T09:25:53Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "06971b88ab40922c58d63125555950709837c5b206b4d0a5a4808d5321635767",
+      "valid": true,
+      "changed_files": 12,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-10T09:32:50Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "78cc6f939a73602aca40b512a6a3d73d106262ea7638d152822b6dc756572c93",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-10T09:32:51Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "78cc6f939a73602aca40b512a6a3d73d106262ea7638d152822b6dc756572c93",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-10T09:32:51Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "78cc6f939a73602aca40b512a6a3d73d106262ea7638d152822b6dc756572c93",
+      "valid": true,
+      "changed_files": 19,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-10T09:36:07Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "78cc6f939a73602aca40b512a6a3d73d106262ea7638d152822b6dc756572c93",
+      "valid": true,
+      "changed_files": 19
+    },
+    {
+      "at": "2026-12-10T09:39:54Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "73c3f3ab6683fb24f9c43d247d78b5a3bc493beec1b5ccbb239ac58e987e78f2",
+      "valid": true,
+      "changed_files": 20,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-10T09:39:55Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "73c3f3ab6683fb24f9c43d247d78b5a3bc493beec1b5ccbb239ac58e987e78f2",
+      "valid": true,
+      "changed_files": 20,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-10T09:39:55Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "73c3f3ab6683fb24f9c43d247d78b5a3bc493beec1b5ccbb239ac58e987e78f2",
+      "valid": true,
+      "changed_files": 20,
+      "step": "S2"
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Owner approved the F2.3.2 CLI golden diff (SHA-256 f232fe3db72600d35e23ad2d9da917df26bc95968516ebdb6c2bf8c8c0cc7d3e).",
+      "evidence": "Approve the F2.3.2 CLI golden diff with SHA-256 `f232fe3db72600d35e23ad2d9da917df26bc95968516ebdb6c2bf8c8c0cc7d3e`.",
+      "by": "user",
+      "recorded_by": "codex",
+      "at": "2026-12-10T09:57:05Z"
+    }
+  ],
+  "excluded": [
+    "docs/roadmap/"
+  ],
+  "history": [
+    {
+      "at": "2026-12-10T09:05:34Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "You are joining the ongoing AIDevWorkflow development project as the Codex execution agent.\n\n## Session Initialization\n\nThis is a fresh session. Do not rely on previous conversation context.\n\n\n\nRead the current project instructions, HANDOVER, PROGRESS, roadmap, Bundle 3 preparation artifacts, approved execution split, feature addenda, contracts and findings register.\n\n\n\nTreat the latest verified repository records as the source of truth.\n\n## Current Context\n\n- Project: AIDevWorkflow — Verifiable"
+    },
+    {
+      "at": "2026-12-10T09:05:53Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 23
+    },
+    {
+      "at": "2026-12-10T09:05:53Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-10T09:06:55Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-10T09:06:55Z",
+      "event": "scope-exclude",
+      "agent": "codex",
+      "files": [
+        "docs/roadmap/"
+      ],
+      "reason": "Standing owner rule in PROJECT.md"
+    },
+    {
+      "at": "2026-12-10T09:09:11Z",
+      "event": "depth-observations",
+      "agent": "codex",
+      "count": 3
+    },
+    {
+      "at": "2026-12-10T09:09:11Z",
+      "event": "depth-scope",
+      "agent": "codex",
+      "paths": 2,
+      "topics": 0
+    },
+    {
+      "at": "2026-12-10T09:10:54Z",
+      "event": "depth-resolution",
+      "agent": "codex",
+      "level": "L3",
+      "reason": "Bundle 3 assigns L3 because receipt custody and validity protect owner authority across approval gates and CI."
+    },
+    {
+      "at": "2026-12-10T09:10:54Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "d64a9559"
+    },
+    {
+      "at": "2026-12-10T09:11:35Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "092795dc"
+    },
+    {
+      "at": "2026-12-10T09:11:35Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-10T09:15:51Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "092795dc",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-10T09:15:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-10T09:15:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-10T09:15:52Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "fd807556",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-10T09:15:52Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-10T09:15:52Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-10T09:18:59Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:25:53Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:32:50Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:32:51Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:32:51Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:32:51Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-10T09:32:53Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T09:35:30Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-10T09:36:06Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Independent audit identified a signed plan prerequisite race, bounded signed snapshot reads, and Windows signing/verifier ACL hardening."
+    },
+    {
+      "at": "2026-12-10T09:36:07Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-10T09:39:54Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:39:55Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:39:55Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T09:40:10Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Reverify final candidate after the independent audit fixes for F-1 through F-3."
+    },
+    {
+      "at": "2026-12-10T09:40:11Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T09:50:40Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T09:51:07Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-10T09:51:58Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-10T09:57:05Z",
+      "event": "decision",
+      "agent": "codex"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "f53f11817ca9a454037be37b2736384207fcd776",
+      "dirty": {},
+      "captured_at": "2026-12-10T09:05:34Z"
+    },
+    "implementation": {
+      "head": "f53f11817ca9a454037be37b2736384207fcd776",
+      "dirty": {},
+      "captured_at": "2026-12-10T09:15:52Z"
+    }
+  },
+  "updated_at": "2026-12-10T09:57:05Z",
+  "depth": {
+    "observations": [
+      {
+        "signal": "critical",
+        "evidence": "Receipt verification protects owner authority at implementation and closure gates across local and CI contexts."
+      },
+      {
+        "signal": "contract",
+        "evidence": "Bundle 3 requires stable evidence binding and explicit signature validity for future policy and shared runs."
+      },
+      {
+        "signal": "data",
+        "evidence": "Optional signature and intent metadata extend task records under schema 1."
+      }
+    ],
+    "affected_paths": [
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py"
+    ],
+    "resolved": "L3",
+    "reason": "Bundle 3 assigns L3 because receipt custody and validity protect owner authority across approval gates and CI."
+  },
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "092795dcfdc464d002f4a22cce4181d30d140254a8035f6c01907b8fd83a35fd",
+      "fd807556a796ad14d211f145244f2fc4fff332fd811f09a19bf6f94fafa728e3"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-10T09:39:55Z",
+    "fingerprint": "73c3f3ab6683fb24f9c43d247d78b5a3bc493beec1b5ccbb239ac58e987e78f2",
+    "changes": {
+      "docs/security.md": "67d4d50ded8981b8f483b51bc21f922253d97f23",
+      "docs/usage.md": "7df17d448d25315fe6ae70b192d353728e88bcda",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "bfe3b3801c958b8c9e83614c6e45479c0d29242a",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "4157a60c4da0094dc5faae0791c25220ed126e62",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "0fbff207f3a8d75972fdb60c51e7ca0a9b4da445",
+      "skills/ai-dev-workflow/scripts/aidw/cli/receipts.py": "11df13718277ad4bee2bd70f4a140dc42ef44a93",
+      "skills/ai-dev-workflow/scripts/aidw/core/approval_trust.py": "741813a4f2575ad869e18ad093a8396141fed043",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py": "0c1bc3fabc16767ddf19bfec70da01c9af3c4fb1",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "a8ba78e249c4c986b9ba89346e6e71400adba87d",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "c4d5cb0434b638054f2a472419ee6061fa28df22",
+      "skills/ai-dev-workflow/scripts/aidw/infra/approval_platform.py": "4d48def905d50e5a66c9fab7f55bc5b24a910d1c",
+      "skills/ai-dev-workflow/scripts/aidw/infra/approval_ssh.py": "4db9881aac6d8215f87ec3e617e72f965b18ba83",
+      "skills/ai-dev-workflow/scripts/aidw/records/approval_receipts.py": "5ad3bae8d5e69d856ab90d1bfc02b71842850a53",
+      "skills/ai-dev-workflow/scripts/aidw/store/approval_trust.py": "d73bb5157b1627ecb0c5b2dc22cb0ddbe619100a",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py": "2a742486c87900ff8cff68210a44f0556bad230b",
+      "tests/fixtures/approval-receipt-a3.json": "5e98daaabbe16cdbfd011ff5b9e3f291adf896f5",
+      "tests/golden/workflow-help.txt": "086bb8a63d76d09d50c0ac68d51f795a4371d169",
+      "tests/test_approval_receipts.py": "8b5d857d15a739be451c0871f2c18ee1330d1f0d",
+      "tests/test_approval_trust.py": "3896515ecf13d72b44cd00f727314496e96ea28c",
+      "tests/test_golden.py": "409c6db031881c1b07088f7e582b92e30da933be"
+    }
+  },
+  "matrix_context": "8ad84fe5f88a0e1ad8c9db19200cfd040e7c99b2dbd9e1e2ee9a321fee9dd553",
+  "unresolved_evidence_findings": {},
+  "audit_context": "e5780a75d3b9bfb535cc32c7f4ab4dc2d543edc2a71e21996e08c3a51b60f98e",
+  "report_context": "1f026056c54571a778f3ef25bf47d393cbd06917df2fdcd9ebf75e63581fcba1"
+}

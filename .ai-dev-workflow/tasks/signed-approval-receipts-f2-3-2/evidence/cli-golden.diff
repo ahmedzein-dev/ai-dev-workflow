@@ -1,0 +1,113 @@
+diff --git a/tests/golden/workflow-help.txt b/tests/golden/workflow-help.txt
+index 4ad3a95..086bb8a 100644
+--- a/tests/golden/workflow-help.txt
++++ b/tests/golden/workflow-help.txt
+@@ -1,10 +1,10 @@
+ === workflow.py --help ===
+-usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions} ...
++usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions,receipt} ...
+ 
+ AIDevWorkflow engine for the ai-dev-workflow skill.
+ 
+ positional arguments:
+-  {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions}
++  {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions,receipt}
+     init                Set up AIDevWorkflow in a project (after asking the user).
+     new                 Create a task (only after an explicit invocation).
+     status              List tasks, or show one task with its next step.
+@@ -42,6 +42,7 @@ positional arguments:
+     engineering-approvals
+                         Review, record and inspect hash-bound engineering approvals.
+     decisions           Record, classify, present and count decision records (ADRs).
++    receipt             Prepare, sign or import a detached task approval receipt.
+ 
+ options:
+   -h, --help            show this help message and exit
+@@ -371,16 +372,18 @@ options:
+   --by BY
+ 
+ === workflow.py check --help ===
+-usage: workflow.py check [-h] [--repo REPO] [--agent AGENT] [--json] [task]
++usage: workflow.py check [-h] [--repo REPO] [--agent AGENT] [--json] [--require-signed {spec,plan}] [task]
+ 
+ positional arguments:
+   task
+ 
+ options:
+-  -h, --help     show this help message and exit
+-  --repo REPO    Path inside the project's git repository (default: current directory).
+-  --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+-  --json         Machine-readable output where supported.
++  -h, --help            show this help message and exit
++  --repo REPO           Path inside the project's git repository (default: current directory).
++  --agent AGENT         Your agent name: claude-code, codex, gemini-cli, antigravity or other.
++  --json                Machine-readable output where supported.
++  --require-signed {spec,plan}
++                        Require a verified A2 or A3 approval for this task document (repeatable).
+ 
+ === workflow.py outcome --help ===
+ usage: workflow.py outcome [-h] [--repo REPO] [--agent AGENT] [--json] task
+@@ -539,3 +542,63 @@ options:
+   --repo REPO           Path inside the project's git repository (default: current directory).
+   --agent AGENT         Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+   --json                Machine-readable output where supported.
++
++=== workflow.py receipt --help ===
++usage: workflow.py receipt [-h] {prepare,sign,import} ...
++
++positional arguments:
++  {prepare,sign,import}
++    prepare             Prepare a request for independent owner review.
++    sign                Review and sign in the independent owner environment.
++    import              Verify and record the returned approval.
++
++options:
++  -h, --help            show this help message and exit
++
++=== workflow.py receipt prepare --help ===
++usage: workflow.py receipt prepare [-h] [--repo REPO] [--agent AGENT] [--json] --out OUT [--renew] task {spec,plan}
++
++positional arguments:
++  task
++  {spec,plan}
++
++options:
++  -h, --help     show this help message and exit
++  --repo REPO    Path inside the project's git repository (default: current directory).
++  --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
++  --json         Machine-readable output where supported.
++  --out OUT
++  --renew        Replace the prior outstanding signing request.
++
++=== workflow.py receipt sign --help ===
++usage: workflow.py receipt sign [-h] --out OUT --scope SCOPE --task TASK --document {spec,plan} --principal PRINCIPAL [--fingerprint FINGERPRINT] --key KEY [--askpass ASKPASS] request
++
++positional arguments:
++  request
++
++options:
++  -h, --help            show this help message and exit
++  --out OUT
++  --scope SCOPE         Repository scope independently selected by the owner.
++  --task TASK           Task independently selected by the owner.
++  --document {spec,plan}
++  --principal PRINCIPAL
++                        Owner's protected enrollment alias.
++  --fingerprint FINGERPRINT
++                        Select one enrolled key when rotating keys.
++  --key KEY             Absolute path to the owner's private key or hardware handle.
++  --askpass ASKPASS     Absolute path to the owner-controlled passphrase prompt for A2.
++
++=== workflow.py receipt import --help ===
++usage: workflow.py receipt import [-h] [--repo REPO] [--agent AGENT] [--json] task {spec,plan} response
++
++positional arguments:
++  task
++  {spec,plan}
++  response
++
++options:
++  -h, --help     show this help message and exit
++  --repo REPO    Path inside the project's git repository (default: current directory).
++  --agent AGENT  Your agent name: claude-code, codex, gemini-cli, antigravity or other.
++  --json         Machine-readable output where supported.

@@ -1,0 +1,93 @@
+# Feature Spec: F2.3.2 Signed Approval Receipts (A2/A3)
+
+---
+
+## 1. Requirements
+
+**Goal (one sentence):**
+Let the owner sign a reviewed, exact task spec or plan with an independently controlled key and let the engine and CI verify that approval before relying on it.
+
+**User story:**
+As a project owner, I want to sign the document I reviewed so that a verifier can establish which enrolled signer authorized that revision for that task.
+
+**Affected requirements:** F2.3.2 in Phase 2 and D-047, the signing and verification cases from F2.6.1 FR-3 and EC-3, TD-19 and CF-13, and Bundle 3 contracts C1, C2, C5, C7, C8 and C9.
+
+**Impact notes:** Signed approval adds an export, owner review and signature, then import. Occasional setup is enrollment and protected trust provisioning. A2 uses a separate owner account and a per-signature unlock, which minimizes hardware requirements. A3 adds a device touch and needs compatible hardware. A one-command signature in the agent checkout would remove the transfer step but collapse the custody boundary. Existing A0/A1 operators keep their current workflow. CI consumes only verification inputs.
+
+**Relevant questions:** Does the owner approve the A2/A3 custody profile, protected trust root, and recovery procedures in FR-4? Approval of this exact specification approves that decision. Production enrollment follows separately as an operator action.
+
+**Applicable NFRs:** Python 3.9–3.13 and stdlib engine. Verify on supported Linux, macOS and Windows hosts with a compatible OpenSSH verifier. Signing requires an owner-controlled OpenSSH host with the protected prompt or authenticator available. Bound input size, execution time and output. Preserve exact owner words and avoid logging credential material or private paths.
+
+**Failure cases:** Missing or invalid trust data, incompatible OpenSSH, failed process containment, missing signature, incorrect context or key, revoked key, and custody mismatch yield a refusal with recovery guidance. An unavailable signer leaves the workflow at its approval gate.
+
+**Functional requirements:**
+
+- **FR-1:** At SPEC_APPROVAL or PLAN_APPROVAL, `receipt prepare` exports a bounded request with the reviewed normalized UTF-8/LF bytes, full digest, target, prospective version and prerequisite bindings. Run existing readiness and safe document reads first. Under the task lock, register one outstanding intent for that approval target with a 256-bit random challenge and the expected context. An unchanged retry reuses the intent. An explicit renewal or changed context replaces it. Preparing a receipt creates no approval, snapshot or stage transition.
+- **FR-2:** On an independently trusted copy of the signer, `receipt sign` checks the exported bytes and target against the owner-selected repository scope and review target, displays the exact document, full digest and binding summary, then requires current, explicit owner confirmation and their exact approval words before producing a detached OpenSSH SSHSIG signature. The signer's tool and prompt run in the owner environment. Losing or cancelling the prompt produces no receipt. `receipt import` takes the response as data. A0/A1 approval commands retain their existing paths.
+- **FR-3:** Use SSHSIG v1 with namespace `aidw-approval-receipt-v1`, with SHA-512 as the SSHSIG message hash and SHA-256 for document and evidence identities. The signed message is version-1 canonical JSON in ASCII UTF-8, with keys sorted lexicographically, compact separators, no BOM or terminal newline, no duplicate or unknown fields, and only the specified integer, string, null, object and array types. Bind protected repository scope, task slug, target document kind, prospective version, approved-document SHA-256, challenge, requested channel, protected principal alias and public-key fingerprint, SHA-256 of the exact UTF-8 approval words, and the existing prerequisite bindings. A spec binding is null or its requirement baseline scope, version and manifest hash. A plan binding includes the approved spec version and hash and the decision binding tuples in deterministic ID order, covering every validity-bearing decision field. Unused bindings are null. Reconstruct the message from trusted scope and the relevant approved records at verification. Never accept the response's assertion of what the engine should verify.
+- **FR-4:** Adopt this **proposed owner custody profile**.
+  - **A2:** Dedicated passphrase-encrypted Ed25519 signing key in an owner-only account on a separate trusted system or isolated environment that the agent principal and its tools cannot reach. The owner unlocks it for each signature using a protected OpenSSH askpass prompt. Disable SSH-agent use, forwarding, keychain caching, unattended signing and environment-based passphrase delivery. Current enrollment and an authorized signature substantiate an approval from that protected key. Software-key signatures do not carry a presence bit, so the physical interaction is an operating control established at enrollment.
+  - **A3:** A separately enrolled hardware-backed `sk-ssh-ed25519` key (OpenSSH security-key wire type). The owner controls enrollment, the authenticator and its handle in the isolated signer environment, and must touch the device for every signature. Verify the OpenSSH signature and its signed user-presence bit. A3 claims user presence for that enrolled credential under this custody policy. It does not identify the person touching the device independently of enrollment, and the engine does not attest hardware provenance.
+  - **Trust root:** Only the owner or their designated trust administrator enrolls, classifies, rotates or revokes keys. The protected registry carries a schema version, checkout-to-repository-scope binding, fixed namespace, per-scope principal aliases, enrolled public keys and fingerprints, custody class and a required revocation set. Local provisioning uses an OS administrator-controlled location with no agent write access and no repository or CLI override. CI obtains the public-only data, trusted verifier and required approval targets from the owner-controlled CI boundary. The candidate checkout supplies records and artifacts only. A repository copy or caller-supplied identity has no enrollment authority.
+  - **Recovery:** Enroll a replacement under the same protected procedure. Planned rotation can overlap keys while the old key remains authorized. Upon loss, suspected exposure or loss of custody, publish revocation and remove the old key from the active roster, refresh verifier copies and re-review affected current documents with the replacement. Revocation is current and retroactive for validity checks, regardless of any recorded date. Retain historical records and the revocation entry for provenance. If no eligible signer remains, signed approval stays blocked until reenrollment. No automatic downgrade.
+- **FR-5:** Import verifies a single bounded response under the existing task lock. Re-read intent, document, stage, prospective version, trust snapshot, prerequisite bindings and existing review/snapshot rules, including the requirement-baseline lock where it applies. Match the signed context to the live intent, resolve custody against the protected registry and verify before calling the existing approval/snapshot writer. Consume the intent with the successful approval state write. Reject concurrent, superseded or already consumed requests. Persist receipt metadata in an optional `signature` block on the existing approval record. Store exact owner words in the existing evidence field and the enrolled alias in the approver field. A refused import records no approval or stage movement.
+- **FR-6:** Use one structural validator, `core/approval_trust.py::approval_record_problems(record)` (C2), from the marked `check_records` approval-validation point. Approval channel gains A2 and A3 and requires a matching well-formed signature block. Legacy implicit A0, A0 and A1 without a block retain current compatibility. Keep `schema: 1`. C8 grants only approval-section and owned intent shape checks in state validation. Present a signed channel as verified only after a current trust and signature check. Agent-reachable, unclassified and non-enrolled keys cannot produce A2/A3 approvals in the engine.
+- **FR-7:** Verify signed approvals through the existing approval-validity path, including plan approval's prerequisite spec, implementation/preflight/edit checks, step, forward testing/audit/report, outcome and close when those paths require approvals. `check` verifies stored signed spec/plan records for a target task or the repository, including closed records with current revocation. Refuse a signed approval if its validity cannot be established. An invalid signed approval blocks closing a task that claims that approval, even when all other closure evidence is current. Use the same validity entry point for F2.5.3 participant validation before execution and before recording after that feature integrates. Keep the evidence pair exactly `[spec sha256, plan sha256]`. Signature and custody do not enter matrix/evidence fingerprints. Fresh check results never offset approval invalidity. F2.3.3 owns minimum trust configuration and policy-only enforcement (C3/C9).
+- **FR-8:** Make `check <task> --require-signed spec` and the repeatable plan counterpart consume explicit targets from the trusted CI caller. Missing, A0/A1 or invalid approval in any required target is a non-zero verification result. Ordinary check remains compatible with legacy tasks and validates any extant signed records. CI runs a synthetic acceptance job covering signed and tampered candidate records with public trust provisioned by the trusted harness. Document the protected production call for F2.2.2. A candidate's own engine, workflow or trust file cannot serve as its independent trust authority.
+- **FR-9:** All feature-started OpenSSH signing and verification, including the owner signer and test harnesses, use the integrated F2.5.2 `run_process` (C5) with fixed argv, vetted executable, controlled environment and a trusted working directory. Apply a 10-second verification timeout, a 120-second signing timeout and a 16 KiB retained-output cap. Bound the normalized document to the existing 64 KiB/1,000-line review limits, the response to 64 KiB, individual signatures to 16 KiB, evidence to 4 KiB and the trusted manifest to 256 KiB/256 enrolled keys. Return categorized errors without echoing tool output, key or path values. Document supported tooling, recovery, trust claims and CI invocation.
+  
+**Out of scope (do NOT build):**
+- [ ] Approval-level policy and setup changes (F2.3.3), reusable CI recipe and divergence handling (F2.2.2), wider security suite and pre-approval scan remediation (F2.6.3), and event-log tamper detection or generalized recovery (D-048).
+- [ ] Generic engineering-record or decision-set signatures, GPG, certificate/CA enrollment, online signature services, private-key management, hardware attestation, or migrations of existing approvals.
+- [ ] Check command execution, check-result shape and freshness changes belonging to the Claude lane, plus integration, release, tags or installed-engine replacement.
+
+---
+
+## 2. Edge Cases
+
+| ID | Scenario | Expected Behavior |
+|----|----------|-------------------|
+| EC-1 | Detached response lacks a signature or uses malformed armor, duplicate JSON keys, invalid fields or excessive size | Refuse before persisting approval and report malformed receipt without quoting it. |
+| EC-2 | Signed payload, stored evidence, context or snapshot bytes were changed | Refuse the approval and retain the last valid workflow state. |
+| EC-3 | A valid response belongs to another repository, task, document, version, prerequisite binding or outstanding challenge | Report a context mismatch and require a new review for the selected target. |
+| EC-4 | The signature verifies with a different key, a revoked key or an unauthorized principal | Refuse with enrollment or revocation guidance and leave the target unapproved. |
+| EC-5 | A reachable key claims A2, or an A3 candidate lacks the enrolled hardware class or signed touch bit | Refuse the claimed channel even if cryptographic verification would succeed. |
+| EC-6 | Two imports race, a response is replayed, or a successful import's reply is lost | At most one import changes state. The other reports the consumed or mismatched request and directs the operator to status. |
+| EC-7 | Document, prerequisite or trust changes between preparation and import, including concurrent amendment | Revalidate under lock before the write and require a current review or current eligible key. |
+| EC-8 | OpenSSH or trust input is missing, unsafe or offline-unavailable, or the runner fails, times out or truncates | Return a bounded actionable refusal. Previously verified results do not authorize the gate. |
+| EC-9 | Signing is cancelled or a process stops during persistence | Cancelled signing leaves the approval gate unchanged. A partial persistence is surfaced by existing integrity behavior and requires a fresh intent if the snapshot version moved. |
+| EC-10 | Legacy A0/A1 tasks and unsigned records in a signed-required CI target | Preserve ordinary legacy behavior. The explicitly required CI target fails when the requested signed approval is absent. |
+| EC-11 | A previously valid key is rotated or revoked after freezing | A still-enrolled, unrevoked key remains valid during rotation. Revocation blocks current verification until an eligible replacement signs a new reviewed version. |
+| EC-12 | All check results are fresh but an approval is invalid | Approval-requiring transitions, successful outcome/close and shared-run enrollment refuse based on current approval validity. |
+
+---
+
+## 3. Constraints (must NOT change)
+
+- **Protected files / modules:** The roadmap, other lane, installed engine, released artifacts and prior approved snapshots remain outside the task. C4/C6 protect `api.run_check`, the `checks` state and `core/checks.py`. F2.5.2 owns the runner and F2.5.3 owns evidence and freshness.
+- **Public contracts:** A0/A1 continue through their current commands and records with no migration. Preserve state schema 1 and the hash-only evidence pair. Provide per-task approval of the CLI/help golden diff under C7. C3 config and policy remain owned by F2.3.3. C9 uses the existing approval validity path as a separate gate prerequisite.
+- **Allowed packages:** Python standard library plus OpenSSH as an externally supplied executable. No external package or network service at runtime.
+- **Architecture:** Follow the existing CLI/API split, bounded review in `core/approval_review.py`, lock and snapshot writer in `api.py`, state validation in `store/state.py`, approval validity in `core/gates.py`, and the runner in `infra/process.py`.
+- **Scope:** Current spec and plan approvals. The guarantee relies on an independently controlled signer and verifier. A verifier controlled by the candidate process cannot establish independence. A coherent rewrite of every local record to legacy history cannot be detected by ordinary default-A0 verification alone. A protected CI target that requires a signed approval refuses absent or downgraded receipts. Full history integrity and policy across local gates remain separately assigned.
+- **If anything is unclear:** Keep the signed gate closed and seek the applicable trust or implementation decision. Changes to the approved custody profile or document bytes require owner review and renewed approval.
+
+---
+
+## 4. Acceptance Criteria
+
+- **AC-1:** Given a ready spec and then a ready plan, when separately reviewed and signed by an enrolled A2 key and imported, then each stage advances through the existing writer with the correct snapshot, exact evidence and currently verifiable receipt.
+- **AC-2:** Given an enrolled hardware-class key and a valid SSHSIG with a signed presence bit, when verified using the protected registry, then the receipt is labeled A3. Missing presence, wrong custody or an agent-reachable key is refused.
+- **AC-3:** Given a forged, unsigned, wrong-key, revoked, edited or replayed approval, when imported or checked at an approval gate, then it fails closed with no valid approval recorded for that attempt.
+- **AC-4:** Given concurrent import or a change to the target, bindings, enrollment or snapshot allocation, when the response is recorded or re-tried, then only the still-current matching intent can succeed and only once.
+- **AC-5:** Given current successful required check results, when signature or custody validation fails, then approval-requiring paths refuse or report a blocked outcome without changing the evidence pair or treating the checks as stale for that reason.
+- **AC-6:** Given an unsupported verifier, unsafe or absent trust material, or a runner failure, when a signed operation is requested, then it fails with a bounded actionable message and no automatic A0/A1 approval.
+- **AC-7:** Given existing A0/A1 records, when ordinary checks and earlier approval scenarios are run, then they retain legacy behavior. A trusted CI requirement still rejects missing, untrusted or downgraded records.
+- **AC-8:** Given a protected verifier context and candidate records, when CI evaluates the fixture variants, then a valid pair passes, each modified or revoked case fails, and candidate-provided verifier or root material supplies no authority.
+- **AC-9:** Given a valid receipt and a rotation or loss event, when the protected registry is updated, then an eligible overlapping key works, a revoked key fails current verification and renewed approval with the replacement restores the applicable gate.
+- **AC-10:** Given candidate source, CLI changes and records, when the required tests, quality checks and independent audit run, then the security boundary and contract invariants are evidenced on the reviewed candidate, and unavailable device evidence is identified.
+
+**Done when:**
+- [ ] The task has a populated AC, EC and Done-when verification matrix with test or inspection evidence and truthful statuses.
+- [ ] Focused tests, required full unit and privacy checks, version consistency, Ruff, mypy and the exact-candidate cross-platform CI matrix are recorded.
+- [ ] The owner approved the individual CLI/help golden diff and the independent L3 audit has no unresolved Critical or Important findings.
+- [ ] Operator guidance covers the protected verification boundary, enrollment, touch requirements, unavailability, rotation, revocation and loss. Physical A3 testing is identified by its own evidence or availability.
