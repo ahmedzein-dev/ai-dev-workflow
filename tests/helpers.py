@@ -20,6 +20,7 @@ EXAMPLE_TEMPLATE = ROOT / "examples" / "templates" / "example-spec-template.md"
 sys.path.insert(0, str(SKILL / "scripts"))
 
 import workflow  # noqa: E402
+from aidw import api  # noqa: E402
 
 PY = sys.executable
 
@@ -223,6 +224,10 @@ def _force_remove(func, path, exc):
 class WorkflowTestCase(unittest.TestCase):
     """Each test gets a fresh git repository and an isolated AIDevWorkflow home."""
 
+    # The trust gate (F2.6.2) is real in every test; this fixture only confirms each command through the real store
+    # first, so tests about other behavior need no confirmation step. Trust tests set it to False.
+    AUTO_TRUST = True
+
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="aidw-test-"))
         self.repo = self.tmp / "repo"
@@ -241,8 +246,37 @@ class WorkflowTestCase(unittest.TestCase):
             "AI_DEV_WORKFLOW_AGENT": "test-agent",
         })
         self._env.start()
+        self._account = mock.patch("aidw.store.trust.account_home", return_value=self.home)
+        self._account.start()
+        self._gate = None
+        if self.AUTO_TRUST:
+            self._gate = mock.patch.object(api, "_trust_gate", self._confirming_gate(api._trust_gate))
+            self._gate.start()
+
+    @staticmethod
+    def _confirming_gate(real):
+        from aidw.core import trust as trust_core
+        from aidw.store import trust as trust_store
+
+        def gate(root, check_id, command, extra_args):
+            try:
+                effective = trust_core.effective_command(root, command, extra_args)
+            except trust_core.UntrustedCommand:
+                return real(root, check_id, command, extra_args)
+
+            def add(entries):
+                entries[effective.identity] = {"command": effective.display(), "executable": effective.executable,
+                                               "checks": [check_id] if check_id else [], "at": "test",
+                                               "channel": "A0", "agent": "test-agent", "evidence": "test fixture"}
+                return entries
+            trust_store.update_entries(root, add)
+            return real(root, check_id, command, extra_args)
+        return gate
 
     def tearDown(self) -> None:
+        if self._gate is not None:
+            self._gate.stop()
+        self._account.stop()
         self._env.stop()
         if sys.version_info >= (3, 12):
             shutil.rmtree(self.tmp, onexc=_force_remove)

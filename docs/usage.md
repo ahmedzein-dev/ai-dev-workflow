@@ -266,6 +266,10 @@ between observations can still require a fresh run.
 
 `run` starts each configured check through the engine's process runner: no shell, its own process group (a job object on Windows), standard input closed, output captured in temporary files. When `timeout_s` passes, the whole process tree is stopped, not only the direct child; a background process a check leaves behind after a normal exit is terminated. If the engine cannot confirm that the tree is gone, or an analyzer check's output is longer than the retained limit (32 MiB), the check is recorded `blocked` and never passed. See `docs/security.md` for what the temporary output files can contain.
 
+### Confirm check commands (trust)
+
+A check command runs only after the owner confirmed it on this machine. The first `run` of a new, edited or retargeted command is refused with the exact `trust` command to review it; nothing is recorded. `workflow.py trust` lists every configured command-bearing check as `confirmed`, `new` or `changed` and prints a fingerprint and the complete confirmation form. The owner reads it and confirms exactly what it printed with `trust --confirm <fingerprint> --evidence "<their words>"` (or `--interactive` at a terminal). For a runtime argument or an ad-hoc command, review it first: `trust --check <id> -- <args>` or `trust --command -- <program> <args>`. Every `trust` option goes before `--`; everything after `--` is the command, verbatim. A confirmation covers one effective command and is reused by every task and check that runs the identical command; `trust --revoke <check-id>` removes it. Arguments that look like secrets are never printed in guidance. Channel A0 is words an agent recorded as the owner's and A1 a local confirmation by an unverified operator: neither proves who typed it. Confirmations are per machine and per project path, so a new clone or worktree confirms again. Programs that a confirmed command starts itself (a wrapper's inner program, anything a script runs) and the contents of executables are not pinned.
+
 ### Review engineering depth
 
 Run `workflow.py depth TASK` to see the recommended L0–L3 level, evidence,

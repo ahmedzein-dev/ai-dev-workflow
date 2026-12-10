@@ -57,10 +57,10 @@ class EvidenceTest(WorkflowTestCase):
         out = json.loads(self.wf("outcome", "favorites", "--json"))
         self.assertIn("could not run: no physical device here", " ".join(out["reasons"]))
 
-    def test_missing_command_is_recorded_as_blocked(self) -> None:
+    def test_missing_command_is_refused_before_any_record(self) -> None:
         self.init(checks=[{"id": "unit", "command": "definitely-not-a-real-command-xyz", "required": True}])
         self._advance_to_testing()
-        self.assertIn("blocked", self.wf("run", "favorites", "unit", expect=1))
+        self.assertIn("nothing to confirm", self.wf("run", "favorites", "unit", expect=1))  # F2.6.2: refused before any record
 
     def test_analyzer_counts_by_severity_and_separates_preexisting_issues(self) -> None:
         self.write("analyzer.py", "import sys\ntext = open('issues.txt').read()\nn = len([x for x in text.splitlines() if x.strip()])\nprint(text)\nprint(f'{n} issues found.' if n else 'No issues found!')\nsys.exit(1 if n else 0)\n")
@@ -462,7 +462,7 @@ class RevisionEvidenceTest(WorkflowTestCase):
         self.assertIn("is stale", self.wf("stage", "favorites", "AUDIT", expect=1))
         before = len(self.state()["checks"])
 
-        def changed(*_args):
+        def changed(*_args, **_kwargs):
             self.write(".ai-dev-workflow/check-input.txt", "changed during check")
             return 0, "result", 0, None
 

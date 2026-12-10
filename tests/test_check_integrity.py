@@ -267,16 +267,14 @@ class CheckLifecycleTest(WorkflowTestCase):
         self.assertIn("[signal]", (self.task / "verification.md").read_text(encoding="utf-8"))
 
     @unittest.skipIf(NT, "POSIX permissions")
-    def test_a_file_without_execute_permission_is_blocked_with_its_own_message(self) -> None:
+    def test_a_file_without_execute_permission_is_refused_with_its_own_message(self) -> None:
         self.to_testing([{"id": "unit", "name": "unit", "command": "./plain.sh", "required": True}])
         script = self.repo / "plain.sh"
         script.write_text("echo hi\n", encoding="utf-8")
         script.chmod(0o644)
-        self.wf("run", "favorites", "unit", expect=1)
-        entry = self.state()["checks"][-1]
-        self.assertEqual("blocked", entry["status"])
-        self.assertIn("exists but is not executable", entry["reason"])
-        self.assertEqual("not-executable-or-not-found", entry["failure_kind"])
+        text = self.wf("run", "favorites", "unit", expect=1)  # F2.6.2: nothing to confirm, so refused before any record
+        self.assertIn("exists but is not executable", text)
+        self.assertEqual([], self.state()["checks"])
 
     def test_supplemental_commands_keep_their_arguments(self) -> None:
         self.to_testing()

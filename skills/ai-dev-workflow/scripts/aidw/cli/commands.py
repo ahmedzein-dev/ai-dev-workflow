@@ -148,6 +148,8 @@ def cmd_init(args: argparse.Namespace) -> int:
     if result["commit"] != "all":
         print(f"Local git exclude rules were written to {result['exclude']} (no tracked files changed).")
     print("These settings are reused for every task in this project.")
+    print("Before the first `run`, the owner reviews and confirms the check commands on this machine: `workflow.py trust` "
+          "(a check command never runs unconfirmed).")
     return 0
 
 
@@ -164,6 +166,8 @@ def update_setup(repo: Path, args: argparse.Namespace) -> int:
                               without_check=getattr(args, "without_check", None) or (),
                               add_check=getattr(args, "add_check", None) or ())
     print("Updated the AIDevWorkflow settings: " + ", ".join(result["changed"]) + ".")
+    if "checks" in result["changed"]:
+        print("Changed or added check commands are unconfirmed until the owner reviews them: `workflow.py trust`.")
     return 0
 
 
@@ -531,4 +535,83 @@ def cmd_outcome(args: argparse.Namespace) -> int:
 def cmd_close(args: argparse.Namespace) -> int:
     result = api.close(repo=repo_arg(args), task=args.task, agent=agent_name(args))
     print(f"Task '{result['task']}' closed as {result['outcome']}. AIDevWorkflow gates no longer apply to your edits.")
+    return 0
+
+
+TRUST_LIMITS = (
+    "What this does not prove: channel A0 is words an agent recorded as the owner's and A1 is a local interactive "
+    "confirmation by an unverified operator; neither is cryptographic proof of human authority, and a process running "
+    "as the same account can edit the store. Only the first program and the confirmed arguments are pinned; programs "
+    "that a confirmed command starts itself (a wrapper's inner program, anything a script runs) and the contents of "
+    "executables and scripts are not.")
+
+
+def _print_trust_review(result: Dict[str, Any]) -> None:
+    print("Trust review (this changes nothing):")
+    if not result["items"]:
+        print("  No command-bearing checks are configured.")
+    for item in result["items"]:
+        label = item["check"] or "supplemental command"
+        if item["problem"]:
+            print(f"  [cannot be confirmed] {label}: {item['problem']}")
+            continue
+        print(f"  [{item['state']}] {label}: {item['command']}")
+        print(f"      program: {item['executable']}   identity: {item['identity']}")
+        if item["interpretation"] == "reinterpreted":
+            print("      Windows quoting changed this command's meaning. Older reading: "
+                  f"{item['legacy'] or '(it did not parse)'}")
+            print(f"      Current reading: {item['command']}")
+    if result["confirm"]:
+        print(f"Fingerprint of the pending commands: {result['fingerprint']}")
+        print("To confirm exactly this review, the owner decides and then runs (every option goes before --):")
+        print("  " + result["confirm"])
+        print("  or, at a terminal, use --interactive instead of --evidence.")
+    else:
+        print("Nothing is pending.")
+    print(TRUST_LIMITS)
+
+
+def cmd_trust(args: argparse.Namespace) -> int:
+    repo = repo_arg(args)
+    agent = agent_name(args)
+    extra = list(args.extra or [])
+    if extra and not getattr(args, "had_delimiter", True):
+        raise WorkflowError("Put the runtime arguments or the command after --, for example: trust --check unit -- <args>. "
+                            "Every trust option goes before --.")
+    if args.check and args.command:
+        raise WorkflowError("Use either --check or --command, not both.")
+    if args.command and not extra:
+        raise WorkflowError("Give the program and its arguments after --, for example: trust --command -- <program> <args>.")
+    if args.revoke is not None:
+        if args.confirm or args.interactive or args.evidence is not None or args.check or args.command or extra:
+            raise WorkflowError("--revoke stands alone.")
+        result = api.trust_revoke(repo=repo, selector=args.revoke, agent=agent)
+        print(f"Revoked {len(result['revoked'])} confirmation(s): {', '.join(result['revoked'])}.")
+        return 0
+    form = {"check": args.check, "args": extra if args.check else (), "command": extra if args.command else None}
+    if args.confirm is None:
+        if args.interactive or args.evidence is not None or args.accept_reinterpretation:
+            raise WorkflowError("--interactive, --evidence and --accept-reinterpretation belong with --confirm "
+                                "<fingerprint>, before --.")
+        _print_trust_review(api.trust_review(repo=repo, **form))
+        return 0
+    if bool(args.interactive) == (args.evidence is not None):
+        raise WorkflowError("Confirm with exactly one of --interactive or --evidence \"<the owner's words>\".")
+    channel, words = "A0", args.evidence
+    if args.interactive:
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            raise WorkflowError("Interactive confirmation requires local terminal input and output.")
+        review = api.trust_review(repo=repo, **form)
+        _print_trust_review(review)
+        try:
+            answer = input(f"Type '{args.confirm}' to confirm: ")
+        except (EOFError, KeyboardInterrupt):
+            raise WorkflowError("Confirmation cancelled.") from None
+        if answer != args.confirm:
+            raise WorkflowError("Confirmation did not match.")
+        channel, words = "A1", "confirmed interactively at the local terminal"
+    result = api.trust_confirm(repo=repo, fingerprint=args.confirm, evidence=words or "", channel=channel, agent=agent,
+                               accept_reinterpretation=args.accept_reinterpretation, **form)
+    print(f"Confirmed {len(result['confirmed'])} command(s) on this machine ({channel}): {', '.join(result['confirmed'])}.")
+    print(TRUST_LIMITS)
     return 0

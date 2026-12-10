@@ -6,7 +6,7 @@ import sys
 from typing import Optional, Sequence
 from aidw import __version__
 from aidw.agents.claude_hooks import cmd_hook
-from aidw.cli.commands import cmd_amendment, cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_detect, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_staleness, cmd_status, cmd_step
+from aidw.cli.commands import cmd_amendment, cmd_approve, cmd_check, cmd_close, cmd_decision, cmd_depth, cmd_detect, cmd_discover, cmd_init, cmd_migrate, cmd_new, cmd_outcome, cmd_pause, cmd_plan_check, cmd_preflight, cmd_profiles, cmd_resume, cmd_review, cmd_run, cmd_scope, cmd_spec_check, cmd_stage, cmd_staleness, cmd_status, cmd_step, cmd_trust
 from aidw.cli.questions import register as register_questions
 from aidw.cli.requirements import register as register_requirements
 from aidw.cli.topics import register as register_topics
@@ -173,6 +173,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--not-applicable", metavar="REASON", help="Record that a conditional check does not apply, and why.")
     p.set_defaults(func=cmd_run)
 
+    p = sub.add_parser("trust", parents=[common],
+                       help="Review, confirm or revoke the check commands the owner trusts on this machine.")
+    p.add_argument("--check", metavar="ID", help="Review a configured check, with the runtime arguments after --.")
+    p.add_argument("--command", action="store_true", help="Review a supplemental command, given after --.")
+    p.add_argument("--confirm", metavar="FINGERPRINT", help="Confirm exactly what the review with this fingerprint printed.")
+    p.add_argument("--interactive", action="store_true", help="Confirm locally (A1, unverified operator).")
+    p.add_argument("--evidence", help="The owner's own words confirming this review (A0, agent-recorded).")
+    p.add_argument("--accept-reinterpretation", action="store_true",
+                   help="The owner read both meanings of a Windows command whose quoting meaning changed.")
+    p.add_argument("--revoke", metavar="CHECK_OR_IDENTITY", help="Remove the confirmations of a check or identity prefix.")
+    p.add_argument("extra", nargs="*", help="After --: the runtime arguments or the supplemental command, verbatim.")
+    p.set_defaults(func=cmd_trust)
+
     p = sub.add_parser("scope", parents=[common], help="Show the task's changes vs. pre-existing work.")
     p.add_argument("task")
     p.add_argument("--exclude", nargs="*", help="Files the user confirmed are unrelated to the task.")
@@ -225,7 +238,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             except (ValueError, OSError):
                 pass
     parser = build_parser()
+    raw = list(argv) if argv is not None else sys.argv[1:]
     args = parser.parse_args(argv)
+    args.had_delimiter = "--" in raw
     if getattr(args, "extra", None) and args.extra[:1] == ["--"]:
         args.extra = args.extra[1:]
     try:

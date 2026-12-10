@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from aidw.core.command import command_problem, failure_kind, resolve_executable, split_command  # noqa: F401
+from aidw.core import trust as trust_core
 from aidw.core.gates import latest_results
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import change_set, file_at
@@ -172,7 +173,22 @@ class ExecutionResult:
 TRUNCATED_ERROR = "the output exceeded the retained limit; nothing was verified"
 
 
-def execute_detailed(repo: Path, command: str, extra: Sequence[str], timeout: int) -> ExecutionResult:
+def execute_detailed(repo: Path, command: str, extra: Sequence[str], timeout: int, *,
+                     expected: Optional[trust_core.EffectiveCommand] = None) -> ExecutionResult:
+    if expected is not None:  # the owner confirmed one effective command: nothing else may start
+        try:
+            actual = trust_core.effective_command(repo, command, extra)
+        except trust_core.UntrustedCommand as exc:
+            return ExecutionResult(None, "", 0.0, f"the program changed after it was confirmed ({exc})")
+        if actual.identity != expected.identity:
+            return ExecutionResult(None, "", 0.0, "the program changed after it was confirmed")
+        try:
+            result = run_process(actual.start_args(), cwd=repo, timeout=timeout)
+        except ValueError as exc:
+            return ExecutionResult(None, "", 0.0, f"the check could not be started: {exc}")
+        return ExecutionResult(result.returncode, result.output, result.duration_s, result.error, result.timed_out,
+                               result.output_truncated, result.output_bytes, result.output_sha256,
+                               result.leftover_terminated, result.cleanup_failed)
     try:
         tokens = split_command(command) + list(extra)
     except ValueError as exc:
@@ -206,11 +222,12 @@ class ExecuteResultTuple(tuple):
         return item
 
 
-def execute(repo: Path, command: str, extra: Sequence[str], timeout: int) -> Tuple[Optional[int], str, float, Optional[str]]:
+def execute(repo: Path, command: str, extra: Sequence[str], timeout: int, *,
+            expected: Optional[trust_core.EffectiveCommand] = None) -> Tuple[Optional[int], str, float, Optional[str]]:
     """The four-value contract kept from before. Truncated output is returned as an error so no caller that
     only reads the four values can take partial output for complete output; `run_check` reads the structured
     `.result` (never the text) to tell truncation from failure."""
-    result = execute_detailed(repo, command, extra, timeout)
+    result = execute_detailed(repo, command, extra, timeout, expected=expected)
     if result.error is None and result.output_truncated:
         return ExecuteResultTuple((None, "", result.duration_s, TRUNCATED_ERROR), result)
     return ExecuteResultTuple((result.code, result.output, result.duration_s, result.error), result)

@@ -237,7 +237,7 @@ class ConcurrentStoreTest(WorkflowTestCase):
         started, continue_check = threading.Event(), threading.Event()
         failures = []
 
-        def fake_execute(*_args: object) -> tuple:
+        def fake_execute(*_args: object, **_kwargs: object) -> tuple:
             started.set()
             if not continue_check.wait(5):
                 raise AssertionError("check was not released")

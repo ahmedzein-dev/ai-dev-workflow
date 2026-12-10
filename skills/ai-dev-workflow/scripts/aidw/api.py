@@ -28,6 +28,7 @@ from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import (TRUNCATED_ERROR, analyzer_key, analyzer_verdict, builtin_check, execute, last_line,
                               regenerate_check_block)
 from aidw.core.command import command_problem, failure_kind, join_command
+from aidw.core import trust as trust_core
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
 from aidw.core import baseline as requirement_baseline
@@ -54,6 +55,7 @@ from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
 from aidw.store.lock import locked_records
+from aidw.store import trust as trust_store
 from aidw.store.migrate import migrate_task as _migrate_task
 from aidw.store.state import activate, active_path, add_checkpoint, add_history, clear_active, list_tasks, load_state, read_active, save_active, save_state, state_path
 
@@ -1366,10 +1368,13 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         extra_args = list(extra or [])
         if extra_args and not chosen.get("accepts_args"):
             raise WorkflowError(f"Check '{chosen['id']}' does not take extra arguments.")
+    confirmed: Optional[trust_core.EffectiveCommand] = None
     if "command" in chosen and not chosen.get("builtin") and not (blocked or not_applicable):
         problem = command_problem(chosen["command"], extra=extra_args, repo=root)
         if problem:
             raise WorkflowError(f"Check '{chosen['id']}' was not run and nothing was recorded. {problem}")
+        # F2.6.2 trust gate (contract C6): the only trust call in this function, before the command can start.
+        confirmed = _trust_gate(root, chosen["id"] if configured else None, chosen["command"], extra_args)
     entry: Dict[str, Any] = {"id": chosen["id"], "name": chosen.get("name", chosen["id"]), "kind": "result",
                              "agent": agent, "at": now_iso(), "counts": None, "reason": None}
     before = code_fingerprint(root)
@@ -1403,7 +1408,7 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 if change_set(root, base, state.get("excluded", []))["task"] and not force:
                     raise WorkflowError("Code already changed since implementation started; a baseline now would hide new "
                                         "issues. Use --force only if the user agrees.")
-            ran = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)))
+            ran = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)), expected=confirmed)
             code, output, duration, error = ran
             run = getattr(ran, "result", None)  # structured result; absent when `execute` is replaced by a test double
             truncated = bool(run and run.output_truncated)
@@ -1553,6 +1558,194 @@ def decision(*, repo: PathLike, task: str, text: Optional[str], evidence: Option
     add_history(state, "decision", agent)
     save_state(root, state)
     return {"count": len(state["decisions"])}
+
+
+# --- Local trust store (F2.6.2) -------------------------------------------------------------------------------
+
+TRUST_EVIDENCE_LIMIT = 500
+
+
+def _trust_refusal(check_id: Optional[str], reason: str) -> WorkflowError:
+    label = f"Check '{check_id}'" if check_id else "The command"
+    return WorkflowError(f"{label} was not run and nothing was recorded. {reason}")
+
+
+def _trust_gate(root: Path, check_id: Optional[str], command: str,
+                extra_args: Sequence[str]) -> trust_core.EffectiveCommand:
+    """The effective command if the owner confirmed exactly it on this machine, else a refusal with the next step."""
+    try:
+        effective = trust_core.effective_command(root, command, extra_args)
+    except trust_core.UntrustedCommand as exc:
+        raise _trust_refusal(check_id, str(exc)) from None
+    try:
+        entries = trust_store.load_entries(root)
+    except trust_store.TrustStoreError as exc:
+        raise _trust_refusal(check_id, str(exc)) from None
+    state = trust_core.trust_state(effective, check_id, entries)
+    if state == "confirmed":
+        return effective
+    if check_id is None:
+        invocation = trust_core.review_invocation(check=None, args=(), supplemental=effective.tokens)
+    else:
+        runtime = list(effective.tokens[len(trust_core.split_command(command)):]) if extra_args else []
+        invocation = trust_core.review_invocation(check=check_id, args=runtime)
+    what = "has changed since it was confirmed" if state == "changed" else "has not been confirmed by the owner on this machine"
+    raise _trust_refusal(check_id, f"The command {what}. Review exactly what would run with: {invocation} — then the "
+                                   "owner confirms what the review prints. Nothing is wrong with a check that is only "
+                                   "unconfirmed; confirmations are per machine and per project path.")
+
+
+def _trust_items(root: Path, check: Optional[str], args: Sequence[str],
+                 command: Optional[Sequence[str]]) -> List[Dict[str, Any]]:
+    """What a review covers, as dicts with an `effective` command or a `problem`. One function builds the effective
+    command for review, confirmation, gate and executor (trust_core.effective_command)."""
+    cfg = load_config(root)
+    entries = trust_store.load_entries(root)
+    selection: List[Tuple[Optional[str], str, List[str]]] = []
+    if command is not None:
+        if not command:
+            raise WorkflowError("Give the program and its arguments after --, for example: trust --command -- <program> <args>.")
+        selection.append((None, join_command(list(command)), []))
+    else:
+        checks = [c for c in cfg.get("checks", []) if "command" in c and not c.get("builtin")]
+        if check is not None:
+            checks = [c for c in checks if c["id"] == check]
+            if not checks:
+                raise WorkflowError(f"There is no command-bearing check '{check}' to review.")
+            if args and not checks[0].get("accepts_args"):
+                raise WorkflowError(f"Check '{check}' does not take extra arguments.")
+        elif args:
+            raise WorkflowError("Arguments after -- need --check <id> or --command.")
+        for configured in checks:
+            selection.append((configured["id"], configured["command"], list(args) if check is not None else []))
+    items: List[Dict[str, Any]] = []
+    for check_id, text, extra in selection:
+        item: Dict[str, Any] = {"check": check_id, "effective": None, "problem": None, "state": "invalid"}
+        problem = command_problem(text, extra=extra, repo=root)
+        if problem:
+            item["problem"] = problem
+        else:
+            try:
+                effective = trust_core.effective_command(root, text, extra)
+            except trust_core.UntrustedCommand as exc:
+                item["problem"] = str(exc)
+            else:
+                item["effective"] = effective
+                item["state"] = trust_core.trust_state(effective, check_id, entries)
+        items.append(item)
+    return items
+
+
+def trust_review(*, repo: PathLike, check: Optional[str] = None, args: Sequence[str] = (),
+                 command: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+    """Read-only review of the effective commands the owner would confirm. Returns `items` (check, state,
+    redacted `command`, `executable`, `interpretation`, `legacy` text, short `identity`, `problem`), the
+    `fingerprint` of the pending ones (None when nothing is pending) and `confirm` (the complete confirmation form
+    with every option before `--`)."""
+    root = _root(repo)
+    items = _trust_items(root, check, args, command)
+    pending = [i["effective"] for i in items if i["effective"] is not None and i["state"] != "confirmed"]
+    fingerprint = trust_core.review_fingerprint(pending) if pending else None
+    shown: List[Dict[str, Any]] = []
+    for item in items:
+        effective = item["effective"]
+        row: Dict[str, Any] = {"check": item["check"], "state": item["state"], "problem": item["problem"],
+                               "command": None, "executable": None, "identity": None, "interpretation": None,
+                               "legacy": None}
+        if effective is not None:
+            row.update(command=effective.display(), executable=effective.executable, identity=effective.identity[:12],
+                       interpretation=effective.interpretation,
+                       legacy=redact(join_command(list(effective.legacy_tokens), True)) if effective.legacy_tokens else None)
+        shown.append(row)
+    confirm = None
+    if fingerprint:
+        reinterpreted = any(p.interpretation == "reinterpreted" for p in pending)
+        options = (f"--confirm {fingerprint} --evidence \"<the owner's exact words>\""
+                   + (" --accept-reinterpretation" if reinterpreted else ""))
+        confirm = trust_core.review_invocation(check=check if command is None else None, args=args,
+                                               supplemental=command or (), options=options)
+        if command is None and check is None:
+            confirm = "workflow.py trust " + options
+    return {"items": shown, "fingerprint": fingerprint, "confirm": confirm,
+            "pending": len(pending)}
+
+
+def trust_confirm(*, repo: PathLike, fingerprint: str, evidence: str, channel: str, agent: str,
+                  check: Optional[str] = None, args: Sequence[str] = (), command: Optional[Sequence[str]] = None,
+                  accept_reinterpretation: bool = False) -> Dict[str, Any]:
+    """Record the owner's confirmation of exactly the reviewed pending commands. Refused, with nothing written, unless
+    the fingerprint still matches a fresh review, the owner's words are present and a reinterpreted command was
+    explicitly accepted. Channel A0 is agent-recorded words, A1 a local interactive confirmation; neither proves
+    who typed them."""
+    _check_agent(agent)
+    if channel not in ("A0", "A1"):
+        raise WorkflowError("The confirmation channel must be A0 or A1.")
+    words = (evidence or "").strip()
+    if not words:
+        raise WorkflowError("Confirming a command needs the owner's own words (--evidence) or --interactive.")
+    if len(words) > TRUST_EVIDENCE_LIMIT:
+        raise WorkflowError(f"The owner's words may be at most {TRUST_EVIDENCE_LIMIT} characters.")
+    root = _root(repo)
+    items = _trust_items(root, check, args, command)
+    chosen = [i for i in items if i["effective"] is not None and i["state"] != "confirmed"]
+    explicit = check is not None or command is not None
+    if explicit and any(i["effective"] is None for i in items):
+        raise WorkflowError("That command cannot be confirmed: " + str(items[0]["problem"]))
+    if not chosen:
+        raise WorkflowError("Nothing is pending: every reviewed command is already confirmed or cannot be confirmed.")
+    expected = trust_core.review_fingerprint([i["effective"] for i in chosen])
+    if fingerprint != expected:
+        raise WorkflowError("The confirmation fingerprint does not match a fresh review (the configuration, the "
+                            "program or the arguments changed). Review again and confirm what it prints. Nothing was "
+                            "written.")
+    if any(i["effective"].interpretation == "reinterpreted" for i in chosen) and not accept_reinterpretation:
+        raise WorkflowError("A command's meaning on Windows changed with the new quoting rules; the review shows both "
+                            "readings. Confirm with --accept-reinterpretation only after the owner has read them. "
+                            "Nothing was written.")
+    stamp = now_iso()
+    redacted_words = redact(words)
+
+    def add(entries: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        for item in chosen:
+            effective = item["effective"]
+            entry = entries.get(effective.identity) or {
+                "command": effective.display(), "executable": effective.executable, "checks": [], "at": stamp,
+                "channel": channel, "agent": agent, "evidence": redacted_words}
+            if item["check"] and item["check"] not in entry["checks"]:
+                entry["checks"] = sorted([*entry["checks"], item["check"]])
+            entries[effective.identity] = entry
+        return entries
+
+    try:
+        trust_store.update_entries(root, add)
+    except trust_store.TrustStoreError as exc:
+        raise WorkflowError(str(exc)) from None
+    return {"confirmed": [i["effective"].identity[:12] for i in chosen], "channel": channel}
+
+
+def trust_revoke(*, repo: PathLike, selector: str, agent: str) -> Dict[str, Any]:
+    """Remove the confirmations that belong to a check id or start with an identity prefix. It only removes capability."""
+    _check_agent(agent)
+    selector = (selector or "").strip()
+    if not selector:
+        raise WorkflowError("Name a check id or an identity prefix to revoke.")
+    root = _root(repo)
+    removed: List[str] = []
+
+    def drop(entries: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        for identity, entry in list(entries.items()):
+            if selector in entry.get("checks", []) or (len(selector) >= 8 and identity.startswith(selector.lower())):
+                removed.append(identity[:12])
+                del entries[identity]
+        return entries
+
+    try:
+        trust_store.update_entries(root, drop)
+    except trust_store.TrustStoreError as exc:
+        raise WorkflowError(str(exc)) from None
+    if not removed:
+        raise WorkflowError(f"No confirmation matches '{redact(selector)}'.")
+    return {"revoked": removed}
 
 
 def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:

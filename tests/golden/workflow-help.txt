@@ -1,10 +1,10 @@
 === workflow.py --help ===
-usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions} ...
+usage: workflow.py [-h] [--version] {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,trust,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions} ...
 
 AIDevWorkflow engine for the ai-dev-workflow skill.
 
 positional arguments:
-  {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions}
+  {init,new,status,depth,migrate,discover,detect,spec-check,review,plan-check,approve,amendment,staleness,stage,resume,pause,preflight,step,run,trust,scope,decision,check,outcome,close,hook,profiles,questions,topics,requirements,constraints,objectives,trace,engineering-approvals,decisions}
     init                Set up AIDevWorkflow in a project (after asking the user).
     new                 Create a task (only after an explicit invocation).
     status              List tasks, or show one task with its next step.
@@ -26,6 +26,8 @@ positional arguments:
     preflight           Revalidate state and approvals before editing code.
     step                Record progress on an approved plan step.
     run                 Run a configured check and record the evidence.
+    trust               Review, confirm or revoke the check commands the owner trusts on this
+                        machine.
     scope               Show the task's changes vs. pre-existing work.
     decision            Record a user decision with their words.
     check               Validate records (all tasks, or one).
@@ -339,6 +341,29 @@ options:
   --blocked REASON      Record that the check cannot run here, and why.
   --not-applicable REASON
                         Record that a conditional check does not apply, and why.
+
+=== workflow.py trust --help ===
+usage: workflow.py trust [-h] [--repo REPO] [--agent AGENT] [--json] [--check ID] [--command] [--confirm FINGERPRINT] [--interactive] [--evidence EVIDENCE] [--accept-reinterpretation] [--revoke CHECK_OR_IDENTITY] [extra ...]
+
+positional arguments:
+  extra                 After --: the runtime arguments or the supplemental command, verbatim.
+
+options:
+  -h, --help            show this help message and exit
+  --repo REPO           Path inside the project's git repository (default: current directory).
+  --agent AGENT         Your agent name: claude-code, codex, gemini-cli, antigravity or other.
+  --json                Machine-readable output where supported.
+  --check ID            Review a configured check, with the runtime arguments after --.
+  --command             Review a supplemental command, given after --.
+  --confirm FINGERPRINT
+                        Confirm exactly what the review with this fingerprint printed.
+  --interactive         Confirm locally (A1, unverified operator).
+  --evidence EVIDENCE   The owner's own words confirming this review (A0, agent-recorded).
+  --accept-reinterpretation
+                        The owner read both meanings of a Windows command whose quoting meaning
+                        changed.
+  --revoke CHECK_OR_IDENTITY
+                        Remove the confirmations of a check or identity prefix.
 
 === workflow.py scope --help ===
 usage: workflow.py scope [-h] [--repo REPO] [--agent AGENT] [--json] [--exclude [EXCLUDE ...]] [--reason REASON] task
