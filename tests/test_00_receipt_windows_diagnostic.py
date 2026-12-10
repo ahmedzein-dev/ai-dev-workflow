@@ -1,7 +1,6 @@
 """One-shot CI diagnosis. This commit never produces candidate acceptance evidence."""
 import os
 from pathlib import Path
-import runpy
 import unittest
 
 
@@ -10,9 +9,11 @@ class NativeReceiptDiagnosis(unittest.TestCase):
     def test_report_synthetic_windows_observations(self):
         try:
             if os.name == "nt":
-                root = Path(__file__).resolve().parent.parent
-                os.chdir(root)
-                runpy.run_path(str(root / ".ai-dev-workflow/tasks/signed-approval-receipts-f2-3-2/evidence/windows-diagnostic.py"), run_name="__main__")
+                os.chdir(Path(__file__).resolve().parent)
+                suite = unittest.defaultTestLoader.loadTestsFromNames(
+                    ["test_approval_receipts", "test_approval_trust"])
+                result = unittest.TextTestRunner(verbosity=2).run(suite)
+                print(f"Focused native receipt result: {result.wasSuccessful()}", flush=True)
         finally:
             print("Diagnostic only. No acceptance result for this commit.", flush=True)
             os._exit(2)

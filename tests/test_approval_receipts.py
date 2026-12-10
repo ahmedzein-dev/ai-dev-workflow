@@ -182,9 +182,11 @@ class ReceiptLifecycleTest(WorkflowTestCase):
         self.assertFalse(list((self.task / "approved").glob("*.md")))
 
     def test_normalized_raw_change_or_orphan_requires_fresh_request(self):
-        response = self.response(self.prepare()["intent"])
         spec = self.task / "spec.md"
-        spec.write_bytes(spec.read_bytes().replace(b"\n", b"\r\n"))
+        original = FILLED_SPEC.encode("utf-8")
+        spec.write_bytes(original)
+        response = self.response(self.prepare()["intent"])
+        spec.write_bytes(original.replace(b"\n", b"\r\n"))
         with self.assertRaisesRegex(WorkflowError, "context changed"):
             self.record(response)
         response = self.response(self.prepare()["intent"])
