@@ -80,6 +80,43 @@ Approve in plain words that refer to the document: "approve the spec", "plan app
 verbatim with the version's hash. Questions, "looks good but…", or silence are not approvals. If you change your
 mind later, any edit to the approved file requires a new approval.
 
+### Signed task approvals
+
+Use signed receipts when the owner can review and sign on an independent system or under an
+isolated owner account. The agent can prepare and import the exchange, and the owner signs it.
+Use an installed or otherwise reviewed copy of the engine in the owner environment.
+
+```sh
+# Agent checkout, at the spec approval gate
+python3 workflow.py receipt prepare favorites spec --out /path/to/request.json --agent codex
+
+# Owner environment, after transferring the request
+python3 workflow.py receipt sign /path/to/request.json --out /path/to/response.json \
+  --scope project-scope --task favorites --document spec --principal owner \
+  --key /path/to/protected/key --askpass /path/to/protected/prompt
+
+# Agent checkout, after receiving the response
+python3 workflow.py receipt import favorites spec /path/to/response.json --agent codex
+python3 workflow.py check favorites --require-signed spec
+```
+
+Review the repository scope, task, document kind, full digest, prerequisite bindings and displayed
+document before confirming. Enter your exact approval words when prompted. With A3, select the
+enrolled security-key handle, omit `--askpass` and touch the authenticator. Repeat for the plan at
+its own approval gate. The plan binds the exact approved spec revision.
+
+Keep both exchange files outside tracked files. An unchanged preparation returns the same request
+until it is used. Use `--renew` if the previous request must be replaced, and use a new output
+filename for each export. A consumed, superseded or changed request needs a new review. If an
+import's result was interrupted, inspect `status` before retrying. Missing trust, unsupported
+OpenSSH, cancellation and revoked keys leave the signed gate unresolved.
+
+CI can require both receipts with
+`check favorites --require-signed spec --require-signed plan`. Only a trusted caller can select
+the required task and document targets. See the [protected verifier setup](security.md#signed-approval-receipts-f232)
+for enrollment, OS permissions and recovery. Existing A0/A1 usage remains available under the
+same defaults.
+
 ## Changing scope
 
 If the agent discovers during implementation that the approved spec or plan is wrong or incomplete, it stops,

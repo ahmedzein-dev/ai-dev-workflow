@@ -99,6 +99,10 @@ class HelpGoldenTest(GoldenTestCase):
         parts = ["=== workflow.py --help ===\n" + capture(workflow.main, ["--help"])]
         for name in subcommands(workflow.build_parser()):
             parts.append(f"=== workflow.py {name} --help ===\n" + capture(workflow.main, [name, "--help"]))
+            if name == "receipt":
+                for action in ("prepare", "sign", "import"):
+                    parts.append(f"=== workflow.py receipt {action} --help ===\n"
+                                 + capture(workflow.main, ["receipt", action, "--help"]))
         self.assertGolden("workflow-help.txt", "\n".join(parts))
 
     def test_install_help(self) -> None:

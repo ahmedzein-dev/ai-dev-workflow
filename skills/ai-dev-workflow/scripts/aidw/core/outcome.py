@@ -8,6 +8,7 @@ from aidw.core import evidence as ev
 from aidw.core.gates import (approval_status, audit_is_current, check_freshness, check_label, current_steps, expected_items,
                              freshness_problem, plan_steps, reference_problems, report_context)
 from aidw.infra.gitutil import code_fingerprint
+from aidw.records.approval_receipts import has_signed_claim
 from aidw.records.parsers import blocking_deps, parse_audit, parse_matrix
 from aidw.store.config import task_dir
 
@@ -23,10 +24,12 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
         reasons.append(why)
 
     slug = state["id"]
+    invalid_signed = False
     for doc_name in ("spec", "plan"):
         ok, message = approval_status(repo, state, doc_name)
         if not ok:
             cap(2, message)
+            invalid_signed = invalid_signed or has_signed_claim(state["approvals"].get(doc_name) or {})
     blockers = blocking_deps(repo, state, DEP_GATES)
     for dep in blockers:
         cap(2, f"Blocked by {dep['id']}: {dep['summary']} (owner: {dep['owner'] or 'unassigned'}).")
@@ -88,6 +91,9 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
                 cap(1, f"Important finding {finding['id']} was accepted by the user, not fixed.")
     maximum = ("Completed", "Completed with Limitations", "Partially Completed")[level]
     allowed = [o for o, rank in OUTCOME_RANK.items() if rank >= level]
+    if invalid_signed:
+        return {"max": "Blocked", "allowed": ["Blocked"], "blocked": True, "signed_approval_blocked": True,
+                "reasons": reasons, "notes": notes, "fingerprint": fingerprint}
     if blockers:
         allowed.append("Blocked")
     return {"max": maximum, "allowed": allowed, "blocked": bool(blockers), "reasons": reasons, "notes": notes, "fingerprint": fingerprint}

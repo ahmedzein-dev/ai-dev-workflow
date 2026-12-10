@@ -15,6 +15,7 @@ from aidw.cli.objectives import register as register_objectives
 from aidw.cli.trace import register as register_trace
 from aidw.cli.generic_approvals import register as register_engineering_approvals
 from aidw.cli.decisions import register as register_decisions
+from aidw.cli.receipts import register as register_receipts
 from aidw.constants import COMMIT_MODES, STAGES, TASK_TYPES
 from aidw.core.depth import EXPERIENCE_OPTIONS
 from aidw.core.guidance import refusal_text
@@ -188,6 +189,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("check", parents=[common], help="Validate records (all tasks, or one).")
     p.add_argument("task", nargs="?")
+    p.add_argument("--require-signed", choices=("spec", "plan"), action="append",
+                   help="Require a verified A2 or A3 approval for this task document (repeatable).")
     p.set_defaults(func=cmd_check)
 
     p = sub.add_parser("outcome", parents=[common], help="Highest final status the evidence allows, and why.")
@@ -214,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_trace(sub, common)
     register_engineering_approvals(sub, common)
     register_decisions(sub, common)
+    register_receipts(sub, common)
     return parser
 
 

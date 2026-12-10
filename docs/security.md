@@ -61,7 +61,7 @@ Use disposable repositories and synthetic identities. These are design cases and
 |---|---|
 | Missing approval for a required stage | Existing CLI/API lifecycle and refusal goldens cover refusal. See `tests/test_api.py` and `tests/golden/`. |
 | Forged source, unsent draft, or different owner | Preserved UX-B incident establishes the gap. F2.3.x tests need to distinguish unverified local metadata from genuine owner authority. The engine cannot infer that a quoted message was never sent. |
-| Receipt replay across task, repository or version | Current hash and snapshot mismatch checks cover changed artifacts within a task; verifiable context binding and replay refusal require future F2.3.2/F2.6.3 coverage. |
+| Receipt replay across task, repository or version | Current hash and snapshot mismatch checks cover changed artifacts within a task; F2.3.2 adds verifiable context binding and replay refusal. See tests/test_approval_receipts.py. F2.6.3 owns the broader security suite. |
 | Edited artifact/state, stale check, interrupted persistence | Existing API, scenario and state store tests cover hash revalidation, freshness, schema and per-file failures. Coordinated tampering and multi-file atomicity are outside current evidence. |
 | Secret-like agent/session/check ID | TD-25 regression cases cover early refusal and active hook fail-closed behavior for recognized patterns and invalid session structure; pattern-scanner limits apply. |
 | Unconfirmed check command | Current tests exercise execution and check evidence. Refusal based on a trusted configuration hash is a future design and requires separate verification. |
@@ -70,7 +70,73 @@ Use disposable repositories and synthetic identities. These are design cases and
 
 ## Running external programs (F2.5.2, contract C5)
 
-The engine starts check commands (and, later, signing tools) through one runner, `aidw/infra/process.py` `run_process`. It never uses a shell. The program runs in its own process group (a job object on Windows, created suspended and resumed only after it is inside the job, so it can start no child outside it). On timeout the whole group or job is stopped; after a normal exit any leftover member is terminated. If containment or cleanup cannot be established or confirmed, the result carries an error and the engine records the check `blocked`, never passed. Output goes to anonymous owner-only temporary files, never pipes, so a program cannot block on a full pipe; at most `max_output_bytes` (default 32 MiB) of it is retained and a SHA-256 covers all of it (measured on macOS with Python 3.13 with `tracemalloc`: peak Python memory is about 2 times the cap for ASCII output and up to about 8 times the cap in the worst case, for example 4-byte characters or invalid bytes, because the retained bytes are read, decoded and joined; at the 32 MiB default that is up to about 256 MiB, against the whole output held before). Reading the finished output files for the digest takes time proportional to what the program wrote and is not counted in the timeout. **That cap bounds memory and retained output, not temporary disk use**, which equals what the program writes (bounded by its timeout and the free space). The temporary files can hold secret-bearing output while the program runs; the runner never writes them into a record or log, they are closed on every path, and no secure erasure is claimed. A truncated result is never a pass for a check that has an output parser. A deliberately detached process (a new session or its own job) is outside the cleanup guarantee, and on a host whose init process does not reap orphans cleanup may be reported as unconfirmed (fail closed). The runner reads no keys or passphrases and confers no authority: key custody for signed approvals stays in the F2.3.2 decision.
+The engine starts check commands and receipt signing tools through one runner, `aidw/infra/process.py` `run_process`. It never uses a shell. The program runs in its own process group (a job object on Windows, created suspended and resumed only after it is inside the job, so it can start no child outside it). On timeout the whole group or job is stopped; after a normal exit any leftover member is terminated. If containment or cleanup cannot be established or confirmed, the result carries an error and the engine records the check `blocked`, never passed. Output goes to anonymous owner-only temporary files, never pipes, so a program cannot block on a full pipe; at most `max_output_bytes` (default 32 MiB) of it is retained and a SHA-256 covers all of it (measured on macOS with Python 3.13 with `tracemalloc`: peak Python memory is about 2 times the cap for ASCII output and up to about 8 times the cap in the worst case, for example 4-byte characters or invalid bytes, because the retained bytes are read, decoded and joined; at the 32 MiB default that is up to about 256 MiB, against the whole output held before). Reading the finished output files for the digest takes time proportional to what the program wrote and is not counted in the timeout. **That cap bounds memory and retained output, not temporary disk use**, which equals what the program writes (bounded by its timeout and the free space). The temporary files can hold secret-bearing output while the program runs; the runner never writes them into a record or log, they are closed on every path, and no secure erasure is claimed. A truncated result is never a pass for a check that has an output parser. A deliberately detached process (a new session or its own job) is outside the cleanup guarantee, and on a host whose init process does not reap orphans cleanup may be reported as unconfirmed (fail closed). The runner reads no keys or passphrases and confers no authority: key custody for signed approvals stays in the F2.3.2 decision.
+
+## Signed approval receipts (F2.3.2)
+
+The detached receipt binds the repository scope, task, approval kind, snapshot version and full SHA-256,
+outstanding challenge, evidence digest, authorized signer and prerequisite bindings. The verifier checks
+the stored artifact and current trust at approval gates. Receipt validity is separate from check-result
+freshness. A closed record with a revoked key fails current signed verification, while the stored
+signature remains historical evidence.
+
+- **A2** uses an enrolled dedicated Ed25519 key encrypted with a passphrase. Keep the key and its
+  protected askpass program on a separate trusted system or in an isolated owner account beyond
+  agent reach. Unlock it per signature. SSH agent forwarding, caching and unattended use defeat
+  the custody model. A2 reports authorized software-key signing under that process. The signature
+  itself contains no user-presence bit.
+- **A3** uses an enrolled Ed25519 security key and its signed user-presence bit. Keep the device
+  and credential handle under owner control and require a touch on every use. Device provenance is
+  established at enrollment. The SSH signature alone does not attest hardware origin or identify
+  the person touching the device. The cross-platform synthetic A3 fixture uses software-generated
+  signatures to test verification. A physical signing exercise requires separate device evidence.
+
+### Provision the protected registry
+
+The owner or delegated system administrator provisions an UTF-8 JSON manifest. Its fields are
+`schema` (integer 1), `namespace` (`aidw-approval-receipt-v1`), `checkouts` (canonical absolute
+checkout paths mapped to stable repository scope identifiers), `signers` and `revoked_fingerprints`
+(a list, empty at initial enrollment). Each signer has `repo_scope`, `principal`, `public_key`
+(OpenSSH type and base64 blob, without comment), `fingerprint` (the OpenSSH SHA256 fingerprint),
+and `custody` (`owner-passphrase` or `owner-hardware`). Use aliases and dedicated receipt keys.
+The owner signer maintains the same protected public enrollment without needing a candidate checkout
+mapping on that machine.
+
+- **Linux** reads `/etc/aidw/approval-trust.json`. **macOS** reads
+  `/private/etc/aidw/approval-trust.json`. Provision root ownership, directories readable and
+  traversable by the verifier, and a readable manifest with no group/other writes. Do not link
+  any component of the trust path. On macOS the trust path must have no extended allow ACEs.
+- **Windows** reads `Manifest` as `REG_BINARY` at `HKLM\SOFTWARE\AIDevWorkflow\ApprovalTrust`
+  in the fixed 64-bit view. Use a local administrator to write the UTF-8 bytes. Own the key and
+  parent with Administrators or System and grant ordinary verifier accounts read and
+  READ_CONTROL only. SYSTEM, Administrators and Windows TrustedInstaller are the permitted
+  privileged owners. The loader checks owners and DACLs on each opened key and rejects untrusted
+  modification rights, unknown ACL form, registry links, missing descriptors and unreadable data.
+- **OpenSSH** verification uses the protected system `ssh-keygen`. Missing tooling or unsafe
+  trust refuses signed operations. The candidate's PATH, environment trust variables, repository
+  config and checkout files cannot select the signing trust root. On Windows the engine checks owners, DACLs
+  and reparse status on the executable, owner signing paths, and verifier scratch paths. Unprovable
+  protection is a refusal.
+
+### CI and recovery
+
+The protected CI workflow selects the approved verifier revision, repository scope, exact candidate
+Git object, task and required document set. Provision the public manifest from protected CI
+configuration at the machine location above and run the reviewed verifier from outside the data-only
+candidate checkout. Start it with controlled Git and process configuration and no private keys,
+candidate code execution, network access, or checkout credentials. Use
+`check <task> --repo <candidate-checkout> --require-signed spec --require-signed plan`
+when both receipts are required. Ordinary `check` still verifies signed records it finds and
+continues to read A0/A1 records. Complete replacement of local history with unsigned records remains
+outside default-A0 verification. The protected caller's required targets expose missing or lowered
+approval channels for that candidate.
+
+For rotation, enroll the replacement while the previous key remains authorized if overlap is
+appropriate. On exposure, loss or change of custody, add the old fingerprint to
+`revoked_fingerprints`, remove its active enrollment and synchronize the manifest to local and CI
+verifiers. Review and sign affected revisions again. Do not backdate or accept an earlier
+verification as a substitute for current trust. If no key qualifies, obtain new enrollment before
+using the signed gate.
 
 ## Recommended order
 

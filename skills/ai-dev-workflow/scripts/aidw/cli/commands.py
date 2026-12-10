@@ -500,7 +500,8 @@ def cmd_decision(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    result = api.check_records(repo=repo_arg(args), task=args.task)
+    result = api.check_records(repo=repo_arg(args), task=args.task,
+                               required_signed=getattr(args, "require_signed", None) or ())
     if args.json:
         print(json.dumps(result, indent=2))
     else:

@@ -34,12 +34,12 @@ def _substantive(value: str) -> bool:
             and not value.startswith(("[", "<", "`")))
 
 
-def problems(repo: Path, state: dict[str, Any], document: str) -> list[str]:
+def problems(repo: Path, state: dict[str, Any], document: str, *, content: str | None = None) -> list[str]:
     level = state.get("depth", {}).get("resolved")
     if not level or level == "L0":
         return []
     path = task_dir(repo, state["id"]) / f"{document}.md"
-    doc = Doc(read_text(path) if path.is_file() else "")
+    doc = Doc(content if content is not None else (read_text(path) if path.is_file() else ""))
     result = []
     for minimum, target, label, conditional in RULES:
         if level < minimum or document != target:

@@ -9,11 +9,13 @@ from aidw.core import evidence as ev
 from aidw.core import minimum_depth
 from aidw.core import staleness
 from aidw.core.command import command_problem
+from aidw.core.approval_trust import signed_review, signed_snapshot
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import code_fingerprint
 from aidw.infra.text import bullet_list, read_text, sha256_file, short
+from aidw.records.approval_receipts import has_signed_claim
 from aidw.records.markdown import Doc
 from aidw.records.parsers import parse_audit, parse_dependencies, parse_matrix
 from aidw.store.config import task_dir
@@ -26,21 +28,26 @@ def approval_status(repo: Path, state: Dict[str, Any], doc_name: str) -> Tuple[b
     record = state["approvals"].get(doc_name)
     if not record:
         return False, f"The {doc_name} has not been approved."
-    tdir = task_dir(repo, state["id"])
-    snapshot = tdir / record["snapshot"]
-    if not snapshot.exists():
-        return False, f"The approved {doc_name} snapshot {record['snapshot']} is missing."
-    if sha256_file(snapshot) != record["sha256"]:
-        return False, f"The approved {doc_name} snapshot {record['snapshot']} was modified."
-    current = tdir / f"{doc_name}.md"
-    if not current.exists() or sha256_file(current) != record["sha256"]:
-        return False, (f"{doc_name}.md changed after v{record['version']} was approved; the change needs the "
-                       "user's renewed approval.")
+    issue, signed_content = signed_review(repo, state, doc_name)
+    if issue:
+        return False, issue
+    if signed_content is None:
+        tdir = task_dir(repo, state["id"])
+        snapshot = tdir / record["snapshot"]
+        if not snapshot.exists():
+            return False, f"The approved {doc_name} snapshot {record['snapshot']} is missing."
+        if sha256_file(snapshot) != record["sha256"]:
+            return False, f"The approved {doc_name} snapshot {record['snapshot']} was modified."
+        current = tdir / f"{doc_name}.md"
+        if not current.exists() or sha256_file(current) != record["sha256"]:
+            return False, (f"{doc_name}.md changed after v{record['version']} was approved; the change needs the "
+                           "user's renewed approval.")
     if state["status"] != "closed":
         # F5.3.1/F5.3.2: an approved spec or plan of an active task depends on its bound requirement baseline and
         # cited decisions; closed tasks and their history are never re-evaluated.
         problem = (staleness.spec_problem(repo, state, record) if doc_name == "spec" else
-                   staleness.plan_problem(repo, state, record, read_text(snapshot)))
+                   staleness.plan_problem(repo, state, record, signed_content if signed_content is not None
+                                          else read_text(snapshot)))
         if problem:
             return False, problem
     if doc_name == "plan":
@@ -57,7 +64,7 @@ def approval_status(repo: Path, state: Dict[str, Any], doc_name: str) -> Tuple[b
     minimum_issues = minimum_depth.guard(minimum_depth.inspect(repo, state), state.get("depth", {}).get("resolved"))
     if minimum_issues:
         return False, " ".join(minimum_issues)
-    missing_depth = depth_problems(repo, state, doc_name)
+    missing_depth = depth_problems(repo, state, doc_name, content=signed_content)
     if missing_depth:
         return False, " ".join(missing_depth) + " Revise the artifact and renew approval."
     return True, f"v{record['version']} approved ({short(record['sha256'])})"
@@ -67,6 +74,12 @@ def approved_doc(repo: Path, state: Dict[str, Any], doc_name: str) -> Optional[D
     record = state["approvals"].get(doc_name)
     if not record:
         return None
+    if has_signed_claim(record):
+        # Evidence still uses artifact hashes. Signature/enrollment changes cannot change its expected items.
+        try:
+            return Doc(signed_snapshot(repo, state["id"], doc_name, record))
+        except WorkflowError:
+            return None
     path = task_dir(repo, state["id"]) / record["snapshot"]
     return Doc(read_text(path)) if path.exists() else None
 
@@ -460,4 +473,5 @@ def transition(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: s
         if problems:
             raise WorkflowError(f"Cannot move to {target}:\n{bullet_list(problems)}")
     add_history(state, "stage", agent, **{"from": current, "to": target, "reason": reason})
+    state.pop("approval_intent", None)
     state["stage"] = target

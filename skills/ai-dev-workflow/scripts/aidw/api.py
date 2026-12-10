@@ -21,9 +21,11 @@ from contextlib import contextmanager
 from functools import wraps
 import os
 import re
+import secrets
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, FEATURE_MODE, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
+from aidw.core import approval_trust as receipts
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import (TRUNCATED_ERROR, analyzer_key, analyzer_verdict, builtin_check, execute, last_line,
                               regenerate_check_block)
@@ -49,10 +51,14 @@ from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, Workfl
 from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
+from aidw.records.approval_receipts import (DOCUMENTS, MAX_RESPONSE, SIGNED_CHANNELS, canonical, digest, fields,
+                                          has_signed_claim, parse_object, reviewed_content, valid_intent)
 from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, TOPIC_ID, checked_text
 from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
+from aidw.store import approval_trust as approval_registry
+from aidw.store.engineering_io import replace as replace_engineering_file
 from aidw.store.lock import locked_records
 from aidw.store.migrate import migrate_task as _migrate_task
 from aidw.store.state import activate, active_path, add_checkpoint, add_history, clear_active, list_tasks, load_state, read_active, save_active, save_state, state_path
@@ -95,10 +101,17 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
         record = state["approvals"].get(doc_name)
         ok, message = approval_status(repo, state, doc_name)
         current = task_dir(repo, slug) / f"{doc_name}.md"
+        if record and has_signed_claim(record):
+            try:
+                current_hash = short(sha256_text(receipts.review_document(repo, current)))
+            except WorkflowError:
+                current_hash = None
+        else:
+            current_hash = short(sha256_file(current)) if current.exists() else None
         approvals[doc_name] = {"valid": ok, "message": message,
                                "channel": record.get("channel", "A0") if record else None,
                                "approved_version": record["version"] if record else None,
-                               "current_sha256": short(sha256_file(current)) if current.exists() else None}
+                               "current_sha256": current_hash}
     summary["approvals"] = approvals
     if "depth" in state or state["stage"] == "SPEC_APPROVAL":
         summary["depth"] = _depth_report(repo, state)
@@ -832,7 +845,8 @@ def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
     return _review_with_baseline(repo, task, document)[0]
 
 
-def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[ApprovalReview, Optional[Dict[str, Any]]]:
+def _review_with_baseline(repo: PathLike, task: str, document: str, *,
+                          receipt: bool = False) -> Tuple[ApprovalReview, Any]:
     if document not in ("spec", "plan") or not SLUG_RE.fullmatch(task):
         raise WorkflowError("Invalid approval target.")
     assert_no_secrets(task, "the task ID")
@@ -845,7 +859,9 @@ def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[App
         raise WorkflowError("Unsafe approval snapshot directory.")
     raw = read_review_text(root, tdir / (document + ".md"))
     prior = None
-    context: List[Any] = [state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
+    review_state = state if not receipt else {key: value for key, value in state.items()
+                                              if key not in ("approval_intent", "updated_at")}
+    context: List[Any] = [review_state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
                sha256_file(tdir / "dependencies.md")]
     for name in (("spec", "plan") if document == "plan" else ("spec",)):
         previous = state["approvals"].get(name)
@@ -887,6 +903,78 @@ def _confirm_review(*, repo: PathLike, task: str, agent: str, review: ApprovalRe
     root, _, state = _task(repo, task)
     return _record_approval(root, state, review.document, norm(review.raw),
                             review.confirmation, agent, "unverified operator", "A1", bound)
+
+
+def _approval_bindings(state: Dict[str, Any], document: str, baseline: Any,
+                       decisions: List[Dict[str, Any]]) -> Dict[str, Any]:
+    if document == "plan":
+        spec = state["approvals"]["spec"]
+        return {"spec_sha256": spec["sha256"], "spec_version": spec["version"], "decisions": decisions}
+    return {"baseline_" + key: baseline[key] for key in ("scope", "version", "manifest_sha256")} if baseline else {}
+
+
+def _receipt_review(root: Path, state: Dict[str, Any], document: str, scope: str,
+                    challenge: str) -> Tuple[ApprovalReview, Any, Dict[str, Any]]:
+    review, bound = _review_with_baseline(root, state["id"], document, receipt=True)
+    bindings = _approval_bindings(state, document, bound, bound if document == "plan" else [])
+    intent = receipts.intent_from_record(scope, state["id"], document,
+                                         {"version": review.version, "sha256": review.digest, **bindings}, challenge)
+    review_sha256 = digest(canonical({"context": review.context, "raw": review.raw}).encode("ascii"))
+    return review, bound, {"intent": intent, "review_sha256": review_sha256}
+
+
+@_locked_task_change()
+def receipt_prepare(*, repo: PathLike, task: str, document: str, agent: str,
+                    renew: bool = False) -> Dict[str, Any]:
+    """Prepare a detached review request and store only its intent."""
+    root, _, state = _task(repo, task)
+    if document not in DOCUMENTS:
+        raise WorkflowError("Invalid approval target.")
+    scope = approval_registry.load_registry().scope_for(root)
+    previous = state.get("approval_intent")
+    challenge = previous["intent"]["challenge"] if previous and not renew else secrets.token_hex(32)
+    review, _, pending = _receipt_review(root, state, document, scope, challenge)
+    content = reviewed_content(norm(review.raw), review.digest)
+    if previous != pending:
+        pending["intent"]["challenge"] = secrets.token_hex(32)
+        state["approval_intent"] = pending
+        save_state(root, state)
+    return {"schema": 1, "intent": pending["intent"], "content": content}
+
+
+@_locked_task_change()
+def receipt_import(*, repo: PathLike, task: str, document: str, response: str, agent: str) -> Dict[str, Any]:
+    """Verify a detached response and use the ordinary locked approval writer."""
+    root, _, state = _task(repo, task)
+    data = parse_object(response, MAX_RESPONSE, "Approval receipt")
+    if (document not in DOCUMENTS or not fields(data, {"schema", "intent", "channel", "signature", "evidence"})
+            or type(data["schema"]) is not int or data["schema"] != 1 or data["channel"] not in SIGNED_CHANNELS):
+        raise WorkflowError("Malformed signed approval receipt.")
+    pending = state.get("approval_intent")
+    if (not pending or not valid_intent(data["intent"]) or data["intent"] != pending["intent"]
+            or data["intent"]["document"] != document):
+        raise WorkflowError("Signing request is absent, consumed or superseded. Inspect task status and prepare a new review.")
+    registry = approval_registry.load_registry()
+    scope = registry.scope_for(root)
+    nonce = pending["intent"]["challenge"]
+    review, bound, current = _receipt_review(root, state, document, scope, nonce)
+    if current != pending or not isinstance(data["signature"], dict) or data["signature"].get("challenge") != nonce:
+        raise WorkflowError("Approval context changed. Prepare and sign a new request.")
+    record = {"channel": data["channel"], "signature": data["signature"],
+              "approved_by": data["signature"].get("principal"), "evidence": data["evidence"],
+              "version": review.version, "sha256": review.digest}
+    receipts.verify(current["intent"], record, registry)
+    if document == "spec":
+        # Refresh readiness before the writer takes the engineering baseline lock.
+        _, latest_bound, latest = _receipt_review(root, state, document, scope, nonce)
+        if latest != pending or latest_bound != bound:
+            raise WorkflowError("Approval context changed. Prepare and sign a new request.")
+    try:
+        return _record_approval(root, state, document, norm(review.raw), record["evidence"], agent,
+                                record["approved_by"], record["channel"], bound,
+                                signed=(data["signature"], registry.revision))
+    except (OSError, ValueError):
+        raise WorkflowError("Receipt persistence could not be confirmed. Inspect task status and prepare a fresh review.") from None
 
 
 def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_name: str,
@@ -934,45 +1022,65 @@ def _snapshot_version(tdir: Path, state: Dict[str, Any], doc_name: str) -> int:
 
 
 def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
-                     agent: str, operator: str, channel: str, bound: Any = None) -> Dict[str, Any]:
+                     agent: str, operator: str, channel: str, bound: Any = None,
+                     *, signed: Optional[Tuple[Dict[str, Any], str]] = None) -> Dict[str, Any]:
     if doc_name == "plan":
         # The decisions checked by readiness are bound; a later change is caught by approval_status (EC-13).
         return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None,
-                               decisions=bound if isinstance(bound, list) else [])
+                               decisions=bound if isinstance(bound, list) else [], signed=signed)
     if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE or (
-            bound is None and not requirement_baseline.present(root)):
+            signed is None and bound is None and not requirement_baseline.present(root)):
         # No requirements.md and no receipt: the baseline does not apply and no engineering lock is taken.
-        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None)
+        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None, signed=signed)
     # Task lock (held by the caller), then the engineering lock for the whole write: the baseline that
     # readiness validated cannot change before the approval is recorded.
     with requirement_baseline.hold(root, bound) as current:
-        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, current)
+        return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, current, signed=signed)
 
 
 def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: str, evidence: str,
                     agent: str, operator: str, channel: str, bound: Optional[Dict[str, Any]],
-                    decisions: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+                    decisions: Optional[List[Dict[str, Any]]] = None, *,
+                    signed: Optional[Tuple[Dict[str, Any], str]] = None) -> Dict[str, Any]:
     tdir = task_dir(root, state["id"])
     digest = sha256_text(content)
     bound_decisions: List[Dict[str, Any]] = list(decisions or [])
-    # Computed before the renewal archives and resets the evidence it lists (F5.3.2 FR-9).
+    version = _snapshot_version(tdir, state, doc_name)
+    snapshot_rel = f"approved/{doc_name}.v{version}.md"
+    bindings = _approval_bindings(state, doc_name, bound, bound_decisions)
+    record = {"version": version, "sha256": digest, "snapshot": snapshot_rel, "approved_by": operator,
+              "evidence": evidence, "channel": channel, "recorded_by": agent, "recorded_at": now_iso(), **bindings}
+    # Compute before renewal archives and resets the evidence (F5.3.2 FR-9).
     delta = _amendment(root, state, doc_name, content, decisions)
+    if signed is not None:
+        signature, trust_revision = signed
+        pending = state["approval_intent"]
+        expected = pending["intent"]
+        if doc_name == "plan":
+            # Refresh the prerequisite spec and cited decisions after the receipt verifier and any amendment reads.
+            _, latest_bound, latest = _receipt_review(root, state, doc_name, expected["repo_scope"], signature["challenge"])
+            if latest != pending or latest_bound != bound_decisions:
+                raise WorkflowError("Approval context changed. Prepare and sign a new request.")
+        registry = approval_registry.load_registry()
+        scope = registry.scope_for(root)
+        final = receipts.intent_from_record(scope, state["id"], doc_name, record, signature["challenge"])
+        if (final != expected or trust_revision != registry.revision
+                or receipts.review_document(root, tdir / f"{doc_name}.md") != content):
+            raise WorkflowError("Approval context changed. Prepare and sign a new request.")
+        record["signature"] = signature
     if ev.baseline_uncertain(state):
         state["baseline_scope_uncertain"] = True
     ev.new_revision(root, state, doc_name, digest)
-    version = _snapshot_version(tdir, state, doc_name)
-    snapshot_rel = f"approved/{doc_name}.v{version}.md"
-    write_text(tdir / snapshot_rel, content)
+    if signed is None:
+        write_text(tdir / snapshot_rel, content)
+    else:
+        try:
+            replace_engineering_file(root, (tdir / snapshot_rel).relative_to(root).as_posix(),
+                                     content.encode("utf-8"), expected=None)
+        except (WorkflowError, OSError, KeyboardInterrupt):
+            raise WorkflowError("Receipt snapshot could not be confirmed. Inspect task status before retrying.") from None
     make_readonly(tdir / snapshot_rel)
-    record = {"version": version, "sha256": digest, "snapshot": snapshot_rel, "approved_by": operator,
-              "evidence": evidence, "channel": channel, "recorded_by": agent, "recorded_at": now_iso()}
-    if bound is not None:
-        record.update(baseline_scope=bound["scope"], baseline_version=bound["version"],
-                      baseline_manifest_sha256=bound["manifest_sha256"])
-    if doc_name == "plan":
-        record["spec_sha256"] = state["approvals"]["spec"]["sha256"]
-        record["spec_version"] = state["approvals"]["spec"]["version"]
-        record["decisions"] = bound_decisions
+    state.pop("approval_intent", None)
     state["approvals"][doc_name] = record
     ev.bind_approval(state, doc_name, digest)
     extra: Dict[str, Any] = {} if delta is None else {"amendment": delta}
@@ -1004,7 +1112,12 @@ def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: s
             message += " Bound decisions: " + ", ".join(
                 f"{entry['id']} ({entry['class']}, revision {short(entry['revision'])})"
                 for entry in bound_decisions) + "."
-    save_state(root, state)
+    try:
+        save_state(root, state)
+    except (WorkflowError, OSError, KeyboardInterrupt):
+        if signed is not None:
+            raise WorkflowError("Receipt state could not be confirmed. Inspect task status before retrying.") from None
+        raise
     result = {"document": doc_name, "version": version, "sha256": digest, "snapshot": snapshot_rel,
               "stage": state["stage"], "message": message}
     if doc_name == "plan":
@@ -1555,8 +1668,11 @@ def decision(*, repo: PathLike, task: str, text: Optional[str], evidence: Option
     return {"count": len(state["decisions"])}
 
 
-def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:
+def check_records(*, repo: PathLike, task: Optional[str] = None,
+                  required_signed: Sequence[str] = ()) -> Dict[str, Any]:
     """Consistency check of the records (nothing is written). Returns `ok`, `errors`, `warnings`."""
+    if required_signed and (not task or any(document not in DOCUMENTS for document in required_signed)):
+        raise WorkflowError("--require-signed needs one explicit task and a spec or plan target.")
     root = _root(repo)
     cfg = load_config(root)
     errors: List[str] = []
@@ -1573,19 +1689,32 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
             errors.append(f"config.json: check '{configured.get('id')}': {problem}")
     slugs = [task] if task else list_tasks(root)
     channels: List[str] = []
-    for slug in slugs:
-        state = load_state(root, slug)
-        for doc, record in state["approvals"].items():
-            if record:
-                channel = record.get("channel", "A0")
-                if channel not in ("A0", "A1") or (channel == "A1" and record.get("approved_by") != "unverified operator"):
-                    errors.append(f"{slug}: invalid approval channel metadata.")
+    with receipts.record_check_context():
+        for slug in slugs:
+            state = load_state(root, slug)
+            approvals = state["approvals"]
+            for doc in DOCUMENTS:
+                if doc in required_signed and not has_signed_claim(approvals.get(doc) or {}):
+                    errors.append(f"{slug}: {doc} requires a verified A2 or A3 approval.")
+            # C2: the one approval metadata validation and receipt-verification region for check.
+            for doc, record in approvals.items():
+                if not record:
+                    continue
+                issues = receipts.approval_record_problems(record)
+                if not issues and has_signed_claim(record):
+                    problem, _ = receipts.signed_review(root, state, doc)
+                    if problem:
+                        issues = [problem]
+                if issues:
+                    errors.extend(f"{slug}: {message}" for message in issues)
                 elif task:
-                    label = "A1 interactive CLI, unverified operator" if channel == "A1" else "A0 agent-recorded"
-                    channels.append(f"{doc}: {label}")
-        task_errors, task_warnings = validate_task(root, cfg, state)
-        errors += [f"{slug}: {e}" for e in task_errors]
-        warnings += [f"{slug}: {w}" for w in task_warnings]
+                    channel = record.get("channel", "A0")
+                    label = {"A0": "A0 agent-recorded", "A1": "A1 interactive CLI, unverified operator",
+                             "A2": "A2 verified signed receipt", "A3": "A3 verified receipt with authenticator presence"}
+                    channels.append(f"{doc}: {label[channel]}")
+            task_errors, task_warnings = validate_task(root, cfg, state)
+            errors.extend(f"{slug}: {e}" for e in task_errors if f"{slug}: {e}" not in errors)
+            warnings.extend(f"{slug}: {w}" for w in task_warnings)
     if (root / ".ai-dev-workflow" / "engineering").is_dir():
         # Project-level references: dangling IDs, dangling spec citations, unreadable families.
         try:
@@ -1623,6 +1752,8 @@ def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
     if report["problems"]:
         raise WorkflowError("report.md is not complete:\n" + bullet_list(report["problems"]))
     result = compute_outcome(root, state, cfg)
+    if result.get("signed_approval_blocked"):
+        raise WorkflowError("Closing requires current valid signed approvals. Review status and renew the approval.")
     claimed = report["status"]
     if claimed not in result["allowed"]:
         raise WorkflowError(f"report.md says '{claimed}', but the evidence allows at most '{result['max']}'"

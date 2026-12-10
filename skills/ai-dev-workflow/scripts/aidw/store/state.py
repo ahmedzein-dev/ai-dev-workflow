@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from aidw.constants import FEATURE_MODE, SLUG_RE, STAGES
+from aidw.records.approval_receipts import HEX, approval_record_problems, fields, has_signed_claim, token, valid_intent
 from aidw.records.depth import valid_metadata
 from aidw.errors import WorkflowError
 from aidw.infra.secrets import assert_no_secrets
@@ -93,6 +94,17 @@ def validate_state_data(state: Any, slug: str, path: Path, *, expected_schema: i
     for key in ("history", "checks", "checkpoints", "decisions"):
         if isinstance(state.get(key), list) and not all(isinstance(v, dict) for v in state[key]):
             problems.append(f"'{key}' contains a non-object entry")
+    approvals = state.get("approvals")
+    if isinstance(approvals, dict):
+        for document, record in approvals.items():
+            if isinstance(record, dict) and has_signed_claim(record):
+                if document not in ("spec", "plan") or approval_record_problems(record):
+                    problems.append("invalid signed approval metadata")
+    if "approval_intent" in state:
+        pending = state["approval_intent"]
+        if (not fields(pending, {"intent", "review_sha256"}) or not valid_intent(pending["intent"])
+                or pending["intent"]["task"] != slug or not token(pending["review_sha256"], HEX)):
+            problems.append("invalid signed approval intent")
     if not _evidence_metadata_valid(state):
         problems.append("invalid evidence revision metadata")
     if "depth" in state and not valid_metadata(state["depth"]):
