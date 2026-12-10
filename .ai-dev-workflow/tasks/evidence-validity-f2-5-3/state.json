@@ -31,31 +31,31 @@
   },
   "approvals": {},
   "spec_review": {
-    "spec_sha256": "fceebbb18ab414d52fc8295e139cddc6531ff00e2a1dd8d977590230b4c939be",
+    "spec_sha256": "e281a45dd3a4750cff8c1bee1f5ac70d131b5611f14ab467c90e60a0c8400cd6",
     "rules": {
       "J1": {
         "status": "pass",
         "note": "",
         "agent": "claude-code",
-        "at": "2026-12-10T14:54:46Z"
+        "at": "2026-12-10T15:05:13Z"
       },
       "J2": {
         "status": "pass",
         "note": "",
         "agent": "claude-code",
-        "at": "2026-12-10T14:54:46Z"
+        "at": "2026-12-10T15:05:13Z"
       },
       "J3": {
         "status": "pass",
         "note": "follows core/gates.py check_freshness, matrix_context and audit_context, core/evidence.py check_input_identity and refresh_review, core/checks.py regenerate_check_block, infra/gitutil.py code_fingerprint and core/environment.py; new modules core/scope.py and core/eval_context.py follow the pure core modules",
         "agent": "claude-code",
-        "at": "2026-12-10T14:54:46Z"
+        "at": "2026-12-10T15:05:13Z"
       },
       "J4": {
         "status": "pass",
         "note": "",
         "agent": "claude-code",
-        "at": "2026-12-10T14:54:46Z"
+        "at": "2026-12-10T15:05:13Z"
       }
     },
     "map": {
@@ -223,6 +223,12 @@
       "agent": "claude-code",
       "from": "SPECIFICATION",
       "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-10T15:05:13Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "e281a45d"
     }
   ],
   "baseline": {
@@ -232,7 +238,7 @@
       "captured_at": "2026-12-10T14:49:43Z"
     }
   },
-  "updated_at": "2026-12-10T14:55:07Z",
+  "updated_at": "2026-12-10T15:05:13Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
