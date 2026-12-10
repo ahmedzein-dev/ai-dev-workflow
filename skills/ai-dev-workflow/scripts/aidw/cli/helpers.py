@@ -29,6 +29,8 @@ def print_task_view(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], info
         print(line)
     for note in info.get("scope_notes", []):
         print(f"Scope: {note}")
+    for item in info.get("audit_history", []):
+        print(f"Audit record: {item['sha256']} (code {item['code']}) reviewed by {item['reviewer'] or 'unknown'}")
     for line in info.get("metrics", []):
         print(f"Evidence measurement — {line}")
     if details:

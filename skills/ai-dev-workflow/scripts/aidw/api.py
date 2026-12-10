@@ -42,7 +42,7 @@ from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core import scope as scope_core
 from aidw.core.eval_context import read_only
-from aidw.core.gates import (NOT_ESTABLISHED, approval_status, approved_declaration, audit_components, audit_context, audit_is_current, check_freshness,
+from aidw.core.gates import (AUDIT_HISTORY_LIMIT, NOT_ESTABLISHED, approval_status, approved_declaration, audit_components, audit_context, audit_is_current, check_freshness,
                              METRICS_KEY, check_label, consumption_records, context_capture, context_components, metrics_lines, current_scope, current_steps,
                              definition_problem, freshness_problem, matrix_context, plan_steps, report_change_text, report_components, scope_notes,
                              report_context, transition)
@@ -141,6 +141,8 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
     summary["active_here"] = bool(active and active.get("task") == slug)
     warnings.extend(shared_run_notes(repo, state))
     summary["warnings"] = warnings
+    summary["audit_history"] = [{"sha256": h["sha256"][:16], "code": h["code"][:10], "reviewer": h.get("reviewer", "")}
+                                for h in (state.get("audit_history") or [])[-3:]]
     summary["metrics"] = metrics_lines(state) if state.get("checks") or state.get(METRICS_KEY) else []
     summary["scope_notes"] = scope_notes(repo, state, cfg) if stage_i >= STAGES.index("IMPLEMENTATION") else []
     summary["next"] = NEXT[state["stage"]] if state["status"] != "closed" else "The task is closed."
@@ -1317,6 +1319,8 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
         state["report_context"] = report_context(root, state, cfg)
     if state["stage"] in ("AUDIT", "FINAL_REPORT") and previous != state["stage"]:
         _write_consumption(root, cfg, state, state["stage"])
+    if previous == "AUDIT" and state["stage"] == "FINAL_REPORT":
+        _record_audit(root, state)
     save_state(root, state)
     result: Dict[str, Any] = {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
               "read": REFERENCE[state["stage"]]}
@@ -1893,6 +1897,19 @@ def _record_shared_entry(root: Path, name: str, check: str, entry: Dict[str, Any
     save_state(root, state)
     regenerate_check_block(root, state)
     return {"task": name, "recorded": True, "reason": f"recorded as {mine['status']}"}
+
+
+def _record_audit(root: Path, state: Dict[str, Any]) -> None:
+    """Remember the audit the gate accepted: its hash, the whole-repository fingerprint it covered and who reviewed it, so
+    a later delta review can name it (F2.5.3 FR-17). Only the engine writes this list."""
+    text = read_text(task_dir(root, state["id"]) / "audit.md")
+    audit = parse_audit(root, state["id"])
+    history = state.setdefault("audit_history", [])
+    entry = {"sha256": sha256_text(text), "code": code_fingerprint(root), "at": now_iso(),
+             "reviewer": audit["reviewer"][:80], "independence": audit["independence"]}
+    if not any(item["sha256"] == entry["sha256"] for item in history):
+        history.append(entry)
+    del history[:-AUDIT_HISTORY_LIMIT]
 
 
 def _write_consumption(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], operation: str) -> None:

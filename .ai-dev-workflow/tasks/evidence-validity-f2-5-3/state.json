@@ -304,6 +304,21 @@
       "agent": "claude-code",
       "at": "2026-12-10T17:34:09Z",
       "generation": 1
+    },
+    "S12": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/outcome.py",
+        "skills/ai-dev-workflow/scripts/aidw/records/parsers.py",
+        "tests/test_delta_review.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T17:36:33Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -422,6 +437,15 @@
       "valid": true,
       "changed_files": 33,
       "step": "S11"
+    },
+    {
+      "at": "2026-12-10T17:36:33Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "cb20f053ffa30a5056f29500b8b61672cc525c53aa86d020b0666388ae2d185b",
+      "valid": true,
+      "changed_files": 35,
+      "step": "S12"
     }
   ],
   "decisions": [],
@@ -644,6 +668,13 @@
       "agent": "claude-code",
       "step": "S11",
       "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:36:33Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S12",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -658,7 +689,7 @@
       "captured_at": "2026-12-10T15:10:54Z"
     }
   },
-  "updated_at": "2026-12-10T17:34:10Z",
+  "updated_at": "2026-12-10T17:36:33Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -672,32 +703,34 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-10T17:34:10Z",
-    "fingerprint": "10b5e7c87bcdedecd8764f490a39708a5416d4234d29aff47b938d451620a154",
+    "at": "2026-12-10T17:36:33Z",
+    "fingerprint": "cb20f053ffa30a5056f29500b8b61672cc525c53aa86d020b0666388ae2d185b",
     "changes": {
       "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py": "12d6bb468c31de77c4b0da9ac650b089674c1351",
-      "skills/ai-dev-workflow/scripts/aidw/api.py": "6bfd5f7af561104469b215512d85c4a55b680b9e",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "4cb06754aad32d773bcc45c6529347f94f314a92",
       "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "d8a98fb3e6272f6b7ec74f6aadfc2082eabfaa01",
-      "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py": "ebc6c2dc481912ebbc55fe8bd81a37b458cdf945",
+      "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py": "04c8eb6af5f0dac63ed93313ff2fa48e2862b97c",
       "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "b139221f9198e9924a0c8fb06f1d2e2ad878c430",
       "skills/ai-dev-workflow/scripts/aidw/core/checks.py": "4470e0c807c83fb60962975a5b51d9209b8b727e",
       "skills/ai-dev-workflow/scripts/aidw/core/environment.py": "dd9805cd7098b5af18e4afeee16f1c32998cac79",
       "skills/ai-dev-workflow/scripts/aidw/core/environment_observe.py": "7319e49d5cf141c873f33435fb46479eaacfa92e",
       "skills/ai-dev-workflow/scripts/aidw/core/eval_context.py": "a8eb934f3aa63f4f413e969f570b5ff5470322fd",
       "skills/ai-dev-workflow/scripts/aidw/core/evidence.py": "b06e69d0ddc12fb7372abbacfd4c73d05eeb2f12",
-      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "97155710cf7f66d59025dbea12705b9da4939c80",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "da1dc000e63d09bed9ccfeb21908bdb9173f2706",
       "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "6bc3a9c7189166a351e4ce2743798074bcb9144e",
-      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "c96c88a16a01ee9be13de573231c8d8ec415756f",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "0f44d765bf891c2f2b8afb7569019d68db8fdf75",
       "skills/ai-dev-workflow/scripts/aidw/core/rows.py": "486e0da48d4bdb87168398cd0b7865098a0fe2e9",
       "skills/ai-dev-workflow/scripts/aidw/core/scope.py": "f15c77e6a45116be6fd60dcaf33d702c1db7eee7",
       "skills/ai-dev-workflow/scripts/aidw/infra/evalmemo.py": "18e5946b79fae122617e9055d56d40b3aec87521",
       "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py": "ffe2ca6283e11d4ca57713d73fdb12b4b07f9f27",
       "skills/ai-dev-workflow/scripts/aidw/infra/text.py": "e1565329dcef23e4a14742e18eb08ca739f5206f",
+      "skills/ai-dev-workflow/scripts/aidw/records/parsers.py": "82684a2f9b7eead76dce4483504b11f9bca0036f",
       "skills/ai-dev-workflow/scripts/aidw/store/engineering.py": "18342185b9ed211eb1e8c5c2c93e2a0ac3cf7b6b",
       "skills/ai-dev-workflow/scripts/aidw/store/engineering_io.py": "089e14fbf20ee4792098d72fbc083c2c932109bc",
       "skills/ai-dev-workflow/scripts/aidw/store/lock.py": "6304cbd39b40193298778ba8ad91e723dbb766a6",
       "skills/ai-dev-workflow/scripts/aidw/store/metadata.py": "dbc0a525ca76bea4e1a16dd9324acb9e89e9ea24",
       "tests/test_carry_over.py": "2a63f3f1f3fbb91cdeb163a2e79030c53344f191",
+      "tests/test_delta_review.py": "ad5865fef9bb51e8e676e3c1971c3fc8289f578a",
       "tests/test_eval_context.py": "0570406357b401b09facce7caf022353434301ca",
       "tests/test_evidence_and_outcomes.py": "e5c0c5da9511d203c1d1b463dda1a31a3401658d",
       "tests/test_evidence_contexts.py": "a5d3f0c83a6e18c311df8cd11b947577097e27b8",

@@ -669,10 +669,67 @@ def _verified(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[st
     return problems
 
 
+DELTA_HASH = re.compile(r"[0-9a-f]{10,64}")
+DELTA_RANGE = re.compile(r"^([0-9a-f]{10,64})\s*(?:\.\.|->|→|to)\s*([0-9a-f]{10,64})$")
+AUDIT_HISTORY_LIMIT = 20
+
+
+def delta_problems(repo: Path, state: Dict[str, Any], audit: Dict[str, Any],
+                   fingerprint: Optional[str] = None) -> List[str]:
+    """Verify the traceability lines of a delta review (F2.5.3 FR-17). Nothing is checked for an ordinary audit. A delta
+    review must name an audit recorded in this task's own audit history by its hash, state the reviewed changes as the
+    whole-repository fingerprint pair (that audit's code fingerprint to the current one, so every changed file is covered;
+    never a scoped identity) and have a reviewer who is not the author. Any failure leaves the audit requirement unmet;
+    a delta review never lowers the requirement of the depth and never restores an archived audit."""
+    delta = audit.get("delta") or {}
+    if not delta:
+        return []
+    out: List[str] = []
+    history = state.get("audit_history") or []
+    named = (delta.get("audit") or "").strip().lower()
+    entry = None
+    if not named:
+        out.append("Delta review: 'Delta review of' names no audit; give the hash of an audit recorded for this task "
+                   "(at least 10 hexadecimal characters).")
+    elif not history:
+        out.append(f"Delta review: this task has no recorded audit, so '{named[:20]}' names no existing audit of the task.")
+    elif not DELTA_HASH.fullmatch(named) or len([h for h in history if h["sha256"].startswith(named)]) != 1:
+        out.append(f"Delta review: audit hash '{named[:20]}' does not match exactly one audit recorded for this task "
+                   f"(recorded: {', '.join(h['sha256'][:10] for h in history[-5:])}).")
+    else:
+        entry = next(h for h in history if h["sha256"].startswith(named))
+    if entry is not None:
+        current = fingerprint or code_fingerprint(repo)
+        wanted = f"{entry['code'][:10]}..{current[:10]}"
+        match = DELTA_RANGE.fullmatch((delta.get("changes") or "").strip().lower())
+        if not match or not entry["code"].startswith(match.group(1)) or not current.startswith(match.group(2)):
+            out.append("Delta review: the reviewed-changes identity differs from the actual change since that audit; the "
+                       f"whole-repository fingerprints are {wanted} (a scoped identity or a partial range does not count).")
+    authors = {str(state.get("created_by") or "").strip().lower()}
+    authors |= {str(p.get("agent") or "").strip().lower() for p in state.get("progress", {}).values()}
+    authors |= {str(h.get("agent") or "").strip().lower() for h in state.get("history", []) if h.get("event") == "step"}
+    authors.discard("")
+    reviewer = (audit.get("reviewer") or "").strip().lower()
+    if (not reviewer or audit.get("independence") == "second pass" or
+            any(re.search(r"(?<![\w-])" + re.escape(a) + r"(?![\w-])", reviewer) for a in authors)):
+        out.append("Delta review: the reviewer record is not independent of the author (it names an author of this "
+                   "task's steps, or is a second pass).")
+    return out
+
+
+def audit_checked(repo: Path, state: Dict[str, Any], fingerprint: Optional[str] = None) -> Dict[str, Any]:
+    """`parse_audit` plus the delta-review verification: a failing delta review makes the audit incomplete."""
+    audit = parse_audit(repo, state["id"])
+    extra = delta_problems(repo, state, audit, fingerprint)
+    if extra:
+        audit = {**audit, "problems": audit["problems"] + extra, "complete": False}
+    return audit
+
+
 def _audited(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
     slug = state["id"]
     problems: List[str] = []
-    audit = parse_audit(repo, slug)
+    audit = audit_checked(repo, state)
     problems += audit["problems"]
     if audit["open"]:
         problems.append(f"Findings still Open: {', '.join(audit['open'])}. Fix them (FIXING), or record the "
@@ -708,7 +765,7 @@ def _revision_gate_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, An
     if target == "AUDIT":
         return _implemented(repo, state, cfg) + matrix_problems(repo, state, cfg)
     if target == "FINAL_REPORT":
-        audit = parse_audit(repo, state["id"])
+        audit = audit_checked(repo, state)
         problems = _implemented(repo, state, cfg) + _verified(repo, state, cfg) + matrix_problems(repo, state, cfg)
         problems += ev.finding_problems(state, audit["findings"])
         if not audit_is_current(repo, state, cfg):

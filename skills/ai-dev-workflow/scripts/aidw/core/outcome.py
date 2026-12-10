@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Dict, List, cast
 from aidw.constants import DEP_GATES, OUTCOME_RANK
 from aidw.core import evidence as ev
-from aidw.core.gates import (approval_status, audit_is_current, check_freshness, check_label, current_steps, expected_items,
+from aidw.core.gates import (approval_status, audit_checked, audit_is_current, check_freshness, check_label, current_steps, expected_items,
                              freshness_problem, plan_steps, reference_problems, report_context, scope_notes)
 from aidw.infra.gitutil import code_fingerprint
 from aidw.records.parsers import blocking_deps, parse_audit, parse_matrix
@@ -72,7 +72,7 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
         elif res["status"] == "blocked":
             cap(1, f"Check '{check['id']}' could not run: {res.get('reason') or res.get('summary', '')}")
     notes.extend(scope_notes(repo, state, cfg))
-    audit = parse_audit(repo, slug) if (task_dir(repo, slug) / "audit.md").exists() else None
+    audit = audit_checked(repo, state) if (task_dir(repo, slug) / "audit.md").exists() else None
     if not audit or audit["problems"] or not audit_is_current(repo, state, cfg):
         cap(2, "The audit is not complete.")
     if (state["status"] != "closed" and state["stage"] == "FINAL_REPORT" and audit and

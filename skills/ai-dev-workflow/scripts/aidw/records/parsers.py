@@ -135,8 +135,14 @@ def parse_audit(repo: Path, slug: str) -> Dict[str, Any]:
     if not findings and not explicit_none:
         problems.append("Record the findings table, or write 'No findings.' if the review found none.")
     open_items = [f["id"] for f in findings if f["disposition"] == "Open"]
+    delta: Dict[str, str] = {}
+    for key, name in (("audit", "Delta review of"), ("changes", "Reviewed changes")):
+        found_label = doc.label_range(name)
+        if found_label:
+            _, start, end, rest = found_label
+            delta[key] = " ".join(block_entries(doc, start, end, rest, tpl.tokens)).strip()
     return {"independence": independence, "reviewer": reviewer, "findings": findings, "problems": problems,
-            "open": open_items, "complete": not problems and not open_items}
+            "open": open_items, "complete": not problems and not open_items, "delta": delta}
 
 
 def parse_report(repo: Path, slug: str) -> Dict[str, Any]:
