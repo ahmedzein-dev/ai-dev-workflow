@@ -241,8 +241,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     raw = list(argv) if argv is not None else sys.argv[1:]
     args = parser.parse_args(argv)
     args.had_delimiter = "--" in raw
-    if getattr(args, "extra", None) and args.extra[:1] == ["--"]:
-        args.extra = args.extra[1:]
+    if hasattr(args, "extra") and args.had_delimiter:
+        # Everything after the first delimiter is data, verbatim. Taken from the raw command line so a literal "--" as
+        # the first runtime argument survives (the parser drops one, and which one varies by Python version).
+        args.extra = raw[raw.index("--") + 1:]
     try:
         return int(args.func(args) or 0)
     except WorkflowError as exc:

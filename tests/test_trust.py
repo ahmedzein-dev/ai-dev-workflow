@@ -350,6 +350,48 @@ class ReviewFindingsTest(TrustCase):
         self.assertNotIn(value, supplemental)
 
 
+class LiteralDelimiterTest(TrustCase):
+    """A literal `--` among the runtime arguments is data: review, confirmation and execution all keep it."""
+
+    def dump_command(self) -> tuple:
+        dump = self.tmp / "dump.py"
+        dump.write_text("import json, sys\nopen(sys.argv[0] + '.out', 'w').write(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
+        return dump, Path(str(dump) + ".out")
+
+    def test_a_literal_delimiter_as_the_first_runtime_argument_is_confirmed_and_executed_exactly(self) -> None:
+        dump, out = self.dump_command()
+        self.setup_checks(accepts_args=True, command=f'"{PY}" "{dump}"')
+        args = ("--", "--", "x", "--", "y z")
+        refusal = self.run_check("unit", *args, expect=1)
+        self.assertFalse(out.exists())
+        review = self.review("--check", "unit", *args)
+        self.assertIn(" -- -- x -- ", review.replace("'", "").replace('"', ""))
+        self.wf("trust", "--check", "unit", "--confirm", fingerprint(review), "--evidence", "Owner", *args)
+        self.run_check("unit", *args)
+        self.assertEqual(["--", "x", "--", "y z"], json.loads(out.read_text(encoding="utf-8")))
+        # The same arguments without the literal delimiter are a different effective command: not confirmed.
+        out.unlink()
+        self.run_check("unit", "--", "x", "--", "y z", expect=1)
+        self.assertFalse(out.exists())
+        self.assertIn("workflow.py trust", refusal)
+
+    def test_the_effective_identity_distinguishes_a_leading_literal_delimiter(self) -> None:
+        self.setup_checks(accepts_args=True)
+        a = trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', ["--", "x"])
+        b = trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', ["x"])
+        self.assertNotEqual(a.identity, b.identity)
+        self.assertEqual(("--", "x"), tuple(a.tokens[-2:]))
+
+    def test_a_supplemental_command_keeps_a_literal_delimiter_argument(self) -> None:
+        dump, out = self.dump_command()
+        self.setup_checks()
+        form = ("--command", "--", PY, str(dump), "--", "z")
+        review = self.review(*form)
+        self.wf("trust", "--command", "--confirm", fingerprint(review), "--evidence", "Owner", "--", PY, str(dump), "--", "z")
+        self.wf("run", "favorites", "adhoc", "--", PY, str(dump), "--", "z")
+        self.assertEqual(["--", "z"], json.loads(out.read_text(encoding="utf-8")))
+
+
 class IdentityTest(TrustCase):
     def test_review_confirm_gate_and_executor_use_the_same_effective_command(self) -> None:
         self.setup_checks(accepts_args=True, command=f'"{PY}" -c "import sys; print(sys.argv[1:])"')
