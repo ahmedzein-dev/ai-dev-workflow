@@ -112,11 +112,13 @@ mapping on that machine.
   READ_CONTROL only. SYSTEM, Administrators and Windows TrustedInstaller are the permitted
   privileged owners. The loader checks owners and DACLs on each opened key and rejects untrusted
   modification rights, unknown ACL form, registry links, missing descriptors and unreadable data.
+  CREATOR OWNER and OWNER RIGHTS are evaluated only after owner validation. Inherited grants
+  with concrete trustees remain subject to the same checks.
 - **OpenSSH** verification uses the protected system `ssh-keygen`. Missing tooling or unsafe
   trust refuses signed operations. The candidate's PATH, environment trust variables, repository
   config and checkout files cannot select the signing trust root. On Windows the engine checks owners, DACLs
   and reparse status on the executable, owner signing paths, and verifier scratch paths. Unprovable
-  protection is a refusal.
+  protection is a refusal. Win32 OpenSSH gets its startup ProgramData value from that protected scratch directory.
 
 ### CI and recovery
 
