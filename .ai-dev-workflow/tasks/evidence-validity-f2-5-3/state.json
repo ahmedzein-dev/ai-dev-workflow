@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "id": "evidence-validity-f2-5-3",
+  "title": "Evidence validity: F2.5.3",
+  "type": "feature",
+  "created_at": "2026-12-10T14:49:43Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.3 (owner directive 2026-12-10: prepare the complete specification and plan together; no implementation before approval)",
+  "stage": "SPEC_APPROVAL",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/environment.py",
+      "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "docs/roadmap/F2.5.3_SPEC_DRAFT.md",
+      "docs/roadmap/F2.5.3_STALENESS_DESIGN.md",
+      ".ai-dev-workflow/tasks/evidence-v2-f2-5-1/state.json",
+      ".ai-dev-workflow/tasks/evidence-v2-f2-5-1/audit.md"
+    ],
+    "summary": "Freshness is per task and per evidence generation in core/gates.py (check_freshness compares one whole-repository fingerprint from infra/gitutil.code_fingerprint plus definition and invocation identity). matrix_context embeds that fingerprint and is captured on TESTING entry; a later code change refuses AUDIT, and re-entry rebuilds verification.md while core/checks.regenerate_check_block is only called by run. The F2.5.1 incident (state.json of evidence-v2-f2-5-1: one changed component, the code fingerprint; four unit runs, one avoidable) is analysed in the spec. Design: one file snapshot, component digests, row-level preservation, owner-approved scoped declarations, shared runs, one evaluation context, bounded carry-over, delta-review traceability, measured scenarios."
+  },
+  "approvals": {},
+  "spec_review": {
+    "spec_sha256": "fceebbb18ab414d52fc8295e139cddc6531ff00e2a1dd8d977590230b4c939be",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-10T14:54:46Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-10T14:54:46Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "follows core/gates.py check_freshness, matrix_context and audit_context, core/evidence.py check_input_identity and refresh_review, core/checks.py regenerate_check_block, infra/gitutil.py code_fingerprint and core/environment.py; new modules core/scope.py and core/eval_context.py follow the pure core modules",
+        "agent": "claude-code",
+        "at": "2026-12-10T14:54:46Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "claude-code",
+        "at": "2026-12-10T14:54:46Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-26"
+      ],
+      "FR-2": [
+        "AC-2"
+      ],
+      "FR-3": [
+        "AC-3"
+      ],
+      "FR-4": [
+        "AC-4"
+      ],
+      "FR-5": [
+        "AC-5"
+      ],
+      "FR-6": [
+        "AC-5",
+        "AC-6"
+      ],
+      "FR-7": [
+        "AC-6",
+        "AC-7"
+      ],
+      "FR-8": [
+        "AC-7"
+      ],
+      "FR-9": [
+        "AC-8"
+      ],
+      "FR-10": [
+        "AC-7"
+      ],
+      "FR-11": [
+        "AC-11"
+      ],
+      "FR-12": [
+        "AC-11"
+      ],
+      "FR-13": [
+        "AC-12"
+      ],
+      "FR-14": [
+        "AC-13"
+      ],
+      "FR-15": [
+        "AC-13"
+      ],
+      "FR-16": [
+        "AC-14"
+      ],
+      "FR-17": [
+        "AC-15"
+      ],
+      "FR-18": [
+        "AC-16"
+      ],
+      "FR-19": [
+        "AC-17"
+      ],
+      "FR-20": [
+        "AC-19",
+        "AC-20"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:a command line tool, no touch interaction",
+      "offline": "n/a:no network is used",
+      "server-error": "EC-2",
+      "empty-result": "EC-2",
+      "app-killed": "EC-11",
+      "concurrent-change": "EC-21",
+      "stale-data": "EC-16",
+      "lost-response": "EC-11"
+    },
+    "dismissed": {}
+  },
+  "progress": {},
+  "checks": [],
+  "checkpoints": [],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-10T14:49:43Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.3 (owner directive 2026-12-10: prepare the complete specification and plan together; no implementation before approval)"
+    },
+    {
+      "at": "2026-12-10T14:52:14Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 10
+    },
+    {
+      "at": "2026-12-10T14:52:14Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 10
+    },
+    {
+      "at": "2026-12-10T14:52:19Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 10
+    },
+    {
+      "at": "2026-12-10T14:52:19Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-10T14:52:27Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-10T14:52:27Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "6c97b51c"
+    },
+    {
+      "at": "2026-12-10T14:52:28Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "6c97b51c"
+    },
+    {
+      "at": "2026-12-10T14:52:32Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "6c97b51c"
+    },
+    {
+      "at": "2026-12-10T14:52:36Z",
+      "event": "depth-resolution",
+      "agent": "claude-code",
+      "level": "L3",
+      "reason": "Changes evidence validity, freshness, shared execution and approval-dependent gates; owner-set level L3 for F2.5.3 (2026-12-09 and 2026-12-10)"
+    },
+    {
+      "at": "2026-12-10T14:53:07Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "a1193564"
+    },
+    {
+      "at": "2026-12-10T14:54:46Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "fceebbb1"
+    },
+    {
+      "at": "2026-12-10T14:55:07Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "f98221eccd29e950b63cfffb3f52d53bc4afef76",
+      "dirty": {},
+      "captured_at": "2026-12-10T14:49:43Z"
+    }
+  },
+  "updated_at": "2026-12-10T14:55:07Z",
+  "depth": {
+    "observations": [],
+    "resolved": "L3",
+    "reason": "Changes evidence validity, freshness, shared execution and approval-dependent gates; owner-set level L3 for F2.5.3 (2026-12-09 and 2026-12-10)"
+  }
+}
