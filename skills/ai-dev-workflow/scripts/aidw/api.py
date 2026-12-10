@@ -1062,6 +1062,7 @@ def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: s
         record["decisions"] = bound_decisions
     state["approvals"][doc_name] = record
     ev.bind_approval(state, doc_name, digest)
+    carried = ev.carry_over(root, state, digest, scope_core.SEMANTICS) if doc_name == "plan" else None
     extra: Dict[str, Any] = {} if delta is None else {"amendment": delta}
     add_history(state, "approved", agent, document=doc_name, version=version, sha256=short(digest), channel=channel,
                 **extra)
@@ -1091,9 +1092,15 @@ def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: s
             message += " Bound decisions: " + ", ".join(
                 f"{entry['id']} ({entry['class']}, revision {short(entry['revision'])})"
                 for entry in bound_decisions) + "."
+    if carried:
+        message += (f" Carried over {len(carried['steps'])} completed step mark(s) from evidence generation "
+                    f"{carried['source_generation']} (identical plan, same evidence semantics, attribution verified): "
+                    + ", ".join(carried["steps"]) + ". Check results, Passed rows and audit conclusions are never carried over.")
     save_state(root, state)
     result = {"document": doc_name, "version": version, "sha256": digest, "snapshot": snapshot_rel,
               "stage": state["stage"], "message": message}
+    if carried:
+        result["carry_over"] = carried
     if doc_name == "plan":
         result["decisions"] = bound_decisions
     if delta is not None:
@@ -1441,7 +1448,8 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
     if note:
         assert_no_secrets(note, "the step note")
     state["progress"][step] = {"status": status, "files": attributed, "note": (note or "").strip(),
-                               "agent": agent, "at": now_iso(), "generation": ev.generation(state)}
+                               "agent": agent, "at": now_iso(), "generation": ev.generation(state),
+                               "evidence_semantics": scope_core.SEMANTICS}
     add_checkpoint(state, "step", agent, code_fingerprint(root), changes, True, step=step)
     add_history(state, "step", agent, step=step, status=status)
     save_state(root, state)

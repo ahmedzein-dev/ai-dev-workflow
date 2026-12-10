@@ -151,6 +151,7 @@ def new_revision(repo: Path, state: dict[str, Any], document: str, target: str) 
     state["attributed_history"] = sorted(set(state.get("attributed_history", [])) |
                                          {f for entry in archived["progress"].values() for f in entry.get("files", [])})
     state["progress"] = {}
+    state.pop("carry_over", None)
     state["evidence_revision"] = {"number": number, "pair": approval_pair(state), "archive": pending["archive"]}
     if document == "spec":
         state["evidence_revision"]["pair"][1] = None
@@ -159,6 +160,42 @@ def new_revision(repo: Path, state: dict[str, Any], document: str, target: str) 
     _forget_audit(state)
     _forget_report(state)
     state.pop("evidence_pending", None)
+
+
+def carry_over(repo: Path, state: dict[str, Any], plan_sha256: str, semantics: int) -> Optional[dict[str, Any]]:
+    """Carry completed-step marks from the previous evidence generation into the current one (F2.5.3 FR-16).
+
+    Only when all hold: the approved plan hash is identical, the producing engine recorded `evidence_semantics` equal to
+    the current one (a missing marker means no carry-over) and the mark's attribution still verifies against the
+    checkpoint recorded for that step (same step, agent and time, and the checkpoint was valid). Check results, Passed rows
+    and audit conclusions are never carried; a case that cannot be shown compatible carries nothing. Provenance is
+    stored in `state["carry_over"]`. Returns that provenance, or None when nothing was carried."""
+    revision = state.get("evidence_revision") or {}
+    archive = revision.get("archive")
+    if not archive or state["progress"] or state.get("carry_over", {}).get("generation") == revision.get("number"):
+        return None
+    try:
+        archived = _verified_archive(repo, state, archive)
+    except WorkflowError:
+        return None
+    pair = archived.get("pair") or []
+    if len(pair) != 2 or pair[1] != plan_sha256:
+        return None
+    checkpoints = [c for c in state.get("checkpoints", []) if c.get("kind") == "step" and c.get("valid")]
+    carried: dict[str, Any] = {}
+    for step, mark in (archived.get("progress") or {}).items():
+        if not isinstance(mark, dict) or mark.get("status") != "done" or mark.get("evidence_semantics") != semantics:
+            continue
+        if not any(c.get("step") == step and c.get("at") == mark.get("at") and c.get("agent") == mark.get("agent")
+                   for c in checkpoints):
+            continue
+        carried[step] = {**mark, "generation": revision["number"], "carried_from": archive["number"]}
+    if not carried:
+        return None
+    state["progress"].update(carried)
+    state["carry_over"] = {"generation": revision["number"], "source_generation": archive["number"],
+                           "plan_sha256": plan_sha256, "evidence_semantics": semantics, "steps": sorted(carried)}
+    return state["carry_over"]
 
 
 def fresh_record(state: dict[str, Any], name: str, previous: str = "") -> str:
