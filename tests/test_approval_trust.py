@@ -106,6 +106,8 @@ class ApprovalProcessTest(unittest.TestCase):
         self.assertTrue(safe(0, 0, 0x20019, everyone))
         self.assertTrue(safe(0, 0, 0xF003F, admin))
         self.assertTrue(safe(1, 0, 0xF003F, everyone))
+        self.assertTrue(safe(0, 0x02, 0xF003F, "S-1-3-0"))
+        self.assertTrue(safe(0, 0x03, 0x1F01FF, "S-1-3-4"))
         for bit in (2, 4, 0x20, 0x10000, 0x40000, 0x80000, 0x40000000, 0x10000000):
             self.assertFalse(safe(0, 0, bit, everyone))
         self.assertFalse(safe(5, 0, 0x20019, admin))
@@ -208,3 +210,35 @@ class ApprovalProcessTest(unittest.TestCase):
                 self.assertTrue(approval_platform._darwin_protected(handle.fileno()))
                 subprocess.run(["/bin/chmod", "+a", f"{getpass.getuser()} allow write", str(path)], check=True)
                 self.assertFalse(approval_platform._darwin_protected(handle.fileno()))
+
+    @unittest.skipUnless(os.name == "nt", "Windows native file ACL check")
+    def test_native_path_refuses_untrusted_creation_in_immediate_parent(self):
+        import ctypes
+        from ctypes import wintypes
+
+        with tempfile.TemporaryDirectory(dir=approval_ssh._scratch_parent()) as name:
+            parent = Path(name)
+            trusted = parent / "input"
+            trusted.write_bytes(b"fixture")
+            approval_platform.protected_windows_path(trusted, directory=False, account=True, private=True)
+
+            advapi = approval_platform._windows_library("advapi32")
+            kernel = approval_platform._windows_library("kernel32")
+            ptr = ctypes.c_void_p
+            convert = approval_platform._function(
+                advapi, "ConvertStringSecurityDescriptorToSecurityDescriptorW", wintypes.BOOL,
+                ctypes.c_wchar_p, wintypes.DWORD, ctypes.POINTER(ptr), ptr)
+            set_security = approval_platform._function(
+                advapi, "SetFileSecurityW", wintypes.BOOL, ctypes.c_wchar_p, wintypes.DWORD, ptr)
+            free = approval_platform._function(kernel, "LocalFree", ptr, ptr)
+            owner = approval_platform._windows_current_sid(advapi, kernel)
+            descriptor = ptr()
+            # This isolated fixture grants Users FILE_ADD_FILE on the parent only. The leaf stays protected.
+            sddl = f"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{owner})(A;;0x2;;;BU)"
+            self.assertTrue(convert(sddl, 1, ctypes.byref(descriptor), None))
+            try:
+                self.assertTrue(set_security(str(parent), 0x80000004, descriptor))
+                with self.assertRaisesRegex(WorkflowError, "unsafe"):
+                    approval_platform.protected_windows_path(trusted, directory=False, account=True, private=True)
+            finally:
+                free(descriptor)

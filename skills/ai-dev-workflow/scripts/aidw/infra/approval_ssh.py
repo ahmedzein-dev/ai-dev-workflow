@@ -76,6 +76,8 @@ def _environment(tool: Path, cwd: Path, askpass: Optional[Path] = None) -> dict[
     if os.name == "nt":
         env["SystemRoot"] = str(tool.parents[2])
         env["PATH"] = str(tool.parent.parent)
+        # Win32 OpenSSH reads this during startup. Receipt operations need no machine SSH configuration.
+        env["ProgramData"] = str(cwd)
     else:
         env["PATH"] = "/usr/bin:/bin"
     if askpass is not None:

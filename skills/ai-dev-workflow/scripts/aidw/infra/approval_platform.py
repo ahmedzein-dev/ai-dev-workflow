@@ -21,6 +21,9 @@ _ADMIN_SIDS = {
     "S-1-5-32-544",  # Built-in Administrators
     "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",  # TrustedInstaller
 }
+# These Windows pseudo-SIDs convey owner rights or become concrete trustees when inherited.
+# Every opened object's actual owner and effective descendant ACL are checked first.
+_OWNER_TRUSTEES = {"S-1-3-0", "S-1-3-4"}  # CREATOR OWNER, OWNER RIGHTS
 _FILE_WRITE = 0x500D0156  # GENERIC_WRITE/ALL, ACL/owner/delete, write data/attributes and delete child.
 _REGISTRY_WRITE = 0x500D0026  # GENERIC_WRITE/ALL, WRITE_DAC/OWNER, DELETE, SET_VALUE, CREATE_SUB_KEY/LINK.
 
@@ -110,7 +113,7 @@ def _sid_string(advapi: Any, kernel: Any, sid: ctypes.c_void_p) -> str:
 def _ace_is_safe(ace_type: int, flags: int, mask: int, sid: str, owners: set[str], mutation: int) -> bool:
     # Denies cannot authorize modification. Unknown allow/callback/object formats are refused.
     return (ace_type == 1 or (ace_type == 0
-            and (bool(flags & 0x08) or not mask & mutation or sid in owners)))
+            and (bool(flags & 0x08) or not mask & mutation or sid in owners or sid in _OWNER_TRUSTEES)))
 
 
 def _check_windows_security(advapi: Any, kernel: Any, handle: ctypes.c_void_p, *,

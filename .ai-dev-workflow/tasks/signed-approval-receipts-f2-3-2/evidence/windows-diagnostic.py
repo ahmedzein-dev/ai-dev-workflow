@@ -20,11 +20,14 @@ def traced(kind, flags, mask, sid, owners, mutation):
     return verdict
 
 for test in (ApprovalProcessTest("test_native_registry_accepts_admin_root_and_rejects_user_write"),
+             ApprovalProcessTest("test_native_path_refuses_untrusted_creation_in_immediate_parent"),
+             ApprovalProcessTest("test_real_synthetic_a2_signature_and_encryption_requirement"),
              TrustRegistryTest("test_a3_fixture_verifies_signed_presence_without_hardware")):
     test.setUp()
     try:
         with patch.object(platform, "_ace_is_safe", side_effect=traced):
             getattr(test, test._testMethodName)()
+            print(test._testMethodName, "Passed", flush=True)
     except Exception as exc:
         print(test._testMethodName, type(exc).__name__, str(exc), flush=True)
     finally:
@@ -34,11 +37,16 @@ for test in (ApprovalProcessTest("test_native_registry_accepts_admin_root_and_re
 tool = ssh.executable()
 with tempfile.TemporaryDirectory() as name:
     root = Path(name)
-    base = ssh._environment(tool, root)
+    candidate_env = ssh._environment(tool, root)
+    base = {key: value for key, value in candidate_env.items() if key.lower() != "programdata"}
     known = {key: os.environ[key] for key in ("USERNAME", "USERDOMAIN", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
                                              "PROGRAMDATA", "WINDIR", "ALLUSERSPROFILE") if key in os.environ}
     for label, env in (
-        ("current", base),
+        ("current candidate", candidate_env),
+        ("original", base),
+        ("only ProgramData", {**base, "ProgramData": known.get("PROGRAMDATA", str(root))}),
+        ("ProgramData and windir", {**base, "ProgramData": str(root), "WINDIR": str(tool.parents[2])}),
+        ("account name only", {**base, **{key: val for key, val in known.items() if key in ("USERNAME", "USERDOMAIN")}}),
         ("profile", {**base, "USERPROFILE": str(root)}),
         ("account", {**base, **known}),
         ("known folder variables", {**base, **known, "USERPROFILE": str(root)}),
