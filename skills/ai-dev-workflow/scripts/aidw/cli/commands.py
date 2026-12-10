@@ -462,7 +462,45 @@ def cmd_step(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_shared_rows(rows: list) -> None:
+    print("Shared run:")
+    for row in rows:
+        print(f"  {row['task']}: {'recorded' if row['recorded'] else 'NOT recorded'} — {row['reason']}")
+
+
+def cmd_run_shared(args: argparse.Namespace) -> int:
+    if args.extra or args.baseline or args.force or args.blocked or args.not_applicable:
+        raise WorkflowError("--also runs the full configured check once; it cannot be combined with extra arguments, "
+                            "--baseline, --force, --blocked or --not-applicable.")
+    also = [t.strip() for t in args.also.split(",") if t.strip()]
+    try:
+        shared = api.run_shared(repo=repo_arg(args), task=args.task, check=args.check, also=also,
+                                agent=agent_name(args), keep_log=args.keep_log)
+    except BaseException as exc:
+        tail = getattr(exc, "output_tail", None)
+        if tail:
+            print("\n".join(tail))
+        rows = getattr(exc, "shared_rows", None)
+        if rows:
+            _print_shared_rows(rows)
+            print("The shared run is incomplete; a task without an entry runs the check normally.")
+        raise
+    result = shared["result"]
+    if result["output_tail"]:
+        print("\n".join(result["output_tail"]))
+    entry = result["entry"]
+    shown = entry.get("summary") or entry.get("reason") or ""
+    print(f"Check '{entry['id']}': {entry['status']}{' — ' + shown if shown else ''} (code {short(entry['fingerprint'], 10)}; "
+          f"shared run {shared['run']})")
+    _print_shared_rows(shared["rows"])
+    if shared["incomplete"]:
+        print("The shared run is incomplete: tasks without an entry run the check normally; each recorded entry is valid on its own.")
+    return 0 if entry["status"] in ("passed", "preexisting") and not shared["incomplete"] else 1
+
+
 def cmd_run(args: argparse.Namespace) -> int:
+    if getattr(args, "also", None):
+        return cmd_run_shared(args)
     try:
         result = api.run_check(repo=repo_arg(args), task=args.task, check=args.check, agent=agent_name(args),
                                extra=args.extra or (), baseline=args.baseline, force=args.force, blocked=args.blocked,

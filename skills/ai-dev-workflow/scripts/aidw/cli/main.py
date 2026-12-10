@@ -185,6 +185,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--not-applicable", metavar="REASON", help="Record that a conditional check does not apply, and why.")
     p.add_argument("--keep-log", action="store_true",
                    help="Also keep this run's redacted output in a log file outside the project (off by default).")
+    p.add_argument("--also", metavar="TASKS",
+                   help="Run the check once and record the result in these tasks too (comma-separated); each task is "
+                        "validated before and under its own lock before its entry is recorded.")
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("trust", parents=[common],

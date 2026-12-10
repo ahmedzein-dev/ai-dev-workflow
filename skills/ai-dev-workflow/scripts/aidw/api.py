@@ -21,6 +21,7 @@ from contextlib import contextmanager
 from functools import wraps
 import os
 import re
+import time
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, FEATURE_MODE, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
@@ -137,6 +138,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
     warnings.extend(topic_report.ui_advisories(repo, state))
     active = read_active(repo)
     summary["active_here"] = bool(active and active.get("task") == slug)
+    warnings.extend(shared_run_notes(repo, state))
     summary["warnings"] = warnings
     summary["scope_notes"] = scope_notes(repo, state, cfg) if stage_i >= STAGES.index("IMPLEMENTATION") else []
     summary["next"] = NEXT[state["stage"]] if state["status"] != "closed" else "The task is closed."
@@ -1459,12 +1461,15 @@ def _keep_log(root: Path, task: str, check: str, run: Any) -> Dict[str, Any]:
 
 def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Sequence[str] = (),
               baseline: bool = False, force: bool = False, blocked: Optional[str] = None,
-              not_applicable: Optional[str] = None, keep_log: bool = False) -> Dict[str, Any]:
+              not_applicable: Optional[str] = None, keep_log: bool = False,
+              shared: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Run a configured check (or an extra command) and record the evidence. Returns `entry` (the recorded result:
     `id`, `status`, `summary`, `reason`, `fingerprint`, …), `output_tail` (the last 120 output lines, redacted;
     empty when nothing ran) and `recorded_on_purpose` (True for --blocked or --not-applicable).
 
     `keep_log` (off by default) also writes the redacted output to a log file outside the project.
+    `shared` is set only by `run_shared` (F2.5.3 FR-11): the run id, the participating tasks and a `capture` function
+    with the context captured for this task before the run, which must still be equal when the run starts.
 
     If anything fails after the command ran, the exception carries the output in its `output_tail` attribute."""
     _check_agent(agent)
@@ -1522,6 +1527,11 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             latest_full = next((e for e in reversed(state["checks"]) if e["id"] == chosen["id"] and
                                 e.get("kind", "result") == "result" and not e.get("supplemental")), None)
             entry["_current_before"] = {"at": (latest_full or {}).get("at")}
+    if shared is not None:
+        if shared["capture"](root, cfg, state, chosen, snapshot, before) != shared["expect"]:
+            raise WorkflowError(f"Task '{task}' changed between the validation of the shared run and its start; "
+                                "nothing was run and nothing was recorded.")
+        entry["shared_execution"] = {"run": shared["run"], "tasks": list(shared["tasks"]), "origin": task}
     output_tail: List[str] = []
     try:
         if not_applicable:
@@ -1679,6 +1689,221 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         raise
     return {"entry": entry, "output_tail": output_tail, "recorded_on_purpose": bool(blocked or not_applicable),
             "current_before": recorded_before}
+
+
+# ------------------------------------------------------------------------------------------ shared run (F2.5.3 FR-11 to FR-13)
+
+SHARED_DEADLINE_S = 30.0
+SHARED_MAX_TASKS = 16
+
+
+def _shared_context(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], chosen: Dict[str, Any],
+                    snapshot: Dict[str, str], fingerprint: str, primary: str) -> Dict[str, Any]:
+    """Everything that decides whether one execution may be recorded in this task (FR-12). Equal generation numbers
+    are never taken as equal contexts: the approval pair, definition, invocation, scope and latest result are included."""
+    approvals: Dict[str, Any] = {}
+    for doc in ("spec", "plan"):
+        valid, message = approval_status(root, state, doc)
+        record = state["approvals"].get(doc) or {}
+        approvals[doc] = {"sha256": record.get("sha256"), "version": record.get("version"),
+                          "channel": record.get("channel"), "valid": valid, "message": None if valid else message}
+    definition = ev.check_input_identity(root, cfg, chosen, lenient=True)
+    declared = approved_declaration(cfg, chosen)[0]
+    environment = _observe_environment(root) if declared and declared["toolchain"] else None
+    scope_now = current_scope(root, cfg, chosen, snapshot, fingerprint, environment)
+    latest = next((e for e in reversed(state["checks"]) if e["id"] == chosen["id"] and
+                   e.get("kind", "result") == "result" and not e.get("supplemental")), None)
+    active = read_active(root)
+    return {"status": state["status"], "stage": state["stage"], "pending": bool(state.get("evidence_pending")),
+            "active_here": bool(active and active.get("task") in (state["id"], primary)),
+            "approvals": approvals, "pair_problem": ev.pair_problem(root, state), "generation": ev.generation(state),
+            "components": context_components(root, state, cfg, fingerprint), "definition": definition,
+            "invocation": ev.invocation_identity(state, chosen, definition, []),
+            "scope": {"mode": scope_now["mode"], "identity": scope_now["identity"],
+                      "declaration": scope_now["declaration"], "established": scope_now["established"]},
+            "latest": None if latest is None else [latest.get("at"), (latest.get("scope") or {}).get("identity"),
+                                                   latest.get("status"), latest.get("invocation")]}
+
+
+def _shared_ineligible(context: Dict[str, Any], primary_context: Dict[str, Any]) -> Optional[str]:
+    """Why a participant cannot take part (None when it can). A different approval hash is not a reason (EC-9)."""
+    if context["status"] != "active":
+        return f"the task is {context['status']}"
+    if not context["active_here"]:
+        return "the task is not active in this checkout"
+    if context["pending"]:
+        return "a new evidence generation is waiting for its plan approval"
+    for doc, record in context["approvals"].items():
+        if not record["valid"]:
+            return f"its {doc} approval is not valid: {record['message']}"
+    if context["pair_problem"]:
+        return str(context["pair_problem"])
+    if context["definition"] != primary_context["definition"]:
+        return "its check definition differs"
+    return None
+
+
+def _shared_difference(captured: Dict[str, Any], now: Dict[str, Any]) -> str:
+    changed = [k for k in captured if captured[k] != now.get(k)]
+    if "latest" in changed:
+        return "a newer result of this check was recorded in the task after the validation"
+    names = {"approvals": "its approvals changed", "pair_problem": "its approvals changed",
+             "generation": "its evidence generation changed", "definition": "its check definition changed",
+             "invocation": "its invocation changed", "scope": "its scope changed", "components": "its context changed",
+             "status": "its status changed", "stage": "its stage changed", "active_here": "it is no longer active here"}
+    return "; ".join(dict.fromkeys(names.get(k, f"{k} changed") for k in changed)) or "its context changed"
+
+
+def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], agent: str,
+               keep_log: bool = False) -> Dict[str, Any]:
+    """Run one check once and record the result in `task` and in every eligible task of `also` (FR-11). Returns
+    `result` (the `run_check` result), `rows` (one {task, recorded, reason} per task), `incomplete` and `run`. Each
+    participant is validated before the run (30 s in total, sorted locks, none held during the run) and again under
+    its own lock immediately before its recording (a second 30 s in total); a context that is not equal to the
+    captured one excludes the participant, so a shared entry never replaces a newer result. When the run fails or is
+    interrupted the exception carries the rows in its `shared_rows` attribute."""
+    _check_agent(agent)
+    _assert_clean_value(check, "the check name")
+    root = _root(repo)
+    names = sorted({task, *also})
+    if len(names) > SHARED_MAX_TASKS:
+        raise WorkflowError(f"A shared run takes at most {SHARED_MAX_TASKS} tasks.")
+    for name in names:
+        if not SLUG_RE.fullmatch(name):
+            raise WorkflowError(f"'{name[:40]}' is not a task name.")
+    cfg0 = load_config(root)
+    chosen0 = next((c for c in cfg0.get("checks", []) if c["id"] == check), None)
+    if chosen0 is None or chosen0.get("builtin") or "command" not in chosen0:
+        raise WorkflowError(f"--also needs a configured command check; '{check[:40]}' is not one.")
+    run_id = hashlib.sha256(f"{task}|{check}|{now_iso()}|{os.getpid()}|{os.urandom(8).hex()}".encode()).hexdigest()[:16]
+    rows: Dict[str, Dict[str, Any]] = {n: {"task": n, "recorded": False, "reason": "not started"} for n in names}
+
+    def capture(root_: Path, cfg_: Dict[str, Any], state_: Dict[str, Any], chosen_: Dict[str, Any],
+                snapshot_: Dict[str, str], fingerprint_: str) -> Dict[str, Any]:
+        return _shared_context(root_, cfg_, state_, chosen_, snapshot_, fingerprint_, task)
+
+    # Phase 1: validate every participant and capture its context. One deadline for the whole phase.
+    deadline = time.monotonic() + SHARED_DEADLINE_S
+    snapshot = code_snapshot(root)
+    before = snapshot_fingerprint(snapshot)
+    captured: Dict[str, Dict[str, Any]] = {}
+    for name in names:
+        remaining = deadline - time.monotonic()
+        try:
+            if remaining <= 0:
+                raise WorkflowError("the 30 second validation deadline was reached")
+            with locked_records(root, (name,), timeout=remaining):
+                cfg = load_config(root)
+                state = load_state(root, name)
+                chosen = next((c for c in cfg.get("checks", []) if c["id"] == check), None)
+                if chosen is None:
+                    raise WorkflowError(f"check '{check}' is not configured")
+                captured[name] = capture(root, cfg, state, chosen, snapshot, before)
+        except WorkflowError as exc:
+            if name == task:
+                raise
+            rows[name]["reason"] = f"excluded: {str(exc).splitlines()[0][:160]}"
+    primary_context = captured[task]
+    eligible = [task]
+    for name in names:
+        if name == task or name not in captured:
+            continue
+        problem = _shared_ineligible(captured[name], primary_context)
+        if problem:
+            rows[name]["reason"] = f"excluded: {problem}"
+        else:
+            eligible.append(name)
+    shared = {"run": run_id, "tasks": sorted(eligible), "capture": capture, "expect": primary_context}
+
+    # Phase 2: one execution, through the existing trust gate and process runner, recorded in the primary task.
+    try:
+        result = run_check(repo=root, task=task, check=check, agent=agent, keep_log=keep_log, shared=shared)
+    except WorkflowError as exc:
+        for name in eligible:
+            rows[name]["reason"] = f"not recorded: {str(exc).splitlines()[0][:200]}"
+        setattr(exc, "shared_rows", [rows[n] for n in names])
+        raise
+    rows[task] = {"task": task, "recorded": True, "reason": f"recorded as {result['entry']['status']}"}
+
+    # Phase 3: record in each other participant under its own lock, revalidated against the captured context.
+    entry = result["entry"]
+    deadline = time.monotonic() + SHARED_DEADLINE_S
+    pending = [n for n in eligible if n != task]
+    try:
+        for name in pending:
+            remaining = deadline - time.monotonic()
+            try:
+                if remaining <= 0:
+                    raise WorkflowError("the 30 second recording deadline was reached; the lock was not tried")
+                with locked_records(root, (name,), timeout=remaining):
+                    rows[name] = _record_shared_entry(root, name, check, entry, captured[name], capture, before, shared, agent)
+            except WorkflowError as exc:
+                rows[name] = {"task": name, "recorded": False, "reason": f"not recorded: {str(exc).splitlines()[0][:200]}"}
+    except BaseException as exc:  # an interruption: what was recorded stays valid, the rest has no entry
+        for name in pending:
+            if not rows[name]["recorded"]:
+                rows[name] = {"task": name, "recorded": False, "reason": "not recorded: the run was interrupted"}
+        setattr(exc, "shared_rows", [rows[n] for n in names])
+        raise
+    ordered = [rows[n] for n in names]
+    return {"result": result, "rows": ordered, "run": run_id, "incomplete": not all(r["recorded"] for r in ordered)}
+
+
+def _record_shared_entry(root: Path, name: str, check: str, entry: Dict[str, Any], expected: Dict[str, Any],
+                         capture: Any, before: str, shared: Dict[str, Any], agent: str) -> Dict[str, Any]:
+    """Revalidate one participant under its lock and append its own engine-produced entry (FR-12)."""
+    cfg = load_config(root)
+    state = load_state(root, name)
+    chosen = next((c for c in cfg.get("checks", []) if c["id"] == check), None)
+    if chosen is None:
+        raise WorkflowError("the check is no longer configured")
+    snapshot = code_snapshot(root)
+    fingerprint = snapshot_fingerprint(snapshot)
+    if fingerprint != before:
+        raise WorkflowError("the content changed while the check ran")
+    now = capture(root, cfg, state, chosen, snapshot, fingerprint)
+    if now != expected:
+        raise WorkflowError(_shared_difference(expected, now))
+    _trust_gate(root, check, chosen["command"], [])
+    if now["scope"]["identity"] != (entry.get("scope") or {}).get("identity"):
+        raise WorkflowError("its scope differs from the executed one")
+    mine = {k: v for k, v in entry.items() if not k.startswith("_")}
+    mine.update(task=name, generation=now["generation"], definition=now["definition"], invocation=now["invocation"],
+                shared_execution={"run": shared["run"], "tasks": list(shared["tasks"]), "origin": entry["task"]})
+    state["checks"].append(mine)
+    del state["checks"][:-200]
+    add_history(state, "check", agent, check=check, status=mine["status"], shared=shared["run"])
+    save_state(root, state)
+    regenerate_check_block(root, state)
+    return {"task": name, "recorded": True, "reason": f"recorded as {mine['status']}"}
+
+
+def shared_run_notes(root: Path, state: Dict[str, Any]) -> List[str]:
+    """Warn about a shared run whose other participants have no entry (EC-11). Shown by `status`, by run id."""
+    notes: List[str] = []
+    latest: Dict[str, Dict[str, Any]] = {}
+    for entry in state.get("checks", []):
+        if entry.get("kind", "result") == "result" and not entry.get("supplemental"):
+            latest[entry["id"]] = entry
+    for entry in latest.values():
+        shared = entry.get("shared_execution")
+        if not isinstance(shared, dict):
+            continue
+        missing = []
+        for other in list(shared.get("tasks") or [])[:SHARED_MAX_TASKS]:
+            if other == state["id"] or not isinstance(other, str) or not SLUG_RE.fullmatch(other):
+                continue
+            try:
+                theirs = load_state(root, other)
+            except WorkflowError:
+                missing.append(other)
+                continue
+            if not any((e.get("shared_execution") or {}).get("run") == shared.get("run") for e in theirs.get("checks", [])):
+                missing.append(other)
+        if missing:
+            notes.append(f"Shared run {shared.get('run')} of check '{entry['id']}' is incomplete: no entry was recorded in "
+                         f"{', '.join(missing)}; those tasks run the check themselves.")
+    return notes
 
 
 @_locked_task_change()
