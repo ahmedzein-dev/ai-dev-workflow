@@ -53,7 +53,7 @@ Stages: DISCOVERY → DEPENDENCIES → SPECIFICATION → SPEC_APPROVAL → PLANN
 IMPLEMENTATION → TESTING → FIXING → AUDIT → FINAL_REPORT
 
 === workflow.py init --help ===
-usage: workflow.py init [-h] [--repo REPO] [--agent AGENT] [--json] [--discover] [--template TEMPLATE] [--rules RULES] [--no-rules] [--commit {all,config-only,none}] [--standards STANDARDS] [--config CONFIG] [--project-notes PROJECT_NOTES] [--project PROJECT] [--without-check ID] [--add-check ID=COMMAND] [--update]
+usage: workflow.py init [-h] [--repo REPO] [--agent AGENT] [--json] [--discover] [--template TEMPLATE] [--rules RULES] [--no-rules] [--commit {all,config-only,none}] [--standards STANDARDS] [--config CONFIG] [--project-notes PROJECT_NOTES] [--project PROJECT] [--without-check ID] [--add-check ID=COMMAND] [--update] [--depends-on ID=PATHS] [--toolchain ID=TOOLS] [--env ID=NAMES] [--evidence EVIDENCE]
 
 options:
   -h, --help            show this help message and exit
@@ -76,7 +76,19 @@ options:
   --add-check ID=COMMAND
                         Add a check (repeatable).
   --update              Change an existing setup: --commit, --standards, --template, --add-check,
-                        --without-check.
+                        --without-check, or a check's scope with --depends-on (and --toolchain,
+                        --env) and --evidence.
+  --depends-on ID=PATHS
+                        With --update: the paths or globs (comma-separated) a check depends on;
+                        results of that check stay current while only other files change (needs
+                        --evidence; repeatable).
+  --toolchain ID=TOOLS  With --update: tool names (from the environment table) whose recorded
+                        versions must not differ for the check's result to stay current
+                        (repeatable).
+  --env ID=NAMES        With --update: environment variable names that are inputs of the check
+                        (value never stored; repeatable).
+  --evidence EVIDENCE   With --depends-on, --toolchain or --env: the owner's exact words approving
+                        the scope (recorded as an A0 attestation, not cryptographic proof).
 
 === workflow.py new --help ===
 usage: workflow.py new [-h] [--repo REPO] [--agent AGENT] [--json] --title TITLE [--type {feature,bugfix,enhancement,refactor}] --invocation INVOCATION [--session SESSION] task
@@ -324,7 +336,7 @@ options:
   --note NOTE
 
 === workflow.py run --help ===
-usage: workflow.py run [-h] [--repo REPO] [--agent AGENT] [--json] [--baseline] [--force] [--blocked REASON] [--not-applicable REASON] [--keep-log] task check [extra ...]
+usage: workflow.py run [-h] [--repo REPO] [--agent AGENT] [--json] [--baseline] [--force] [--blocked REASON] [--not-applicable REASON] [--keep-log] [--also TASKS] task check [extra ...]
 
 positional arguments:
   task
@@ -343,6 +355,9 @@ options:
                         Record that a conditional check does not apply, and why.
   --keep-log            Also keep this run's redacted output in a log file outside the project
                         (off by default).
+  --also TASKS          Run the check once and record the result in these tasks too (comma-
+                        separated); each task is validated before and under its own lock before
+                        its entry is recorded.
 
 === workflow.py trust --help ===
 usage: workflow.py trust [-h] [--repo REPO] [--agent AGENT] [--json] [--check ID] [--command] [--confirm FINGERPRINT] [--interactive] [--evidence EVIDENCE] [--accept-reinterpretation] [--revoke CHECK_OR_IDENTITY] [extra ...]

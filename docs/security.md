@@ -98,6 +98,18 @@ all tasks and writers (newest first by modification time then name; only ordinar
 pattern are ever removed). A log that cannot be written is recorded as `unavailable` with a reason; the check result is
 recorded either way. Freshness, fingerprints and input identity are unchanged by any of these fields.
 
+## Evidence validity, scopes and shared runs (F2.5.3)
+
+What a declared scope does and does not claim:
+
+- **A declaration is an attestation, not proof.** `init --update --depends-on` stores the owner's words with the declaration as channel A0 (agent-recorded). A process running as the same account can edit both the declaration and its record; D-048 detection of that is outside this task. The record only prevents a hand-edited declaration from being honored by accident.
+- **No equivalence claim.** The engine never says that two environments are the same or equivalent. It detects a difference only for tool names the declaration lists, from the F2.5.1 environment table (declared project metadata, never a probe). A listed tool whose version is unavailable makes the result `not-established`; a tool or variable that is not listed is not consulted and is reported as not verified.
+- **Environment values are never stored.** For a listed variable the result records only whether it was unset, empty or set and a digest; a secret-like or overlong value makes the result `not-established` and is neither stored nor shown.
+- **Audit validity is separate.** A scope narrows when a check result goes stale, never what an independent review covered: audit and report currency use the whole-repository fingerprint.
+- **The reconfirmation token is not independent review.** `confirmed-at:<10 hex>` is the agent's attestation bound to the current fingerprint; it never marks a row Passed, never satisfies an audit, review or approval requirement, and never makes a stale check current.
+- **Shared runs record only what ran.** `run --also` writes entries produced by one execution, each bound to its own task, and revalidates every participant under its own lock immediately before recording (approvals as the current approval functions define them, definition, invocation, scope, trust, content and the latest result of the check). No command copies, edits or re-stamps a result. Locks are taken in sorted order within a 30 second total deadline before the run and again within a second 30 second deadline after it; no lock is held while the check runs.
+- **Delta reviews are traceable, not self-certifying.** The named audit, its hash, the whole-repository pair and the reviewer are verified against the task's own records.
+
 ## Recommended order
 
 | Option | Security and privacy | Recovery, offline and cross-agent use | Owner effort |
