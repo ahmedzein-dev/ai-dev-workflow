@@ -319,6 +319,17 @@
       "agent": "claude-code",
       "at": "2026-12-10T17:36:33Z",
       "generation": 1
+    },
+    "S13": {
+      "status": "done",
+      "files": [
+        "tests/test_evidence_compat.py",
+        "tests/test_evidence_mutations.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T17:38:23Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -446,6 +457,15 @@
       "valid": true,
       "changed_files": 35,
       "step": "S12"
+    },
+    {
+      "at": "2026-12-10T17:38:23Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "d1f998b60bcfb9c9fc222479af18b651777bceefcef53aee5d70da40b8b014a5",
+      "valid": true,
+      "changed_files": 37,
+      "step": "S13"
     }
   ],
   "decisions": [],
@@ -675,6 +695,13 @@
       "agent": "claude-code",
       "step": "S12",
       "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:38:23Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S13",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -689,7 +716,7 @@
       "captured_at": "2026-12-10T15:10:54Z"
     }
   },
-  "updated_at": "2026-12-10T17:36:33Z",
+  "updated_at": "2026-12-10T17:38:23Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -703,8 +730,8 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-10T17:36:33Z",
-    "fingerprint": "cb20f053ffa30a5056f29500b8b61672cc525c53aa86d020b0666388ae2d185b",
+    "at": "2026-12-10T17:38:23Z",
+    "fingerprint": "d1f998b60bcfb9c9fc222479af18b651777bceefcef53aee5d70da40b8b014a5",
     "changes": {
       "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py": "12d6bb468c31de77c4b0da9ac650b089674c1351",
       "skills/ai-dev-workflow/scripts/aidw/api.py": "4cb06754aad32d773bcc45c6529347f94f314a92",
@@ -733,8 +760,10 @@
       "tests/test_delta_review.py": "ad5865fef9bb51e8e676e3c1971c3fc8289f578a",
       "tests/test_eval_context.py": "0570406357b401b09facce7caf022353434301ca",
       "tests/test_evidence_and_outcomes.py": "e5c0c5da9511d203c1d1b463dda1a31a3401658d",
+      "tests/test_evidence_compat.py": "8dc94bfc19409f8d178060b9de2d67d26ca59f87",
       "tests/test_evidence_contexts.py": "a5d3f0c83a6e18c311df8cd11b947577097e27b8",
       "tests/test_evidence_counters.py": "21f15ad5410e78686310529d0ab5f2f398907ea3",
+      "tests/test_evidence_mutations.py": "fd43c7db5d86403b7f683b98244e4968063ac0fd",
       "tests/test_evidence_v2.py": "eddd71768268ca4c60fb07cb2ea613e361f00d14",
       "tests/test_scenarios.py": "47db88cc0f49221cb71beaeaa646eabdba140729",
       "tests/test_scope.py": "07428b53cb513f790e623a60ce7d99466435e0d1",
