@@ -792,7 +792,7 @@ window.ROADMAP = {
        "t": "Local trust store for check commands (confirm on first use and after any change)",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "done",
        "dep": [
         "E1.0"
        ],

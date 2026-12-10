@@ -48,6 +48,12 @@ history in MASTER_ROADMAP §9.
 
 ## Log
 
+### 2026-12-10 — F2.6.2 trust store closed (MVP 51 / 64)
+
+- F2.6.2 (local trust store for check commands: `trust` command, effective-command identity shared by review, confirm, gate and executor, execution guard, store under the OS account home, Windows quoting migration, shell builtin list) closed as **Completed** (`trust-store-f2-6-2`, L3; branch `phase-2/f2-6-2-trust-store`, not merged). Cross-platform CI 7/7 on the exact candidate (run 48500430624, commit `48880a9`). An earlier run failed three Windows tests (quoting assumptions in new tests); fixed.
+- Independent review found one Important defect (a relative program was resolved against the current directory but started from the project); fixed with regression tests. Disclosed deviations: full C-runtime backslash rules in the Windows tokenizer; an unresolvable program is now refused before any record; existing projects confirm once. Golden help diff submitted for approval. TD-48 (approval-readiness records) is assigned to F2.6.3.
+- Remaining MVP features: 13 (F2.5.1, F2.5.3, F2.6.3, F2.3.2, F2.3.3, F2.2.2, F1.6.1, F1.6.3, F1.7.4, F3.4.2, F4.5.1, F5.6.1, F5.6.2). No release, tag or installed-engine replacement.
+
 ### 2026-12-10 — F2.5.2 process runner closed (MVP 50 / 64)
 
 - F2.5.2 (`aidw/infra/process.py` `run_process`, contract C5; `execute_detailed`; `run_check` fail-closed for truncated, errored or unclean parser checks) closed as **Completed** (`process-runner-f2-5-2`, L3; branch `phase-2/f2-5-2-process-runner`). Cross-platform CI 7/7 on the exact candidate (run 48465459531, commit `1e9bbd2`); the Windows jobs ran the job-object and suspended-start paths for real. Independent review (subagent plus a narrow re-review) found no blocking issues. TD-11 and TD-12 are resolved.
