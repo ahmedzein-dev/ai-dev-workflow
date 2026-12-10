@@ -1453,6 +1453,9 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
                                "agent": agent, "at": now_iso(), "generation": ev.generation(state),
                                "evidence_semantics": scope_core.SEMANTICS}
     add_checkpoint(state, "step", agent, code_fingerprint(root), changes, True, step=step)
+    # The mark and its checkpoint carry one timestamp: carry-over (FR-16) matches them, and two clock reads on either
+    # side of a slow fingerprint could fall in different seconds.
+    state["progress"][step]["at"] = state["checkpoints"][-1]["at"]
     add_history(state, "step", agent, step=step, status=status)
     save_state(root, state)
     done = sum(1 for s in steps if state["progress"].get(s, {}).get("status") == "done")

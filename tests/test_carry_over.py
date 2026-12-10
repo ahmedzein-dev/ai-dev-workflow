@@ -83,3 +83,19 @@ class CarryOverTest(WorkflowTestCase):
 if __name__ == "__main__":
     import unittest
     unittest.main()
+
+
+class StepTimestampTest(WorkflowTestCase):
+    def test_a_step_mark_and_its_checkpoint_share_one_timestamp(self):  # carry-over matches them; no second boundary can split them
+        from unittest import mock
+        from aidw.infra import text as text_mod
+        self.to_implementation()
+        ticks = iter(["2026-12-10T10:00:00Z", "2026-12-10T10:00:01Z", "2026-12-10T10:00:02Z", "2026-12-10T10:00:03Z"] * 40)
+        with mock.patch("aidw.api.now_iso", lambda: next(ticks)), mock.patch("aidw.store.state.now_iso", lambda: next(ticks)):
+            self.write("app.py", "def favorites():\n    return []\n")
+            self.wf("step", "favorites", "S1", "done")
+        state = self.state()
+        mark = state["progress"]["S1"]
+        checkpoint = [c for c in state["checkpoints"] if c.get("kind") == "step" and c.get("step") == "S1"][-1]
+        self.assertEqual(mark["at"], checkpoint["at"])
+        del text_mod
