@@ -835,9 +835,27 @@ class NormalizedCitationTest(StalenessCase):
                       staleness.plan_problem(self.repo, state, {"version": 1}, plan_citing("ADR-0001")) or "")
 
     def test_one_megabyte_input_stays_fast(self) -> None:
+        """No super-linear blow-up and no large constant-factor regression, judged on this machine's own speed.
+
+        A fixed wall-clock limit failed on slower CI runners (0.57 s against 0.5 s) with the code unchanged: the
+        slowest input takes 0.19 s here, a 3x slower runner crosses 0.5 s. The two checks below do not depend on
+        the machine: (1) one megabyte may cost at most 16 times what an eighth of it costs (linear is 8, a
+        quadratic algorithm is 64); (2) it may cost at most 50 times the plain ASCII scan of the same size, which
+        skips normalization (measured 10 to 21 times). Each time is the best of three runs, so a noisy moment
+        cannot fail it."""
         import time
+
+        def best(text: str) -> float:
+            times = []
+            for _ in range(3):
+                start = time.perf_counter()
+                staleness.citations(text)
+                times.append(time.perf_counter() - start)
+            return min(times)
+
+        reference = max(best("a" * 1_000_000), 0.003)
         for text in ("ＡＤＲ​-" * 200_000, "ADR-" + "٠" * 1_000_000,
                      ("café ADR­ " * 100_000)[:1_000_000], "a" * 1_000_000):
-            start = time.perf_counter()
-            staleness.citations(text)
-            self.assertLess(time.perf_counter() - start, 0.5)
+            whole, eighth = best(text), max(best(text[:125_000]), 0.002)
+            self.assertLess(whole, 16 * eighth, f"super-linear: {whole:.3f}s for 1 MB, {eighth:.4f}s for an eighth")
+            self.assertLess(whole, 50 * reference, f"{whole:.3f}s against the plain scan's {reference:.4f}s")
