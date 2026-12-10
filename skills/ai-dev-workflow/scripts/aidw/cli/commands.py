@@ -600,7 +600,7 @@ def cmd_outcome(args: argparse.Namespace) -> int:
 def cmd_close(args: argparse.Namespace) -> int:
     result = api.close(repo=repo_arg(args), task=args.task, agent=agent_name(args))
     print(f"Task '{result['task']}' closed as {result['outcome']}. AIDevWorkflow gates no longer apply to your edits.")
-    for line in result.get("metrics", []):
+    for line in api.status(repo=repo_arg(args), task=args.task).get("metrics", []):
         print(f"Evidence measurement — {line}")
     return 0
 

@@ -1,0 +1,113 @@
+{
+  "engine_commit": "d23898c",
+  "engine_version": "1.0.4",
+  "machine": "macOS-26.3-arm64-arm-64bit-Mach-O",
+  "python": "3.13.2",
+  "estimate_basis": "projected seconds multiply executions by the F2.5.1 incident duration of one unit run (731.3 s) and are given only for the unit check; they are estimates",
+  "scenarios": {
+    "SC-1": {
+      "scenario": "SC-1",
+      "name": "F2.5.1 incident replay",
+      "executions": {
+        "unit": 3,
+        "privacy": 3
+      },
+      "unit_executions": 3,
+      "stage_cycles": 0,
+      "rows_reauthored": 1,
+      "check_table_rows_after": 2,
+      "reached_audit": true,
+      "first_refusal": "  - DW-1: this judgment-based Passed row was written against earlier code (2 changed file(s): app.py, tests_extra.py). Reconfirm it against the current code, then add `confirmed-at:04742d6a2b` to its evidence; the token never replaces a check or an independent review. Alternatively move through FIXI",
+      "elapsed_seconds": 3.8,
+      "projected_seconds_estimate": 2193.9
+    },
+    "SC-2": {
+      "scenario": "SC-2",
+      "name": "FlutterOps five scoped checks",
+      "scopes_declared": true,
+      "initial_executions": 5,
+      "after_documentation_edit": {
+        "stale": [
+          "docs"
+        ],
+        "executions": 1
+      },
+      "after_source_edit": {
+        "stale": [
+          "analyze",
+          "unit",
+          "build"
+        ],
+        "executions": 3
+      },
+      "stage_cycles": 0,
+      "elapsed_seconds": 3.75
+    },
+    "SC-3": {
+      "scenario": "SC-3",
+      "name": "three tasks at one fingerprint",
+      "shared_run_available": true,
+      "tasks": 3,
+      "executions": {
+        "unit": 1
+      },
+      "unit_executions": 1,
+      "tasks_fresh": {
+        "alpha": true,
+        "beta": true,
+        "gamma": true
+      },
+      "elapsed_seconds": 5.48,
+      "projected_seconds_estimate": 731.3
+    },
+    "SC-4": {
+      "scenario": "SC-4",
+      "name": "merged task and worktree move",
+      "context_before": {
+        "combined": "ba9835cf92",
+        "components": {
+          "binding": "f51eec4d3b",
+          "definitions": "515b32e55c",
+          "code": "2dc142b4fb"
+        }
+      },
+      "context_after_merge": {
+        "combined": "178136584b",
+        "components": {
+          "binding": "f51eec4d3b",
+          "definitions": "515b32e55c",
+          "code": "faf4630227"
+        }
+      },
+      "worktree_move_changes_code_identity": false,
+      "merge_changes_context": true,
+      "first_refusal": "  - DW-1: this judgment-based Passed row was written against earlier code (1 changed file(s): README.md). Reconfirm it against the current code, then add `confirmed-at:faf4630227` to its evidence; the token never replaces a check or an independent review. Alternatively move through FIXING and re-ent",
+      "executions_after_merge": 2,
+      "stage_cycles": 0,
+      "rows_reauthored": 1,
+      "reached_audit": true,
+      "elapsed_seconds": 3.75
+    },
+    "SC-5": {
+      "scenario": "SC-5",
+      "name": "64-ADR evaluation benchmark",
+      "adrs": 64,
+      "configurations": {
+        "4 set scopes": {
+          "approval_status_cold_seconds": 0.106,
+          "approval_status_warm_median_seconds": 0.105,
+          "status_cold_seconds": 0.131,
+          "status_warm_median_seconds": 0.128
+        },
+        "64 single scopes": {
+          "approval_status_cold_seconds": 0.144,
+          "approval_status_warm_median_seconds": 0.144,
+          "status_cold_seconds": 0.173,
+          "status_warm_median_seconds": 0.175
+        }
+      },
+      "objective_warm_seconds": 1.0,
+      "elapsed_seconds": 62.46
+    }
+  }
+}

@@ -373,9 +373,14 @@ def builtin_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], check:
     raise WorkflowError(f"Unknown built-in check '{kind}'.")
 
 
-def regenerate_check_block(repo: Path, state: Dict[str, Any], only: Optional[Sequence[str]] = None) -> None:
-    """Write the visible check table from the recorded results. `only` limits it to the named checks (the results that
-    are still fresh after a regeneration of verification.md, F2.5.3 FR-3); `run` writes every latest result as before."""
+def regenerate_check_block(repo: Path, state: Dict[str, Any]) -> None:
+    """Write the visible check table from the recorded results (every latest result)."""
+    write_check_block(repo, state, None)
+
+
+def write_check_block(repo: Path, state: Dict[str, Any], only: Optional[Sequence[str]]) -> None:
+    """The check table; `only` limits it to the named checks (the results that are still fresh after a regeneration of
+    verification.md, F2.5.3 FR-3)."""
     path = task_dir(repo, state["id"]) / "verification.md"
     if not path.exists():
         return

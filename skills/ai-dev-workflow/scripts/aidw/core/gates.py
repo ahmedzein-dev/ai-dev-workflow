@@ -159,7 +159,7 @@ def consumption_records(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], 
     and consumption of a result recorded at the current fingerprint are never eliminations."""
     consumed: Dict[str, Any] = {}
     eliminated: Dict[str, Any] = {}
-    for check, result, freshness in check_freshness(repo, state, cfg, fingerprint, snapshot):
+    for check, result, freshness in freshness_with(repo, state, cfg, fingerprint, snapshot):
         if freshness != "fresh" or not check.get("required") or not result or result.get("status") != "passed":
             continue
         scope = result.get("scope") or {}
@@ -258,8 +258,13 @@ def _scope_verdict(state: Dict[str, Any], check: Dict[str, Any], result: Dict[st
 
 
 def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
-                    fingerprint: Optional[str] = None, snapshot: Optional[Dict[str, str]] = None
-                    ) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
+                    fingerprint: Optional[str] = None) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
+    """See `freshness_with`; the public signature stays (state, cfg, fingerprint)."""
+    return freshness_with(repo, state, cfg, fingerprint, None)
+
+
+def freshness_with(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], fingerprint: Optional[str],
+                   snapshot: Optional[Dict[str, str]]) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
     """(check, latest result, state) for each required check; state is fresh, stale, missing, not-established (the
     result is recorded but an input it needs is unavailable) or invalid (the current command definition cannot run as
     written, so no stored result counts). An optional check is listed only when it has a result that is no longer

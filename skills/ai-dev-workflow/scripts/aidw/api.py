@@ -27,7 +27,7 @@ from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, FEATURE_MODE, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
 from aidw.core.approval_review import ApprovalReview, read_review_text
 from aidw.core.checks import (TRUNCATED_ERROR, analyzer_key, analyzer_verdict, builtin_check, execute, last_line,
-                              regenerate_check_block)
+                              regenerate_check_block, write_check_block)
 from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import trust as trust_core
 from aidw.infra import process as process_runner
@@ -41,7 +41,7 @@ from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core import scope as scope_core
 from aidw.core.eval_context import read_only
-from aidw.core.gates import (AUDIT_HISTORY_LIMIT, NOT_ESTABLISHED, approval_status, approved_declaration, audit_checked, audit_components, audit_context, audit_is_current, check_freshness,
+from aidw.core.gates import (AUDIT_HISTORY_LIMIT, NOT_ESTABLISHED, approval_status, approved_declaration, audit_checked, freshness_with, audit_components, audit_context, audit_is_current, check_freshness,
                              METRICS_KEY, check_label, consumption_records, context_capture, context_components, metrics_lines, current_scope, current_steps,
                              definition_problem, freshness_problem, matrix_context, plan_steps, report_change_text, report_components, scope_notes,
                              report_context, transition)
@@ -543,8 +543,7 @@ def update_setup(*, repo: PathLike, agent: str, commit: Optional[str] = None, st
     elif evidence:
         raise WorkflowError("--evidence belongs with --depends-on, --toolchain or --env (the owner's words for a scope).")
     if not changed:
-        raise WorkflowError("Nothing to change: pass --commit, --standards, --template, --add-check, --without-check or "
-                            "--depends-on.")
+        raise WorkflowError("Nothing to change: pass --commit, --standards, --template, --add-check or --without-check.")
     cfg["setup"].setdefault("changes", []).append({"at": now_iso(), "by": agent, "changed": changed})
     assert_no_secrets(json.dumps(cfg), "config.json")
     save_json(config_path(root), cfg)
@@ -1301,7 +1300,7 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
             else:
                 ev.refresh_review(root, state, reset_matrix=True)
             fresh = [c["id"] for c, _, freshness in check_freshness(root, state, cfg, fingerprint) if freshness == "fresh"]
-            regenerate_check_block(root, state, only=fresh)  # the table shows exactly the results that are still fresh
+            write_check_block(root, state, fresh)  # the table shows exactly the results that are still fresh
         state["matrix_context"] = context
         state["matrix_components"] = components
         state["matrix_capture"] = context_capture(root)
@@ -1537,7 +1536,7 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                       "established": scope_now["established"], "unavailable": scope_now["unavailable"],
                       "evidence_semantics": scope_core.SEMANTICS}
     if configured and not extra_args and not lenient:
-        previous = next((c for c, r, f in check_freshness(root, state, cfg, before, snapshot)
+        previous = next((c for c, r, f in freshness_with(root, state, cfg, before, snapshot)
                          if c["id"] == chosen["id"] and f == "fresh" and (r or {}).get("status") == "passed"), None)
         if previous is not None:
             latest_full = next((e for e in reversed(state["checks"]) if e["id"] == chosen["id"] and
@@ -2274,4 +2273,4 @@ def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
     add_history(state, "closed", agent, outcome=claimed)
     clear_active(root, state["id"])
     save_state(root, state)
-    return {"task": state["id"], "outcome": claimed, "metrics": metrics_lines(state)}
+    return {"task": state["id"], "outcome": claimed}

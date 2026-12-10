@@ -271,7 +271,7 @@ class ApiLifecycleTest(WorkflowTestCase):
     def normalized(self, value: Any) -> Any:
         if isinstance(value, dict):
             # the two repositories have different commit ids by construction (F2.5.1 records HEAD in `environment`)
-            return {k: self.normalized({x: y for x, y in v.items() if x != "head"} if k == "environment" and isinstance(v, dict) else v)
+            return {k: self.normalized({x: y for x, y in v.items() if x != "head"} if k in ("environment", "matrix_capture", "audit_capture") and isinstance(v, dict) else v)
                     for k, v in value.items() if k not in self.VOLATILE}
         if isinstance(value, list):
             return [self.normalized(v) for v in value]
