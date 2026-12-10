@@ -1732,7 +1732,7 @@ def _shared_context(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], chos
                    e.get("kind", "result") == "result" and not e.get("supplemental")), None)
     active = read_active(root)
     return {"status": state["status"], "stage": state["stage"], "pending": bool(state.get("evidence_pending")),
-            "active_here": bool(active and active.get("task") in (state["id"], primary)),
+            "active_here": bool(active and active.get("task") == state["id"]),
             "approvals": approvals, "pair_problem": ev.pair_problem(root, state), "generation": ev.generation(state),
             "components": context_components(root, state, cfg, fingerprint), "definition": definition,
             "invocation": ev.invocation_identity(state, chosen, definition, []),
@@ -1744,10 +1744,13 @@ def _shared_context(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], chos
 
 def _shared_ineligible(context: Dict[str, Any], primary_context: Dict[str, Any]) -> Optional[str]:
     """Why a participant cannot take part (None when it can). A different approval hash is not a reason (EC-9)."""
-    if context["status"] != "active":
+    # Owner amendment of 2026-12-10: an explicitly named paused task may receive shared evidence (it is not resumed and its
+    # stage, status and the ACTIVE pointer are never changed). A closed task cannot; a task marked active must be the one the
+    # ACTIVE pointer identifies, otherwise its execution ownership is unestablished.
+    if context["status"] not in ("active", "paused"):
         return f"the task is {context['status']}"
-    if not context["active_here"]:
-        return "the task is not active in this checkout"
+    if context["status"] == "active" and not context["active_here"]:
+        return "the task is marked active but the ACTIVE pointer does not identify it, so its execution ownership is unestablished"
     if context["pending"]:
         return "a new evidence generation is waiting for its plan approval"
     for doc, record in context["approvals"].items():

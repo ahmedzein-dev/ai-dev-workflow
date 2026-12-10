@@ -77,7 +77,7 @@ class SharedCounterTest(SharedCase):
 
     def test_an_excluded_participant_has_no_elimination(self):
         self.setup_tasks()
-        self.set_status("alpha", "paused")
+        self.set_status("alpha", "closed")
         self.shared()
         self.assertNotIn("metrics", self.load("alpha"))
 

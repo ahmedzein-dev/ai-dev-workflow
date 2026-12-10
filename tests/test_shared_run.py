@@ -41,8 +41,8 @@ class SharedCase(WorkflowTestCase):
         self.init(checks=self.checks())
         for slug in slugs:
             self.build(slug, (specs or {}).get(slug, FILLED_SPEC))
-        for slug in slugs[:-1]:
-            self.set_status(slug, "active")          # a participant that is active; the pointer names the last task
+        # Supported operations only: each `new` pauses the previous task, so the last task is active and the rest are
+        # paused. Nothing here edits a task's status or the ACTIVE pointer.
 
     def path(self, slug):
         return self.repo / ".ai-dev-workflow" / "tasks" / slug / "state.json"
@@ -93,20 +93,44 @@ class SharedRunTest(SharedCase):
             fresh = {c["id"]: f for c, _, f in gates.check_freshness(root, state, cfg)}
             self.assertEqual("fresh", fresh["unit"], slug)
 
-    def test_a_participant_that_is_paused_closed_or_has_invalid_approvals_is_excluded_with_its_reason(self):  # EC-10, EC-23
-        self.setup_tasks(("alpha", "bravo", "charlie", "delta"))
-        self.set_status("alpha", "paused")
-        self.set_status("bravo", "closed")
-        (self.repo / ".ai-dev-workflow/tasks/delta/spec.md").write_text(FILLED_SPEC.replace("newest first", "oldest first"))
-        result = self.shared(also=("alpha", "bravo", "delta"))
+    def test_paused_tasks_receive_evidence_through_supported_operations_and_stay_paused(self):  # amendment 2026-12-10
+        self.setup_tasks()
+        self.assertEqual(["paused", "paused", "active"], [self.load(s)["status"] for s in ("alpha", "bravo", "charlie")])
+        pointer = (self.repo / ".ai-dev-workflow" / "ACTIVE").read_bytes()
+        before = {s: self.load(s) for s in ("alpha", "bravo")}
+        result = self.shared()
+        self.assertFalse(result["incomplete"])
         self.assertEqual(1, self.executions())
-        self.assertIn("the task is paused", self.row(result, "alpha")["reason"])
+        self.assertEqual(pointer, (self.repo / ".ai-dev-workflow" / "ACTIVE").read_bytes())
+        for slug in ("alpha", "bravo"):
+            after = self.load(slug)
+            self.assertEqual("paused", after["status"])
+            self.assertEqual(before[slug]["stage"], after["stage"])
+            self.assertEqual(before[slug]["approvals"], after["approvals"])
+            self.assertEqual(before[slug]["progress"], after["progress"])
+            self.assertEqual(len(before[slug]["checks"]) + 1, len(after["checks"]))
+            self.assertEqual(slug, after["checks"][-1]["task"])
+        # after `resume` the roles swap, still without editing anything by hand
+        self.wf("resume", "alpha")
+        again = self.shared(primary="alpha", also=("bravo", "charlie"))
+        self.assertFalse(again["incomplete"])
+        self.assertEqual(["active", "paused", "paused"], [self.load(s)["status"] for s in ("alpha", "bravo", "charlie")])
+
+    def test_closed_tasks_invalid_approvals_and_an_unestablished_active_owner_are_excluded_with_their_reason(self):  # EC-10, EC-23
+        self.setup_tasks(("alpha", "bravo", "charlie", "delta", "echo"))   # the ACTIVE pointer names echo
+        self.set_status("bravo", "closed")                      # negative cases only: these states are set directly
+        self.set_status("charlie", "active")                    # marked active, but the ACTIVE pointer does not name it
+        (self.repo / ".ai-dev-workflow/tasks/delta/spec.md").write_text(FILLED_SPEC.replace("newest first", "oldest first"))
+        result = self.shared(primary="echo", also=("alpha", "bravo", "charlie", "delta"))
+        self.assertEqual(1, self.executions())
+        self.assertTrue(self.row(result, "alpha")["recorded"])  # paused and valid: recorded
         self.assertIn("the task is closed", self.row(result, "bravo")["reason"])
+        self.assertIn("execution ownership is unestablished", self.row(result, "charlie")["reason"])
         self.assertIn("approval is not valid", self.row(result, "delta")["reason"])
-        for slug in ("alpha", "bravo", "delta"):
+        for slug in ("bravo", "charlie", "delta"):
             self.assertEqual([], self.results(slug))
         self.assertTrue(result["incomplete"])
-        self.assertEqual(1, len(self.results("charlie")))
+        self.assertEqual(1, len(self.results("echo")))
 
     def test_valid_approvals_that_differ_between_tasks_are_recorded_each_on_its_own_context(self):  # EC-9, EC-23
         self.setup_tasks(("alpha", "bravo", "charlie"), specs={"alpha": FILLED_SPEC.replace("newest first", "oldest first")})
@@ -244,10 +268,10 @@ class SharedRunTest(SharedCase):
 class SharedCliTest(SharedCase):
     def test_the_table_is_printed_and_the_exit_is_non_zero_when_a_task_was_excluded(self):
         self.setup_tasks()
-        self.set_status("alpha", "paused")
+        self.set_status("alpha", "closed")
         out = self.wf("run", "charlie", "unit", "--also", "alpha,bravo", expect=1)
         self.assertIn("Shared run:", out)
-        self.assertIn("alpha: NOT recorded — excluded: the task is paused", out)
+        self.assertIn("alpha: NOT recorded — excluded: the task is closed", out)
         self.assertIn("bravo: recorded", out)
         self.assertIn("charlie: recorded", out)
         self.assertIn("incomplete", out)

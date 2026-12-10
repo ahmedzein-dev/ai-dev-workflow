@@ -330,6 +330,20 @@
       "agent": "claude-code",
       "at": "2026-12-10T17:38:23Z",
       "generation": 1
+    },
+    "S14": {
+      "status": "done",
+      "files": [
+        "CHANGELOG.md",
+        "docs/configuration.md",
+        "docs/security.md",
+        "docs/usage.md",
+        "tests/golden/workflow-help.txt"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T18:04:59Z",
+      "generation": 1
     }
   },
   "checks": [],
@@ -466,9 +480,26 @@
       "valid": true,
       "changed_files": 37,
       "step": "S13"
+    },
+    {
+      "at": "2026-12-10T18:04:59Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "887eff67e089ac1baec0d4e665ed39ce8201e2a5b934845d5ff79778a3713db0",
+      "valid": true,
+      "changed_files": 42,
+      "step": "S14"
     }
   ],
-  "decisions": [],
+  "decisions": [
+    {
+      "text": "Amendment to FR-12, FR-13, AC-11 and EC-10 (owner-approved 2026-12-10): explicitly named paused tasks may receive shared check evidence from run --also without being resumed and without any change to their stage, status, execution ownership or the ACTIVE pointer. Closed tasks stay excluded. A participant marked active is excluded unless the ACTIVE pointer identifies it; its execution ownership is then unestablished. All approval, trust, freshness, context, locking, deadline and per-task evidence safeguards are unchanged. The approved spec and plan text that excludes paused tasks is superseded on this point only.",
+      "evidence": "Owner chat 2026-12-10: Approve the proposed amendment to FR-12, FR-13, AC-11 and EC-10. Explicitly named paused tasks may receive shared check evidence without being resumed or changing their stage, status or execution ownership. Clarification: exclude any participant marked active that is not identified by the ACTIVE pointer; treat its execution ownership as unestablished.",
+      "by": "owner",
+      "recorded_by": "claude-code",
+      "at": "2026-12-10T18:10:37Z"
+    }
+  ],
   "excluded": [],
   "history": [
     {
@@ -702,6 +733,18 @@
       "agent": "claude-code",
       "step": "S13",
       "status": "done"
+    },
+    {
+      "at": "2026-12-10T18:04:59Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S14",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T18:10:37Z",
+      "event": "decision",
+      "agent": "claude-code"
     }
   ],
   "baseline": {
@@ -716,7 +759,7 @@
       "captured_at": "2026-12-10T15:10:54Z"
     }
   },
-  "updated_at": "2026-12-10T17:38:23Z",
+  "updated_at": "2026-12-10T18:10:37Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -730,9 +773,13 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-10T17:38:23Z",
-    "fingerprint": "d1f998b60bcfb9c9fc222479af18b651777bceefcef53aee5d70da40b8b014a5",
+    "at": "2026-12-10T18:04:59Z",
+    "fingerprint": "887eff67e089ac1baec0d4e665ed39ce8201e2a5b934845d5ff79778a3713db0",
     "changes": {
+      "CHANGELOG.md": "b08e95ce11f02ed5e3d480780618da987acad8cf",
+      "docs/configuration.md": "10a3d97371cc6ef8248090b9fc2eb3cc4db58ed2",
+      "docs/security.md": "a5223554381935565e68ca334779c02deaedba59",
+      "docs/usage.md": "0314e5b63d5e0bc7d069f319e42a403cfa94f8b7",
       "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py": "12d6bb468c31de77c4b0da9ac650b089674c1351",
       "skills/ai-dev-workflow/scripts/aidw/api.py": "4cb06754aad32d773bcc45c6529347f94f314a92",
       "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "d8a98fb3e6272f6b7ec74f6aadfc2082eabfaa01",
@@ -756,6 +803,7 @@
       "skills/ai-dev-workflow/scripts/aidw/store/engineering_io.py": "089e14fbf20ee4792098d72fbc083c2c932109bc",
       "skills/ai-dev-workflow/scripts/aidw/store/lock.py": "6304cbd39b40193298778ba8ad91e723dbb766a6",
       "skills/ai-dev-workflow/scripts/aidw/store/metadata.py": "dbc0a525ca76bea4e1a16dd9324acb9e89e9ea24",
+      "tests/golden/workflow-help.txt": "953b18d83664143b43f5f4c7f2e1ffcc1509d599",
       "tests/test_carry_over.py": "2a63f3f1f3fbb91cdeb163a2e79030c53344f191",
       "tests/test_delta_review.py": "ad5865fef9bb51e8e676e3c1971c3fc8289f578a",
       "tests/test_eval_context.py": "0570406357b401b09facce7caf022353434301ca",
