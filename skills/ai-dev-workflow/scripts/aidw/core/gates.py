@@ -146,6 +146,56 @@ def current_scope(repo: Path, cfg: Dict[str, Any], check: Dict[str, Any], snapsh
     return result
 
 
+METRICS_KEY = "metrics"
+
+
+def consumption_records(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], op: str, fingerprint: str,
+                        snapshot: Optional[Dict[str, str]] = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """What a mutating gate operation consumed (FR-18). Returns (consumed, eliminated), each keyed by
+    `<operation>:<check>:<identity>` so a repeat of the same operation on the same identity is one record. A required
+    check whose latest passing result is fresh is consumed. It is also an elimination only when its result is under a
+    scoped identity and was recorded at another whole-repository fingerprint than the current one, because the
+    baseline engine judges exactly that result stale and would have required a rerun. Retention across a stage change
+    and consumption of a result recorded at the current fingerprint are never eliminations."""
+    consumed: Dict[str, Any] = {}
+    eliminated: Dict[str, Any] = {}
+    for check, result, freshness in check_freshness(repo, state, cfg, fingerprint, snapshot):
+        if freshness != "fresh" or not check.get("required") or not result or result.get("status") != "passed":
+            continue
+        scope = result.get("scope") or {}
+        identity = scope.get("identity") or result.get("fingerprint") or "unknown"
+        key = f"{op}:{check['id']}:{identity}"
+        consumed[key] = {"check": check["id"], "operation": op}
+        if scope.get("mode") == scope_core.SCOPED and result.get("fingerprint") != fingerprint:
+            eliminated[key] = {"check": check["id"], "reason": "scoped identity current, whole-repository fingerprint differs",
+                               "duration_s": result.get("duration_s")}
+    return consumed, eliminated
+
+
+def metrics_lines(state: Dict[str, Any]) -> List[str]:
+    """The five separately labelled values of FR-18, from what mutating operations wrote and from the recorded results.
+    Pure and read-only. Measured scenario results are reported elsewhere and never mixed into these live counters."""
+    metrics = state.get(METRICS_KEY) or {}
+    consumed = metrics.get("consumed") or {}
+    eliminated = metrics.get("eliminated") or {}
+    unknown = [k for k, v in eliminated.items() if not isinstance((v or {}).get("duration_s"), (int, float))]
+    saved = sum(v["duration_s"] for v in eliminated.values() if isinstance((v or {}).get("duration_s"), (int, float)))
+    executed = [e for e in state.get("checks", []) if isinstance(e.get("duration_s"), (int, float)) and
+                (e.get("shared_execution") or {}).get("origin", state["id"]) == state["id"]]
+    unavailable = []
+    if unknown:
+        unavailable.append(f"duration of {len(unknown)} eliminated execution(s)")
+    if not metrics and state.get("checks"):
+        unavailable.append("counts before this engine kept them")
+    return [f"Retained results consumed: {len(consumed)} (observed gate operations that used a retained fresh result; "
+            "this is not a saving).",
+            f"Eliminated executions (actual): {len(eliminated)}.",
+            f"Estimated duration saved (an estimate: the check's last measured duration times the eliminations): {saved:.1f} s.",
+            f"Measured execution time of runs that executed in this task: {sum(e['duration_s'] for e in executed):.1f} s "
+            f"over {len(executed)} run(s).",
+            "Unavailable metrics: " + (", ".join(unavailable) if unavailable else "none") + "."]
+
+
 def scope_notes(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
     """One line per declared scope saying which case applies and why, then what is not verified (FR-8, FR-9, FR-10).
     The words never claim that environments are equal, the same or equivalent."""

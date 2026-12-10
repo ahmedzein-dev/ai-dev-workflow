@@ -42,7 +42,7 @@ from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core import scope as scope_core
 from aidw.core.gates import (NOT_ESTABLISHED, approval_status, approved_declaration, audit_components, audit_context, audit_is_current, check_freshness,
-                             check_label, context_capture, context_components, current_scope, current_steps,
+                             METRICS_KEY, check_label, consumption_records, context_capture, context_components, metrics_lines, current_scope, current_steps,
                              definition_problem, freshness_problem, matrix_context, plan_steps, report_change_text, report_components, scope_notes,
                              report_context, transition)
 from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
@@ -140,6 +140,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
     summary["active_here"] = bool(active and active.get("task") == slug)
     warnings.extend(shared_run_notes(repo, state))
     summary["warnings"] = warnings
+    summary["metrics"] = metrics_lines(state) if state.get("checks") or state.get(METRICS_KEY) else []
     summary["scope_notes"] = scope_notes(repo, state, cfg) if stage_i >= STAGES.index("IMPLEMENTATION") else []
     summary["next"] = NEXT[state["stage"]] if state["status"] != "closed" else "The task is closed."
     if state["status"] == "paused":
@@ -1305,6 +1306,8 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
     if state["stage"] == "FINAL_REPORT":
         state["report_components"] = report_components(root, state, cfg)
         state["report_context"] = report_context(root, state, cfg)
+    if state["stage"] in ("AUDIT", "FINAL_REPORT") and previous != state["stage"]:
+        _write_consumption(root, cfg, state, state["stage"])
     save_state(root, state)
     result: Dict[str, Any] = {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
               "read": REFERENCE[state["stage"]]}
@@ -1872,10 +1875,26 @@ def _record_shared_entry(root: Path, name: str, check: str, entry: Dict[str, Any
                 shared_execution={"run": shared["run"], "tasks": list(shared["tasks"]), "origin": entry["task"]})
     state["checks"].append(mine)
     del state["checks"][:-200]
+    metrics = state.setdefault(METRICS_KEY, {"consumed": {}, "eliminated": {}})
+    metrics["eliminated"].setdefault(f"shared:{check}:{shared['run']}", {
+        "check": check, "reason": "participant of a shared run that did not execute",
+        "duration_s": entry.get("duration_s")})
     add_history(state, "check", agent, check=check, status=mine["status"], shared=shared["run"])
     save_state(root, state)
     regenerate_check_block(root, state)
     return {"task": name, "recorded": True, "reason": f"recorded as {mine['status']}"}
+
+
+def _write_consumption(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], operation: str) -> None:
+    """Counters are written here and in `_record_shared_entry` only, by operations that already hold the task lock and
+    mutate it (FR-18); every other command only displays them."""
+    snapshot = code_snapshot(root)
+    consumed, eliminated = consumption_records(root, state, cfg, operation, snapshot_fingerprint(snapshot), snapshot)
+    metrics = state.setdefault(METRICS_KEY, {"consumed": {}, "eliminated": {}})
+    for key, value in consumed.items():
+        metrics["consumed"].setdefault(key, value)
+    for key, value in eliminated.items():
+        metrics["eliminated"].setdefault(key, value)
 
 
 def shared_run_notes(root: Path, state: Dict[str, Any]) -> List[str]:
@@ -2214,10 +2233,11 @@ def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
     if claimed not in result["allowed"]:
         raise WorkflowError(f"report.md says '{claimed}', but the evidence allows at most '{result['max']}'"
                             + (" (or Blocked)" if result["blocked"] else "") + ":\n" + bullet_list(result["reasons"]))
+    _write_consumption(root, cfg, state, "close")
     state["status"] = "closed"
     state["outcome"] = claimed
     state["closed_at"] = now_iso()
     add_history(state, "closed", agent, outcome=claimed)
     clear_active(root, state["id"])
     save_state(root, state)
-    return {"task": state["id"], "outcome": claimed}
+    return {"task": state["id"], "outcome": claimed, "metrics": metrics_lines(state)}
