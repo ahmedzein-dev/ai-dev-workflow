@@ -39,8 +39,11 @@ from aidw.core import staleness
 from aidw.core import trace as engineering_trace
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
-from aidw.core.gates import (approval_status, audit_context, audit_is_current, check_freshness, check_label, current_steps,
-                             definition_problem, freshness_problem, matrix_context, plan_steps, report_context, transition)
+from aidw.core import scope as scope_core
+from aidw.core.gates import (NOT_ESTABLISHED, approval_status, approved_declaration, audit_components, audit_context, audit_is_current, check_freshness,
+                             check_label, context_capture, context_components, current_scope, current_steps,
+                             definition_problem, freshness_problem, matrix_context, plan_steps, report_change_text, report_components, scope_notes,
+                             report_context, transition)
 from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
 from aidw.core.outcome import compute_outcome
 from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
@@ -49,14 +52,14 @@ from aidw.core.spec import plan_check as _plan_check
 from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
 from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
-from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline, git_proc
+from aidw.infra.gitutil import change_set, code_fingerprint, code_snapshot, find_repo, git_baseline, git_proc, snapshot_fingerprint
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
 from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, TOPIC_ID, checked_text
 from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
 from aidw.store.logs import LogUnavailable, write_log
-from aidw.store.metadata import read_project_metadata
+from aidw.core.environment_observe import observe_environment
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
 from aidw.store.lock import locked_records
 from aidw.store import trust as trust_store
@@ -129,12 +132,13 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
         fingerprint = code_fingerprint(repo)
         for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
             if freshness != "fresh":
-                warnings.append(freshness_problem(check, freshness) if freshness == "invalid"
+                warnings.append(freshness_problem(check, freshness, result) if freshness in ("invalid", NOT_ESTABLISHED)
                                 else f"{check_label(check)} is {freshness}.")
     warnings.extend(topic_report.ui_advisories(repo, state))
     active = read_active(repo)
     summary["active_here"] = bool(active and active.get("task") == slug)
     summary["warnings"] = warnings
+    summary["scope_notes"] = scope_notes(repo, state, cfg) if stage_i >= STAGES.index("IMPLEMENTATION") else []
     summary["next"] = NEXT[state["stage"]] if state["status"] != "closed" else "The task is closed."
     if state["status"] == "paused":
         summary["next"] = f"Resume first: `workflow.py resume {slug} --agent <you>`. Then: {summary['next']}"
@@ -264,9 +268,9 @@ def validate_task(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any]) -> Tup
     if stage_i >= STAGES.index("AUDIT"):
         rows, problems = parse_matrix(repo, slug)
         errors += [f"verification.md: {p}" for p in problems]
-        for check, _, freshness in check_freshness(repo, state, cfg):
+        for check, result, freshness in check_freshness(repo, state, cfg):
             if freshness != "fresh":
-                warnings.append(freshness_problem(check, freshness) if freshness == "invalid"
+                warnings.append(freshness_problem(check, freshness, result) if freshness in ("invalid", NOT_ESTABLISHED)
                                 else f"{check_label(check)} is {freshness}.")
     if stage_i >= STAGES.index("FINAL_REPORT") and state["status"] != "closed":
         audit = parse_audit(repo, slug)
@@ -494,8 +498,12 @@ def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[st
 @_locked_project_config
 def update_setup(*, repo: PathLike, agent: str, commit: Optional[str] = None, standards: Optional[str] = None,
                  template: Optional[str] = None, rules: Optional[str] = None, no_rules: bool = False,
-                 without_check: Sequence[str] = (), add_check: Sequence[str] = ()) -> Dict[str, Any]:
-    """Change an existing setup. Returns `changed` (the list of changed settings)."""
+                 without_check: Sequence[str] = (), add_check: Sequence[str] = (),
+                 depends_on: Sequence[str] = (), toolchain: Sequence[str] = (), env: Sequence[str] = (),
+                 evidence: Optional[str] = None) -> Dict[str, Any]:
+    """Change an existing setup. Returns `changed` (the list of changed settings) and `declared` (the checks whose
+    approved scope declaration was written; each is recorded with the owner's words as an A0 attestation, which is
+    not cryptographic proof of authorization, F2.5.3 FR-10)."""
     _check_agent(agent)
     root = _root(repo)
     cfg = load_config(root)
@@ -523,12 +531,80 @@ def update_setup(*, repo: PathLike, agent: str, commit: Optional[str] = None, st
         cfg["checks"] = change_checks(cfg.get("checks") or [], without_check, add_check)
         chosen["checks"] = [c["id"] for c in cfg["checks"]]
         changed.append("checks")
+    declared: List[str] = []
+    if depends_on or toolchain or env:
+        declared = _declare_scopes(root, cfg, agent, depends_on, toolchain, env, evidence)
+        changed += [f"scope:{check}" for check in declared]
+    elif evidence:
+        raise WorkflowError("--evidence belongs with --depends-on, --toolchain or --env (the owner's words for a scope).")
     if not changed:
-        raise WorkflowError("Nothing to change: pass --commit, --standards, --template, --add-check or --without-check.")
+        raise WorkflowError("Nothing to change: pass --commit, --standards, --template, --add-check, --without-check or "
+                            "--depends-on.")
     cfg["setup"].setdefault("changes", []).append({"at": now_iso(), "by": agent, "changed": changed})
     assert_no_secrets(json.dumps(cfg), "config.json")
     save_json(config_path(root), cfg)
-    return {"changed": changed}
+    return {"changed": changed, "declared": declared}
+
+
+SCOPE_WORDS_LIMIT = scope_core.MAX_WORDS
+
+
+def _split_declaration(option: str, values: Sequence[str]) -> Dict[str, List[str]]:
+    found: Dict[str, List[str]] = {}
+    for value in values:
+        check_id, sign, names = value.partition("=")
+        items = [n.strip() for n in names.split(",") if n.strip()]
+        if not sign or not check_id.strip() or not items:
+            raise WorkflowError(f"{option} takes ID=ITEM[,ITEM…] (for example {option} unit=lib/**,pubspec.yaml); got '{value[:60]}'.")
+        found.setdefault(check_id.strip(), [])
+        found[check_id.strip()] += [n for n in items if n not in found[check_id.strip()]]
+    return found
+
+
+def _declare_scopes(root: Path, cfg: Dict[str, Any], agent: str, depends_on: Sequence[str], toolchain: Sequence[str],
+                    env: Sequence[str], evidence: Optional[str]) -> List[str]:
+    """Write approved scope declarations into the named checks and record the owner's words (FR-10). The record is an
+    agent-recorded attestation with the channel label A0, not cryptographic proof; a declaration without a record whose
+    digest matches is ignored by freshness."""
+    words = (evidence or "").strip()
+    if not words:
+        raise WorkflowError("A scope declaration needs --evidence with the owner's exact words approving it.")
+    if len(words) > SCOPE_WORDS_LIMIT:
+        raise WorkflowError(f"--evidence is limited to {SCOPE_WORDS_LIMIT} characters.")
+    assert_no_secrets(words, "the owner's words")
+    requested = {"depends_on": _split_declaration("--depends-on", depends_on),
+                 "toolchain": _split_declaration("--toolchain", toolchain), "env": _split_declaration("--env", env)}
+    checks = {c["id"]: c for c in cfg.get("checks", [])}
+    ids = sorted({i for part in requested.values() for i in part})
+    unknown = [i for i in ids if i not in checks]
+    if unknown:
+        raise WorkflowError(f"Unknown check(s): {', '.join(unknown)}. Configured: {', '.join(checks) or 'none'}.")
+    observed = observe_environment(root) or {}
+    known = sorted(k for k in (observed.get("tools") or {}) if k != "environment")
+    records = cfg["setup"].setdefault(scope_approvals_key(), {})
+    prepared: Dict[str, Dict[str, Any]] = {}
+    for check_id in ids:
+        candidate = dict(checks[check_id])
+        for key, part in requested.items():
+            if check_id in part:
+                candidate[key] = part[check_id]
+        problems = scope_core.validate_declaration(candidate, known)
+        if problems:
+            raise WorkflowError(f"The declaration for '{check_id}' was refused: " + "; ".join(problems) + ".")
+        prepared[check_id] = candidate
+    for check_id, candidate in prepared.items():
+        for key in ("depends_on", "toolchain", "env"):
+            if key in candidate:
+                checks[check_id][key] = candidate[key]
+        declaration = scope_core.declaration_of(candidate)
+        records[check_id] = {"digest": scope_core.declaration_digest(check_id, declaration), "declaration": declaration,
+                             "words": words, "agent": agent, "at": now_iso(), "channel": "A0"}
+    return ids
+
+
+def scope_approvals_key() -> str:
+    from aidw.core.gates import SCOPE_APPROVALS
+    return SCOPE_APPROVALS
 
 
 @_locked_task_change(active=True)
@@ -1200,16 +1276,32 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
     transition(root, state, cfg, stage.upper(), reason, agent)
     bound = bool(state.get("evidence_revision"))
     if bound and state["stage"] == "TESTING":
-        context = matrix_context(root, state, cfg)
+        fingerprint = code_fingerprint(root)
+        context = matrix_context(root, state, cfg, fingerprint)
+        components = context_components(root, state, cfg, fingerprint)
         if state.get("matrix_context") and state["matrix_context"] != context:
-            ev.refresh_review(root, state, reset_matrix=True)
+            old = state.get("matrix_components")
+            differing = [n for n in ("binding", "definitions", "code") if isinstance(old, dict) and old.get(n) != components[n]]
+            if differing == ["code"]:  # F2.5.3: only the code moved, so the matrix stays in place (FR-4)
+                ev.keep_matrix(root, state, f"[Not Verified by the engine: the code changed ({str(old['code'])[:10]} to "
+                                            f"{fingerprint[:10]}); reconfirm this row against the current code. It was Passed before.]")
+            else:
+                ev.refresh_review(root, state, reset_matrix=True)
+            fresh = [c["id"] for c, _, freshness in check_freshness(root, state, cfg, fingerprint) if freshness == "fresh"]
+            regenerate_check_block(root, state, only=fresh)  # the table shows exactly the results that are still fresh
         state["matrix_context"] = context
+        state["matrix_components"] = components
+        state["matrix_capture"] = context_capture(root)
     if bound and state["stage"] == "AUDIT" and previous != "FINAL_REPORT":
-        context = audit_context(root, state, cfg)
+        fingerprint = code_fingerprint(root)
+        context = audit_context(root, state, cfg, fingerprint)
         if state.get("audit_context") and state["audit_context"] != context:
             ev.refresh_review(root, state)
         state["audit_context"] = context
+        state["audit_components"] = audit_components(root, state, cfg, fingerprint)
+        state["audit_capture"] = context_capture(root)
     if state["stage"] == "FINAL_REPORT":
+        state["report_components"] = report_components(root, state, cfg)
         state["report_context"] = report_context(root, state, cfg)
     save_state(root, state)
     result: Dict[str, Any] = {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
@@ -1354,13 +1446,8 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
 
 
 def _observe_environment(root: Path) -> Optional[Dict[str, Any]]:
-    """HEAD and project metadata as observed now. Never raises: a failure means no environment object."""
-    try:
-        head = git_proc(root, ["rev-parse", "--verify", "-q", "HEAD"]).stdout.strip() or None
-        return environment_core.environment_record(head, environment_core.tools_from(read_project_metadata(root, environment_core.FILES,
-                                                                                                  environment_core.MAX_FILE_BYTES)))
-    except Exception:  # evidence is additive: never let it stop a check from being recorded
-        return None
+    """HEAD and project metadata as observed now (see `aidw.store.metadata.observe_environment`)."""
+    return observe_environment(root)
 
 
 def _keep_log(root: Path, task: str, check: str, run: Any) -> Dict[str, Any]:
@@ -1411,12 +1498,30 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         confirmed = _trust_gate(root, chosen["id"] if configured else None, chosen["command"], extra_args)
     entry: Dict[str, Any] = {"id": chosen["id"], "name": chosen.get("name", chosen["id"]), "kind": "result",
                              "agent": agent, "at": now_iso(), "counts": None, "reason": None}
-    before = code_fingerprint(root)
+    snapshot = code_snapshot(root)
+    before = snapshot_fingerprint(snapshot)
     lenient = bool(blocked or not_applicable)
     definition = ev.check_input_identity(root, cfg, chosen, lenient=lenient)
     execution = ev.invocation_identity(state, chosen, definition, extra_args)
     entry.update(generation=ev.generation(state), definition=definition, invocation=execution,
-                 supplemental=bool(extra_args) or not configured)
+                 supplemental=bool(extra_args) or not configured, task=state["id"])
+    # F2.5.3 (contract C6): the scope this result is recorded under. A listed tool needs one observation of the
+    # environment, taken once and reused for the evidence record below.
+    declared_scope = (scope_core.declaration_of(chosen) if configured and not lenient and
+                      approved_declaration(cfg, chosen)[0] else None)
+    observed_early = _observe_environment(root) if declared_scope and declared_scope["toolchain"] else None
+    scope_now = (current_scope(root, cfg, chosen, snapshot, before, observed_early) if configured and not lenient
+                 else scope_core.whole_scope(before))
+    entry["scope"] = {"mode": scope_now["mode"], "identity": scope_now["identity"], "declaration": scope_now["declaration"],
+                      "established": scope_now["established"], "unavailable": scope_now["unavailable"],
+                      "evidence_semantics": scope_core.SEMANTICS}
+    if configured and not extra_args and not lenient:
+        previous = next((c for c, r, f in check_freshness(root, state, cfg, before, snapshot)
+                         if c["id"] == chosen["id"] and f == "fresh" and (r or {}).get("status") == "passed"), None)
+        if previous is not None:
+            latest_full = next((e for e in reversed(state["checks"]) if e["id"] == chosen["id"] and
+                                e.get("kind", "result") == "result" and not e.get("supplemental")), None)
+            entry["_current_before"] = {"at": (latest_full or {}).get("at")}
     output_tail: List[str] = []
     try:
         if not_applicable:
@@ -1445,7 +1550,7 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             if confirmed is None:  # unreachable: the trust gate above ran for every command-bearing check
                 raise WorkflowError("Check '%s' was not run: its command was not confirmed." % chosen["id"])
             # F2.5.1 (contract C6), part 1: observe HEAD and the project's metadata once, before the process starts.
-            observed = _observe_environment(root)
+            observed = observed_early if observed_early is not None else _observe_environment(root)
             ran = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)), expected=confirmed)
             code, output, duration, error = ran
             run = getattr(ran, "result", None)  # structured result; absent when `execute` is replaced by a test double
@@ -1542,11 +1647,24 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             current_cfg = load_config(root)
             current_check = next((c for c in current_cfg.get("checks", []) if c["id"] == check),
                                  None if configured else chosen)
-            if not entry["supplemental"] and (current_check is None or code_fingerprint(root) != before or
-                    ev.check_input_identity(root, current_cfg, current_check, lenient=lenient) != definition):
-                raise WorkflowError("Verification inputs changed while the check ran; no current result was recorded. "
-                                    "If the check writes files, commit or ignore its output, then run it again.")
+            if not entry["supplemental"]:
+                after_snapshot = code_snapshot(root)
+                if (current_check is None or snapshot_fingerprint(after_snapshot) != before or
+                        ev.check_input_identity(root, current_cfg, current_check, lenient=lenient) != definition):
+                    named = ""
+                    if entry["scope"]["mode"] == scope_core.SCOPED and current_check is not None:
+                        named = f" The declared scope of check '{chosen['id']}' changed."
+                    raise WorkflowError("Verification inputs changed while the check ran; no current result was recorded."
+                                        + named + " If the check writes files, commit or ignore its output, then run it again.")
             entry["fingerprint"] = before
+            if entry["scope"]["mode"] == scope_core.SCOPED and declared_scope and declared_scope["toolchain"] and not entry.get("environment"):
+                entry["scope"]["established"] = False  # the process did not start: no environment was recorded
+                entry["scope"]["unavailable"] = sorted(set(entry["scope"]["unavailable"]) | {"environment"})
+            current_before = entry.pop("_current_before", None)
+            if current_before is not None:
+                recorded_before = current_before
+            else:
+                recorded_before = None
             state["checks"].append(entry)
             del state["checks"][:-200]
             add_history(state, "check", agent, check=chosen["id"], status=entry["status"])
@@ -1559,7 +1677,8 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         if output_tail:
             setattr(exc, "output_tail", output_tail)
         raise
-    return {"entry": entry, "output_tail": output_tail, "recorded_on_purpose": bool(blocked or not_applicable)}
+    return {"entry": entry, "output_tail": output_tail, "recorded_on_purpose": bool(blocked or not_applicable),
+            "current_before": recorded_before}
 
 
 @_locked_task_change()
@@ -1861,7 +1980,7 @@ def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
         if problem:
             raise WorkflowError(problem)
     if state.get("report_context") != report_context(root, state, cfg):
-        raise WorkflowError("Final report evidence changed. Re-enter FINAL_REPORT through the existing workflow.")
+        raise WorkflowError(report_change_text(root, state, cfg) + " Re-enter FINAL_REPORT through the existing workflow.")
     report = parse_report(root, state["id"])
     if report["problems"]:
         raise WorkflowError("report.md is not complete:\n" + bullet_list(report["problems"]))

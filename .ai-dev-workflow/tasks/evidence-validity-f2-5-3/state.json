@@ -6,7 +6,7 @@
   "created_at": "2026-12-10T14:49:43Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.3 (owner directive 2026-12-10: prepare the complete specification and plan together; no implementation before approval)",
-  "stage": "SPEC_APPROVAL",
+  "stage": "IMPLEMENTATION",
   "status": "active",
   "outcome": null,
   "template": {
@@ -29,7 +29,30 @@
     ],
     "summary": "Freshness is per task and per evidence generation in core/gates.py (check_freshness compares one whole-repository fingerprint from infra/gitutil.code_fingerprint plus definition and invocation identity). matrix_context embeds that fingerprint and is captured on TESTING entry; a later code change refuses AUDIT, and re-entry rebuilds verification.md while core/checks.regenerate_check_block is only called by run. The F2.5.1 incident (state.json of evidence-v2-f2-5-1: one changed component, the code fingerprint; four unit runs, one avoidable) is analysed in the spec. Design: one file snapshot, component digests, row-level preservation, owner-approved scoped declarations, shared runs, one evaluation context, bounded carry-over, delta-review traceability, measured scenarios."
   },
-  "approvals": {},
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "1419c97f5e5cb4407a4b638f58359986eb8832a04f0e3203693716c6fe917d60",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "Approve F2.5.3 Evidence Validity — Revision 3. Spec SHA-256: 1419c97f5e5cb4407a4b638f58359986eb8832a04f0e3203693716c6fe917d60, Plan SHA-256: 7d5db6dea1e2b70ba28f82383aa18701196d0d0a9d8ba78b237393a4cd0239a2. All requested design corrections are accepted. Record both approvals in the required order and confirm that the engine-recorded fingerprints match exactly. Proceed with S1-S16 under the Continuous Execution policy.",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-10T15:10:49Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "7d5db6dea1e2b70ba28f82383aa18701196d0d0a9d8ba78b237393a4cd0239a2",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "Approve F2.5.3 Evidence Validity — Revision 3. Spec SHA-256: 1419c97f5e5cb4407a4b638f58359986eb8832a04f0e3203693716c6fe917d60, Plan SHA-256: 7d5db6dea1e2b70ba28f82383aa18701196d0d0a9d8ba78b237393a4cd0239a2. All requested design corrections are accepted. Record both approvals in the required order and confirm that the engine-recorded fingerprints match exactly. Proceed with S1-S16 under the Continuous Execution policy.",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-10T15:10:54Z",
+      "spec_sha256": "1419c97f5e5cb4407a4b638f58359986eb8832a04f0e3203693716c6fe917d60",
+      "spec_version": 1
+    }
+  },
   "spec_review": {
     "spec_sha256": "1419c97f5e5cb4407a4b638f58359986eb8832a04f0e3203693716c6fe917d60",
     "rules": {
@@ -136,9 +159,174 @@
     },
     "dismissed": {}
   },
-  "progress": {},
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/environment.py",
+        "tests/test_evidence_v2.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T15:12:29Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "tools/measure_evidence_scenarios.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T16:44:41Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/scope.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py",
+        "tests/test_scope.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T16:46:57Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/environment_observe.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/outcome.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/rows.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/scope.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/metadata.py",
+        "tests/test_evidence_and_outcomes.py",
+        "tests/test_evidence_contexts.py",
+        "tests/test_evidence_v2.py",
+        "tests/test_scenarios.py",
+        "tests/test_scoped_freshness.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T17:10:37Z",
+      "generation": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T17:10:37Z",
+      "generation": 1
+    },
+    "S6": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T17:10:37Z",
+      "generation": 1
+    },
+    "S7": {
+      "status": "done",
+      "files": [],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T17:10:37Z",
+      "generation": 1
+    }
+  },
   "checks": [],
-  "checkpoints": [],
+  "checkpoints": [
+    {
+      "at": "2026-12-10T15:10:54Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "d2c4f3ea4545be088e1ff39801b179ee798b292f5fdad6ef492c286189b92607",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-10T15:10:58Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "d2c4f3ea4545be088e1ff39801b179ee798b292f5fdad6ef492c286189b92607",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-10T15:12:29Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "7ff2476175efa1415bc720001bdc789bc90f45a484dc96e4b5defe8bad1c8685",
+      "valid": true,
+      "changed_files": 3,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-10T16:44:41Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "b075d21dff9f66ac3fba4fbc525d445cff0d1b09364d656343dda5daa7f84f21",
+      "valid": true,
+      "changed_files": 4,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-10T16:46:57Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "ce2e47be46b355cbe7219a309674061ce77703b1d0487c1ed3736c27c2288176",
+      "valid": true,
+      "changed_files": 7,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-10T17:10:37Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "75a56be92f080d46169c20894334cc12ac317c3af501a1287ddecbdaf7829640",
+      "valid": true,
+      "changed_files": 21,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-10T17:10:37Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "75a56be92f080d46169c20894334cc12ac317c3af501a1287ddecbdaf7829640",
+      "valid": true,
+      "changed_files": 21,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-10T17:10:37Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "75a56be92f080d46169c20894334cc12ac317c3af501a1287ddecbdaf7829640",
+      "valid": true,
+      "changed_files": 21,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-10T17:10:38Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "75a56be92f080d46169c20894334cc12ac317c3af501a1287ddecbdaf7829640",
+      "valid": true,
+      "changed_files": 21,
+      "step": "S7"
+    }
+  ],
   "decisions": [],
   "excluded": [],
   "history": [
@@ -235,6 +423,102 @@
       "event": "spec-review",
       "agent": "claude-code",
       "spec_sha256": "1419c97f"
+    },
+    {
+      "at": "2026-12-10T15:10:49Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "1419c97f",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-10T15:10:49Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-10T15:10:54Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-10T15:10:54Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 1,
+      "sha256": "7d5db6de",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-10T15:10:54Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-10T15:10:58Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-10T15:12:29Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T16:44:41Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T16:46:57Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:10:37Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:10:37Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:10:37Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:10:38Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S7",
+      "status": "done"
     }
   ],
   "baseline": {
@@ -242,12 +526,51 @@
       "head": "f98221eccd29e950b63cfffb3f52d53bc4afef76",
       "dirty": {},
       "captured_at": "2026-12-10T14:49:43Z"
+    },
+    "implementation": {
+      "head": "1ba089b77eb0f9591262c242803b1062d55e1dd1",
+      "dirty": {},
+      "captured_at": "2026-12-10T15:10:54Z"
     }
   },
-  "updated_at": "2026-12-10T15:08:52Z",
+  "updated_at": "2026-12-10T17:10:38Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
     "reason": "Changes evidence validity, freshness, shared execution and approval-dependent gates; owner-set level L3 for F2.5.3 (2026-12-09 and 2026-12-10)"
+  },
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "1419c97f5e5cb4407a4b638f58359986eb8832a04f0e3203693716c6fe917d60",
+      "7d5db6dea1e2b70ba28f82383aa18701196d0d0a9d8ba78b237393a4cd0239a2"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-10T17:10:38Z",
+    "fingerprint": "75a56be92f080d46169c20894334cc12ac317c3af501a1287ddecbdaf7829640",
+    "changes": {
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "e7a41d4a9f2958d259ff0fea4d21f85bd7e395e0",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "ad359bd07535fc492a6bf6ac7a861ef70d493c76",
+      "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py": "f45ea54014c980d29883539f38b42c8c0c280664",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "e785884f1c15cb746719d17756e6777e617d5018",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py": "4470e0c807c83fb60962975a5b51d9209b8b727e",
+      "skills/ai-dev-workflow/scripts/aidw/core/environment.py": "dd9805cd7098b5af18e4afeee16f1c32998cac79",
+      "skills/ai-dev-workflow/scripts/aidw/core/environment_observe.py": "7319e49d5cf141c873f33435fb46479eaacfa92e",
+      "skills/ai-dev-workflow/scripts/aidw/core/evidence.py": "af224fb5673f11a85c6c2b8ec7330f4154a5cc95",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "b852ad4cee1006f97c9c6ae8708b84ea4507c454",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "c96c88a16a01ee9be13de573231c8d8ec415756f",
+      "skills/ai-dev-workflow/scripts/aidw/core/rows.py": "486e0da48d4bdb87168398cd0b7865098a0fe2e9",
+      "skills/ai-dev-workflow/scripts/aidw/core/scope.py": "f15c77e6a45116be6fd60dcaf33d702c1db7eee7",
+      "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py": "5f4b88f78bc7c033996e3c7e485fe93ce614aa7e",
+      "skills/ai-dev-workflow/scripts/aidw/store/metadata.py": "dbc0a525ca76bea4e1a16dd9324acb9e89e9ea24",
+      "tests/test_evidence_and_outcomes.py": "e5c0c5da9511d203c1d1b463dda1a31a3401658d",
+      "tests/test_evidence_contexts.py": "a5d3f0c83a6e18c311df8cd11b947577097e27b8",
+      "tests/test_evidence_v2.py": "eddd71768268ca4c60fb07cb2ea613e361f00d14",
+      "tests/test_scenarios.py": "47db88cc0f49221cb71beaeaa646eabdba140729",
+      "tests/test_scope.py": "07428b53cb513f790e623a60ce7d99466435e0d1",
+      "tests/test_scoped_freshness.py": "7435f2d6b37b411b2aa9527afd27dfaa90dd2e96",
+      "tools/measure_evidence_scenarios.py": "6bc26a758b17a2194b65db72f5d37a687e83ccad"
+    }
   }
 }

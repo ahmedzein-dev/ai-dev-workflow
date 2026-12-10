@@ -1,0 +1,109 @@
+{
+  "engine_commit": "f98221e",
+  "engine_version": "1.0.4",
+  "machine": "macOS-26.3-arm64-arm-64bit-Mach-O",
+  "python": "3.13.2",
+  "estimate_basis": "projected seconds multiply executions by the F2.5.1 incident duration of one unit run (731.3 s) and are given only for the unit check; they are estimates",
+  "scenarios": {
+    "SC-1": {
+      "scenario": "SC-1",
+      "name": "F2.5.1 incident replay",
+      "executions": {
+        "unit": 4,
+        "privacy": 4
+      },
+      "unit_executions": 4,
+      "stage_cycles": 1,
+      "rows_reauthored": 4,
+      "check_table_rows_after": 2,
+      "reached_audit": true,
+      "first_refusal": "  - Acceptance evidence inputs changed. Move through FIXING and re-enter TESTING.",
+      "elapsed_seconds": 4.15,
+      "projected_seconds_estimate": 2925.2
+    },
+    "SC-2": {
+      "scenario": "SC-2",
+      "name": "FlutterOps five scoped checks",
+      "scopes_declared": false,
+      "initial_executions": 5,
+      "after_documentation_edit": {
+        "stale": [
+          "analyze",
+          "unit",
+          "build",
+          "l10n",
+          "docs"
+        ],
+        "executions": 5
+      },
+      "after_source_edit": {
+        "stale": [
+          "analyze",
+          "unit",
+          "build",
+          "l10n",
+          "docs"
+        ],
+        "executions": 5
+      },
+      "stage_cycles": 0,
+      "elapsed_seconds": 4.77
+    },
+    "SC-3": {
+      "scenario": "SC-3",
+      "name": "three tasks at one fingerprint",
+      "shared_run_available": false,
+      "tasks": 3,
+      "executions": {
+        "unit": 3
+      },
+      "unit_executions": 3,
+      "tasks_fresh": {
+        "alpha": true,
+        "beta": true,
+        "gamma": true
+      },
+      "elapsed_seconds": 5.43,
+      "projected_seconds_estimate": 2193.9
+    },
+    "SC-4": {
+      "scenario": "SC-4",
+      "name": "merged task and worktree move",
+      "context_before": {
+        "combined": "05f736072c"
+      },
+      "context_after_merge": {
+        "combined": "d96d702c79"
+      },
+      "worktree_move_changes_code_identity": false,
+      "merge_changes_context": true,
+      "first_refusal": "  - Acceptance evidence inputs changed. Move through FIXING and re-enter TESTING.",
+      "executions_after_merge": 4,
+      "stage_cycles": 1,
+      "rows_reauthored": 4,
+      "reached_audit": true,
+      "elapsed_seconds": 3.91
+    },
+    "SC-5": {
+      "scenario": "SC-5",
+      "name": "64-ADR evaluation benchmark",
+      "adrs": 64,
+      "configurations": {
+        "4 set scopes": {
+          "approval_status_cold_seconds": 2.103,
+          "approval_status_warm_median_seconds": 2.092,
+          "status_cold_seconds": 4.258,
+          "status_warm_median_seconds": 4.212
+        },
+        "64 single scopes": {
+          "approval_status_cold_seconds": 4.717,
+          "approval_status_warm_median_seconds": 4.718,
+          "status_cold_seconds": 9.547,
+          "status_warm_median_seconds": 9.479
+        }
+      },
+      "objective_warm_seconds": 1.0,
+      "elapsed_seconds": 182.45
+    }
+  }
+}

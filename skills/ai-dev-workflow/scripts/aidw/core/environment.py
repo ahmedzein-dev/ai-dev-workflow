@@ -16,6 +16,7 @@ from aidw.infra.secrets import find_secrets, redact
 BASIS = "project-configuration"
 CAPTURED = "before-execution"
 MAX_FILE_BYTES = 64 * 1024
+MAX_NESTING = 16
 FILES = (".tool-versions", ".python-version", ".nvmrc", ".node-version", "package.json", "pubspec.yaml",
          "pyproject.toml")
 _EXACT = re.compile(r"^v?\d+(?:\.\d+){0,3}(?:[-+][0-9A-Za-z.]{1,20})?$")
@@ -58,10 +59,37 @@ def _tool_versions(text: str) -> List[Tuple[str, str]]:
     return found
 
 
+def nesting_exceeds(text: str, limit: int = MAX_NESTING) -> bool:
+    """True when brackets nest deeper than `limit` outside strings (checked before parsing so that a hostile
+    document never reaches the recursive parser)."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > limit:
+                return True
+        elif char in "]}":
+            depth = max(0, depth - 1)
+    return False
+
+
 def _package_json(text: str) -> List[Tuple[str, str]]:
+    if nesting_exceeds(text):
+        raise ValueError(f"nested deeper than {MAX_NESTING} levels")
     try:
         data = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise ValueError("not valid JSON") from None
     found: List[Tuple[str, str]] = []
     engines = data.get("engines") if isinstance(data, dict) else None
@@ -131,8 +159,14 @@ def tools_from(files: Mapping[str, Tuple[str, str]]) -> Dict[str, Dict[str, str]
         except ValueError as exc:
             add(source, source, "unavailable", str(exc))
             continue
+        except Exception:  # any other failure for one file never hides the object or other files
+            add(source, source, "unavailable", "the file could not be interpreted")
+            continue
         for name, raw in pairs:
-            state, value = classify(raw)
+            try:
+                state, value = classify(raw)
+            except Exception:
+                state, value = "unavailable", "the value could not be interpreted"
             add(name, source, state, value)
     return tools
 

@@ -17,6 +17,7 @@ from helpers import FILLED_PLAN, FILLED_SPEC, PY, WorkflowTestCase
 from aidw import api
 from aidw.core import checks as core_checks
 from aidw.core import environment as env
+from aidw.core import environment_observe
 from aidw.core import gates
 from aidw.infra.secrets import find_secrets
 from aidw.store import logs
@@ -582,6 +583,56 @@ class StepWarningTest(WorkflowTestCase):
         text = self.wf("step", "favorites", "S2", "done", "--files", "app.py")
         self.assertNotIn("Warning", text)
         self.assertIn("1 file(s) attributed", text)
+
+
+class NestedMetadataTest(EvidenceCase):
+    """F2.5.1 audit F-12 (TD-51): metadata that cannot be read never drops the environment object."""
+
+    def pairs(self, text: str):
+        return env.tools_from({"package.json": ("text", text)})
+
+    def test_a_document_nested_beyond_the_bound_is_unavailable_with_a_reason(self) -> None:
+        deep = "[" * 40 + "]" * 40
+        tools = self.pairs('{"engines": {"node": ">=18"}, "x": ' + deep + "}")
+        self.assertEqual({"package.json"}, set(tools))
+        self.assertIn("nested deeper", tools["package.json"]["unavailable"])
+
+    def test_nesting_inside_a_string_is_not_counted(self) -> None:
+        tools = self.pairs('{"engines": {"node": ">=18"}, "x": "' + "[" * 60 + '"}')
+        self.assertEqual(">=18", tools["node"]["constraint"])
+        self.assertFalse(env.nesting_exceeds('"[[[[[[[[[[[[[[[[[[[["'))
+        self.assertTrue(env.nesting_exceeds("[" * 17))
+        self.assertFalse(env.nesting_exceeds("[" * 16))
+
+    def test_hostile_and_malformed_documents_are_unavailable_not_exceptions(self) -> None:
+        for text in ('{"a": ' + "[" * 100000, "{", '{"engines": 7}', "\x00" * 10, '{"engines": {"node": ' + "9" * 5000 + "}}"):
+            tools = self.pairs(text)
+            for entry in tools.values():
+                self.assertEqual("project-configuration", entry["basis"])
+
+    def test_a_parser_failure_for_one_file_keeps_the_other_files(self) -> None:
+        with mock.patch.dict(env._PARSERS, {".nvmrc": lambda t: 1 / 0}):
+            tools = env.tools_from({".nvmrc": ("text", "20"), ".python-version": ("text", "3.11.4")})
+        self.assertEqual("the file could not be interpreted", tools[".nvmrc"]["unavailable"])
+        self.assertEqual("3.11.4", tools["python"]["declared"])
+
+    def test_a_failing_observation_still_stores_the_object_with_a_reason(self) -> None:
+        self.to_testing()
+        with mock.patch.object(environment_observe, "read_project_metadata", side_effect=RuntimeError("boom")):
+            record = api._observe_environment(self.repo)
+        self.assertEqual("before-execution", record["captured"])
+        self.assertIn("could not be read", record["tools"]["environment"]["unavailable"])
+        with mock.patch.object(env, "tools_from", side_effect=RecursionError()):
+            self.assertIn("could not be read", api._observe_environment(self.repo)["tools"]["environment"]["unavailable"])
+        with mock.patch.object(environment_observe, "git_proc", side_effect=OSError()):
+            self.assertIsNone(api._observe_environment(self.repo)["head"])
+
+    def test_a_run_with_a_deeply_nested_package_json_records_the_object(self) -> None:
+        self.write("package.json", '{"a": ' + "[" * 200 + "]" * 200 + "}")
+        self.to_testing()
+        self.wf("run", "favorites", "unit")
+        record = self.last()["environment"]
+        self.assertIn("nested deeper", record["tools"]["package.json"]["unavailable"])
 
 
 if __name__ == "__main__":

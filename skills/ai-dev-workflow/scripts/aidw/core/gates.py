@@ -1,18 +1,22 @@
 """Approvals, check freshness and stage transitions."""
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from aidw.constants import FEATURE_GATES, FEATURE_MODE, STAGES
 from aidw.core import evidence as ev
+from aidw.core import rows as rows_core
+from aidw.core import scope as scope_core
+from aidw.core.environment_observe import observe_environment
 from aidw.core import minimum_depth
 from aidw.core import staleness
 from aidw.core.command import command_problem
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core.spec import plan_check, spec_check, spec_rules_and_template, verification_items
 from aidw.errors import WorkflowError
-from aidw.infra.gitutil import code_fingerprint
+from aidw.infra.gitutil import change_set, code_fingerprint, code_snapshot, git_baseline, hash_paths, snapshot_fingerprint
 from aidw.infra.text import bullet_list, read_text, sha256_file, short
 from aidw.records.markdown import Doc
 from aidw.records.parsers import parse_audit, parse_dependencies, parse_matrix
@@ -97,13 +101,124 @@ def latest_results(state: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     return _latest_results(state, full_only=False)
 
 
+NOT_ESTABLISHED = "not-established"
+SCOPE_APPROVALS = "scope_approvals"
+MAX_CAPTURE = 200
+MAX_PATHS = 20
+
+
+def approved_declaration(cfg: Dict[str, Any], check: Dict[str, Any]) -> Tuple[Optional[Dict[str, List[str]]], Optional[str]]:
+    """(declaration, None) when the check carries a valid declaration with a matching owner approval record, else
+    (None, why it is not used). A hand-edited declaration without its record is ignored (FR-10)."""
+    if not scope_core.has_declaration(check) or not check.get("required"):
+        return None, None
+    problems = scope_core.validate_declaration(check)
+    if problems:
+        return None, "the declaration is not valid: " + problems[0]
+    declaration = scope_core.declaration_of(check)
+    record = ((cfg.get("setup") or {}).get(SCOPE_APPROVALS) or {}).get(check["id"])
+    if not isinstance(record, dict) or record.get("digest") != scope_core.declaration_digest(check["id"], declaration):
+        return None, "the declaration has no matching owner approval record"
+    return declaration, None
+
+
+def current_scope(repo: Path, cfg: Dict[str, Any], check: Dict[str, Any], snapshot: Optional[Dict[str, str]],
+                  fingerprint: str, environment: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """The scope a result of `check` must have been recorded under now: whole-repository unless an approved,
+    valid declaration matches files; `environment` is the current F2.5.1 record when a listed tool needs it."""
+    declaration, reason = approved_declaration(cfg, check)
+    if declaration is None:
+        return scope_core.whole_scope(fingerprint, reason)
+    try:
+        definition = ev.check_input_identity(repo, cfg, check, lenient=True)
+    except WorkflowError as exc:
+        return scope_core.whole_scope(fingerprint, f"the verification inputs cannot be listed: {exc}")
+    values = {name: os.environ.get(name) for name in declaration["env"]}
+    tools = declaration["toolchain"]
+    if tools and environment is None:
+        environment = observe_environment(repo)
+    missing = [name for name in tools if scope_core.tool_entry(environment, name) is None]
+    result = scope_core.scoped_scope(check["id"], declaration, snapshot or {}, definition, values,
+                                     tools_unavailable=missing)
+    if result.get("fallback"):
+        return scope_core.whole_scope(fingerprint, result["reason"])
+    result["toolchain"] = list(tools)
+    return result
+
+
+def scope_notes(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    """One line per declared scope saying which case applies and why, then what is not verified (FR-8, FR-9, FR-10).
+    The words never claim that environments are equal, the same or equivalent."""
+    notes: List[str] = []
+    declared = [c for c in cfg.get("checks", []) if scope_core.has_declaration(c)]
+    if not declared or state["status"] == "closed":
+        return notes
+    snapshot = code_snapshot(repo)
+    fingerprint = snapshot_fingerprint(snapshot)
+    for check in declared:
+        declaration, reason = approved_declaration(cfg, check)
+        if declaration is None:
+            notes.append(f"Check '{check['id']}': whole-repository scope; its declared scope is ignored "
+                         f"({reason or 'it applies to required checks only'}).")
+            continue
+        current = current_scope(repo, cfg, check, snapshot, fingerprint)
+        if current["mode"] == scope_core.WHOLE:
+            notes.append(f"Check '{check['id']}': whole-repository scope; the declared scope is not used "
+                         f"({current.get('reason')}).")
+            continue
+        record = ((cfg.get("setup") or {}).get(SCOPE_APPROVALS) or {}).get(check["id"]) or {}
+        line = (f"Check '{check['id']}': scoped to {current['matched']} file(s) by the owner's declaration (A0 attestation "
+                f"recorded by {record.get('agent', 'an agent')} at {record.get('at', 'an unknown time')}; not cryptographic proof)")
+        if not current.get("established", True):
+            line += "; environment not established (unavailable: " + ", ".join(current["unavailable"]) + ")"
+        notes.append(line + ".")
+    notes.append("Not verified: tool versions, environment values and ignored or external inputs outside the declarations"
+                 " (a check without a toolchain list does not consult the environment).")
+    return notes
+
+
+def _scope_verdict(state: Dict[str, Any], check: Dict[str, Any], result: Dict[str, Any], current: Dict[str, Any],
+                   fingerprint: str, environment: Optional[Dict[str, Any]]) -> str:
+    """fresh, stale or not-established for one result against the check's current scope (FR-7, FR-9)."""
+    recorded = result.get("scope") if isinstance(result.get("scope"), dict) else None
+    task = result.get("task")
+    if task is not None and task != state["id"]:
+        return "stale"  # a result is fresh only in the task whose id it records
+    if current["mode"] == scope_core.WHOLE:
+        if recorded is not None and recorded.get("mode") == scope_core.SCOPED:
+            return "stale"
+        return "fresh" if result.get("fingerprint") == fingerprint else "stale"
+    if (recorded is None or recorded.get("mode") != scope_core.SCOPED or recorded.get("identity") != current["identity"]
+            or recorded.get("declaration") != current["declaration"]):
+        return "stale"
+    if not recorded.get("established", True) or not current.get("established", True):
+        return NOT_ESTABLISHED
+    tools = current.get("toolchain") or []
+    if tools:
+        state_name, _ = scope_core.environment_difference(result.get("environment"), environment, tools)
+        if state_name == "different":
+            return "stale"
+        if state_name == "not-established":
+            return NOT_ESTABLISHED
+    return "fresh"
+
+
 def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
-                    fingerprint: Optional[str] = None) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
-    """(check, latest result, state) for each required check; state is fresh, stale, missing or invalid (the current
-    command definition cannot run as written, so no stored result counts). An optional check is listed only when it
-    has a result that is no longer current or whose definition is invalid, because acceptance rows may rest on it."""
-    fingerprint = fingerprint or code_fingerprint(repo)
+                    fingerprint: Optional[str] = None, snapshot: Optional[Dict[str, str]] = None
+                    ) -> List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]]:
+    """(check, latest result, state) for each required check; state is fresh, stale, missing, not-established (the
+    result is recorded but an input it needs is unavailable) or invalid (the current command definition cannot run as
+    written, so no stored result counts). An optional check is listed only when it has a result that is no longer
+    current or whose definition is invalid, because acceptance rows may rest on it. Only the latest result of a
+    check is judged, so reverting an input never revives an older one."""
+    declared = {c["id"]: approved_declaration(cfg, c)[0] for c in cfg.get("checks", [])} if state["status"] != "closed" else {}
+    scoped = any(declared.values())
+    if scoped and snapshot is None:
+        snapshot = code_snapshot(repo)
+    if fingerprint is None:
+        fingerprint = snapshot_fingerprint(snapshot) if snapshot is not None else code_fingerprint(repo)
     latest = _latest_results(state, full_only=state["status"] != "closed")
+    environment: Optional[Dict[str, Any]] = None
     rows: List[Tuple[Dict[str, Any], Optional[Dict[str, Any]], str]] = []
     for check in cfg.get("checks", []):
         if state["status"] != "closed" and definition_problem(check, repo) and (check.get("required") or latest.get(check["id"])):
@@ -117,12 +232,22 @@ def check_freshness(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
         result = latest.get(check["id"])
         if not result:
             rows.append((check, None, "missing"))
-        elif result.get("fingerprint") != fingerprint or not _matching_check(repo, state, cfg, check, result):
-            rows.append((check, result, "stale"))
+            continue
+        if state["status"] == "closed":
+            current = scope_core.whole_scope(fingerprint)
         else:
+            if declared.get(check["id"]) and declared[check["id"]]["toolchain"]:
+                environment = environment or observe_environment(repo)
+            current = current_scope(repo, cfg, check, snapshot, fingerprint, environment)
+        if not _matching_check(repo, state, cfg, check, result):
+            rows.append((check, result, "stale"))
+            continue
+        verdict = _scope_verdict(state, check, result, current, fingerprint, environment)
+        if verdict == "fresh":
             rows.append((check, _later_failure(state, result, fingerprint), "fresh"))
+        else:
+            rows.append((check, result, verdict))
     return rows
-
 
 
 def definition_problem(check: Dict[str, Any], repo: Optional[Path] = None) -> Optional[str]:
@@ -132,9 +257,16 @@ def definition_problem(check: Dict[str, Any], repo: Optional[Path] = None) -> Op
     return command_problem(check["command"], repo=repo)
 
 
-def freshness_problem(check: Dict[str, Any], freshness: str) -> str:
+def freshness_problem(check: Dict[str, Any], freshness: str, result: Optional[Dict[str, Any]] = None) -> str:
     if freshness == "invalid":
         return f"{check_label(check)} has an invalid command definition: {definition_problem(check)} Rewrite it and run it again."
+    if freshness == NOT_ESTABLISHED:
+        unavailable = ", ".join(((result or {}).get("scope") or {}).get("unavailable") or []) or "an environment input"
+        return (f"{check_label(check)} has a recorded result whose environment is not established (unavailable: "
+                f"{unavailable}). Running it again cannot resolve this, because the input stays unavailable. Make the "
+                "input available (add the file or version metadata, unset or shorten the variable), ask the owner to "
+                "re-approve a declaration without it (`init --update --depends-on ... --evidence \"<owner words>\"`), "
+                "or remove the declaration so the whole-repository scope applies.")
     return f"{check_label(check)} is {freshness}; run it on the current code."
 
 
@@ -252,29 +384,144 @@ def _acceptance_identity(repo: Path, cfg: Dict[str, Any], check: Dict[str, Any])
         return ev.digest(check)  # an optional check with an invalid input list must not stop the task
 
 
-def matrix_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+def _definitions(repo: Path, cfg: Dict[str, Any]) -> List[List[str]]:
+    return [[check["id"], _acceptance_identity(repo, cfg, check)] for check in cfg.get("checks", [])]
+
+
+def matrix_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], fingerprint: Optional[str] = None) -> str:
     """What the acceptance rows were written against: approvals, code and verification inputs. Run history such as
     decisions or an analyzer baseline stales check results, not the rows."""
-    definitions = [[check["id"], _acceptance_identity(repo, cfg, check)] for check in cfg.get("checks", [])]
-    return ev.digest([ev.generation(state), ev.approval_pair(state), code_fingerprint(repo),
-                      ev.check_input_identity(repo, cfg, {}, lenient=True), definitions])
+    return ev.digest([ev.generation(state), ev.approval_pair(state), fingerprint or code_fingerprint(repo),
+                      ev.check_input_identity(repo, cfg, {}, lenient=True), _definitions(repo, cfg)])
 
 
-def audit_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+def context_components(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any],
+                       fingerprint: Optional[str] = None) -> Dict[str, str]:
+    """The inputs of a context kept apart (FR-2): `binding` (evidence generation and approval pair), `definitions`
+    (check definitions, effective configuration and verification inputs) and `code` (always the whole-repository
+    fingerprint, FR-6)."""
+    return {"binding": ev.digest([ev.generation(state), ev.approval_pair(state)]),
+            "definitions": ev.digest([ev.check_input_identity(repo, cfg, {}, lenient=True), _definitions(repo, cfg)]),
+            "code": fingerprint or code_fingerprint(repo)}
+
+
+def context_capture(repo: Path) -> Dict[str, Any]:
+    """A bounded capture of the working state, the shape of the git baseline, used only to name changed files."""
+    base = git_baseline(repo)
+    dirty = base.get("dirty") or {}
+    if len(dirty) > MAX_CAPTURE:
+        return {"head": base.get("head"), "dirty": None, "dirty_count": len(dirty)}
+    return {"head": base.get("head"), "dirty": dirty}
+
+
+def changed_since(repo: Path, capture: Optional[Dict[str, Any]]) -> Tuple[Optional[int], List[str]]:
+    """(number of changed files, up to 20 project-relative paths); (None, []) when nothing can be compared."""
+    if not isinstance(capture, dict) or capture.get("dirty") is None or "head" not in capture:
+        return None, []
+    try:
+        dirty0: Dict[str, str] = capture["dirty"]
+        changed = set(change_set(repo, {"head": capture["head"], "dirty": dirty0})["task"])
+        changed |= {p for p, h in hash_paths(repo, list(dirty0)).items() if h != dirty0[p]}
+    except Exception:
+        return None, []
+    return len(changed), sorted(changed)[:MAX_PATHS]
+
+
+def _change_text(count: Optional[int], paths: List[str]) -> str:
+    if count is None:
+        return "the changed files cannot be listed"
+    shown = ", ".join(paths) + (" …" if count > len(paths) else "")
+    return f"{count} changed file(s)" + (f": {shown}" if paths else "")
+
+
+def matrix_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
+    """Why the acceptance evidence context differs from the one captured at TESTING entry, naming each differing
+    component, the changed files, what remains valid and the exact next step (FR-2, FR-5)."""
+    stored = state.get("matrix_context")
     fingerprint = code_fingerprint(repo)
+    current = matrix_context(repo, state, cfg, fingerprint)
+    if stored == current:
+        return []
+    components = state.get("matrix_components")
+    if not isinstance(components, dict):
+        what = "was recorded by an older engine and has no components, so it cannot be compared" if stored else \
+               "was never captured"
+        return [f"Acceptance evidence context {what}. Move through FIXING and re-enter TESTING once to record it; "
+                "check results that are still fresh stay valid."]
+    now = context_components(repo, state, cfg, fingerprint)
+    differing = [name for name in ("binding", "definitions", "code") if components.get(name) != now[name]]
+    count, paths = changed_since(repo, state.get("matrix_capture")) if "code" in differing else (None, [])
+    summary = f" ({_change_text(count, paths)})" if "code" in differing else ""
+    if "binding" in differing or "definitions" in differing:
+        return ["Acceptance evidence inputs changed: " + ", ".join(differing) + summary + ". Approvals or check "
+                "definitions changed, so the matrix, audit and report are archived and reset when you move through "
+                "FIXING and re-enter TESTING; check results that are still fresh stay valid."]
+    if not differing:
+        return ["Acceptance evidence inputs changed. Move through FIXING and re-enter TESTING."]
+    rows, _ = parse_matrix(repo, state["id"])
+    pending = rows_core.needs_reconfirmation(rows, fingerprint)
+    token = rows_core.token_for(fingerprint)
+    return [f"{item}: this {kind} Passed row was written against earlier code{summary}. Reconfirm it against the current "
+            f"code, then add `{token}` to its evidence; the token never replaces a check or an independent review. "
+            "Alternatively move through FIXING and re-enter TESTING." for item, kind in pending]
+
+
+def audit_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], fingerprint: Optional[str] = None) -> str:
+    fingerprint = fingerprint or code_fingerprint(repo)
     checks = check_freshness(repo, state, cfg, fingerprint)
     relevant = [(c["id"], freshness, [r.get(k) for k in
                  ("definition", "invocation", "status", "counts", "reason")] if r else None)
                 for c, r, freshness in checks]
-    return ev.digest([matrix_context(repo, state, cfg), parse_matrix(repo, state["id"]), relevant])
+    return ev.digest([matrix_context(repo, state, cfg, fingerprint), parse_matrix(repo, state["id"]), relevant])
+
+
+def audit_components(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], fingerprint: Optional[str] = None) -> Dict[str, str]:
+    """binding, definitions and code (whole-repository, whatever the check scopes are; FR-6), plus the acceptance rows
+    and the per-check freshness the audit was written against."""
+    fingerprint = fingerprint or code_fingerprint(repo)
+    checks = check_freshness(repo, state, cfg, fingerprint)
+    relevant = [(c["id"], freshness, [r.get(k) for k in
+                 ("definition", "invocation", "status", "counts", "reason")] if r else None)
+                for c, r, freshness in checks]
+    return {**context_components(repo, state, cfg, fingerprint), "rows": ev.digest(parse_matrix(repo, state["id"])),
+            "checks": ev.digest(relevant)}
 
 
 def audit_is_current(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> bool:
     return state["status"] == "closed" or state.get("audit_context") == audit_context(repo, state, cfg)
 
 
+def audit_change_text(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+    """The reason an audit is not current: each differing component and the changed files."""
+    stored = state.get("audit_components")
+    if not isinstance(stored, dict):
+        return "Audit evidence changed since review started."
+    now = audit_components(repo, state, cfg)
+    differing = [name for name in ("binding", "definitions", "code", "rows", "checks") if stored.get(name) != now[name]]
+    if not differing:
+        return "Audit evidence changed since review started."
+    count, paths = changed_since(repo, state.get("audit_capture")) if "code" in differing else (None, [])
+    detail = f" ({_change_text(count, paths)})" if "code" in differing else ""
+    return ("Audit evidence changed since review started: " + ", ".join(differing) + detail +
+            ". The audit and report stay in place for reference only and are not current")
+
+
+def report_components(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[str, str]:
+    return {"audit": audit_context(repo, state, cfg), "record": sha256_file(task_dir(repo, state["id"]) / "audit.md")}
+
+
 def report_context(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
-    return ev.digest([audit_context(repo, state, cfg), sha256_file(task_dir(repo, state["id"]) / "audit.md")])
+    return ev.digest(list(report_components(repo, state, cfg).values()))
+
+
+def report_change_text(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> str:
+    stored = state.get("report_components")
+    if not isinstance(stored, dict):
+        return "Final report evidence changed."
+    now = report_components(repo, state, cfg)
+    differing = [("the audit evidence" if k == "audit" else "audit.md") for k in ("audit", "record") if stored.get(k) != now[k]]
+    return "Final report evidence changed" + (": " + " and ".join(differing) if differing else "") + "."
+
 
 def expected_items(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[str]:
     doc = approved_doc(repo, state, "spec")
@@ -357,7 +604,7 @@ def _verified(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> List[st
     fingerprint = code_fingerprint(repo)
     for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
         if freshness != "fresh":
-            problems.append(freshness_problem(check, freshness))
+            problems.append(freshness_problem(check, freshness, result))
         elif result and result["status"] == "failed":
             problems.append(f"Required check '{check['id']}' failed; move to FIXING.")
     rows, matrix_problems = parse_matrix(repo, slug)
@@ -409,18 +656,13 @@ def forward_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], tar
 
 def _revision_gate_problems(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], target: str) -> List[str]:
     if target == "AUDIT":
-        problems = _implemented(repo, state, cfg)
-        if state.get("matrix_context") != matrix_context(repo, state, cfg):
-            problems.append("Acceptance evidence inputs changed. Move through FIXING and re-enter TESTING.")
-        return problems
+        return _implemented(repo, state, cfg) + matrix_problems(repo, state, cfg)
     if target == "FINAL_REPORT":
         audit = parse_audit(repo, state["id"])
-        problems = _implemented(repo, state, cfg) + _verified(repo, state, cfg)
-        if state.get("matrix_context") != matrix_context(repo, state, cfg):
-            problems.append("Acceptance evidence inputs changed. Move through FIXING and re-enter TESTING.")
+        problems = _implemented(repo, state, cfg) + _verified(repo, state, cfg) + matrix_problems(repo, state, cfg)
         problems += ev.finding_problems(state, audit["findings"])
         if not audit_is_current(repo, state, cfg):
-            problems.append("Audit evidence changed since review started. Return to TESTING, then re-enter AUDIT.")
+            problems.append(audit_change_text(repo, state, cfg) + ". Return to TESTING, then re-enter AUDIT.")
         return problems
     return []
 

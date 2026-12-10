@@ -104,8 +104,9 @@ def worktree_changes(repo: Path) -> Dict[str, str]:
     return hash_paths(repo, paths)
 
 
-def code_fingerprint(repo: Path) -> str:
-    """Identity of the current code (all non-ignored files outside the records folder); unchanged by commits."""
+def code_snapshot(repo: Path) -> Dict[str, str]:
+    """Path to blob id of every non-ignored file outside the records folder (a deleted file is absent, an unmerged
+    one is 'conflict'). One snapshot serves the whole-repository fingerprint and every scoped identity (F2.5.3)."""
     blobs: Dict[str, str] = {}
     for record in run_git(repo, ["ls-files", "-s", "-z"]).split("\0"):
         if "\t" not in record:
@@ -119,11 +120,19 @@ def code_fingerprint(repo: Path) -> str:
             blobs.pop(rel, None)
         else:
             blobs[rel] = digest
+    return {rel: blobs[rel] for rel in sorted(blobs) if not is_tooling_path(rel)}
+
+
+def snapshot_fingerprint(snapshot: Dict[str, str]) -> str:
     hasher = hashlib.sha256()
-    for rel in sorted(blobs):
-        if not is_tooling_path(rel):
-            hasher.update(f"{rel}\t{blobs[rel]}\n".encode("utf-8", "surrogateescape"))
+    for rel in sorted(snapshot):
+        hasher.update(f"{rel}\t{snapshot[rel]}\n".encode("utf-8", "surrogateescape"))
     return hasher.hexdigest()
+
+
+def code_fingerprint(repo: Path) -> str:
+    """Identity of the current code (all non-ignored files outside the records folder); unchanged by commits."""
+    return snapshot_fingerprint(code_snapshot(repo))
 
 
 def git_baseline(repo: Path) -> Dict[str, Any]:

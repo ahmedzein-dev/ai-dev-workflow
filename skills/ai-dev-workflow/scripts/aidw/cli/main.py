@@ -46,7 +46,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--without-check", action="append", metavar="ID", help="Leave out a recommended check (repeatable).")
     p.add_argument("--add-check", action="append", metavar="ID=COMMAND", help="Add a check (repeatable).")
     p.add_argument("--update", action="store_true",
-                   help="Change an existing setup: --commit, --standards, --template, --add-check, --without-check.")
+                   help="Change an existing setup: --commit, --standards, --template, --add-check, --without-check, "
+                        "or a check's scope with --depends-on (and --toolchain, --env) and --evidence.")
+    p.add_argument("--depends-on", action="append", metavar="ID=PATHS",
+                   help="With --update: the paths or globs (comma-separated) a check depends on; results of that check "
+                        "stay current while only other files change (needs --evidence; repeatable).")
+    p.add_argument("--toolchain", action="append", metavar="ID=TOOLS",
+                   help="With --update: tool names (from the environment table) whose recorded versions must not "
+                        "differ for the check's result to stay current (repeatable).")
+    p.add_argument("--env", action="append", metavar="ID=NAMES",
+                   help="With --update: environment variable names that are inputs of the check (value never stored; "
+                        "repeatable).")
+    p.add_argument("--evidence", help="With --depends-on, --toolchain or --env: the owner's exact words approving the "
+                                      "scope (recorded as an A0 attestation, not cryptographic proof).")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("new", parents=[common], help="Create a task (only after an explicit invocation).")

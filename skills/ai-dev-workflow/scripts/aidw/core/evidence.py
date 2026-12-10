@@ -12,6 +12,7 @@ from aidw.adapters.safe_manifest import read_manifest, valid_relative_path
 from aidw.errors import WorkflowError
 from aidw.infra.secrets import assert_no_secrets
 from aidw.infra.text import make_readonly, norm, read_text, write_text
+from aidw.core import rows as rows_core
 from aidw.records.markdown import Doc
 from aidw.store.config import record_template, task_dir
 from aidw.store.state import save_state
@@ -153,9 +154,10 @@ def new_revision(repo: Path, state: dict[str, Any], document: str, target: str) 
     state["evidence_revision"] = {"number": number, "pair": approval_pair(state), "archive": pending["archive"]}
     if document == "spec":
         state["evidence_revision"]["pair"][1] = None
-    state.pop("matrix_context", None)
-    state.pop("audit_context", None)
-    state.pop("report_context", None)
+    for key in ("matrix_context", "matrix_components", "matrix_capture"):
+        state.pop(key, None)
+    _forget_audit(state)
+    _forget_report(state)
     state.pop("evidence_pending", None)
 
 
@@ -292,5 +294,50 @@ def refresh_review(repo: Path, state: dict[str, Any], *, reset_matrix: bool = Fa
             text += "\n" + _marker(state["evidence_revision"]["number"]) + "\n"
         write_text(tdir / name, text)
     if reset_matrix:
-        state.pop("audit_context", None)
-    state.pop("report_context", None)
+        _forget_audit(state)
+    _forget_report(state)
+
+
+def _forget_audit(state: dict[str, Any]) -> None:
+    for key in ("audit_context", "audit_components", "audit_capture"):
+        state.pop(key, None)
+
+
+def _forget_report(state: dict[str, Any]) -> None:
+    for key in ("report_context", "report_components"):
+        state.pop(key, None)
+
+
+def keep_matrix(repo: Path, state: dict[str, Any], note: str) -> list[str]:
+    """Re-entry into TESTING when only the code component changed (F2.5.3, FR-4): the three records are archived for
+    reference as today, the audit and report are reset, and the acceptance matrix stays in place. Check-backed rows
+    are untouched; Passed judgment-based and mixed rows become Not Verified with their text kept and `note` appended.
+    Nothing here writes Passed. Returns the ids of the rows that were downgraded."""
+    tdir = task_dir(repo, state["id"])
+    docs = {name: _safe_read(repo, tdir / name, MAX_ARCHIVE) for name in RECORDS}
+    raw = json.dumps(docs, ensure_ascii=False, indent=2) + "\n"
+    assert_no_secrets(raw, "the review evidence archive")
+    path = tdir / "evidence-history" / f"review-{digest(raw)}.json"
+    if len(raw.encode("utf-8")) > MAX_ARCHIVE:
+        raise WorkflowError("The review evidence archive is too large to renew safely.")
+    if path.parent.resolve() != path.parent:
+        raise WorkflowError("Unsafe evidence archive directory.")
+    if path.exists() or path.is_symlink():
+        if norm(_safe_read(repo, path, MAX_ARCHIVE)) != raw:
+            raise WorkflowError("An existing review archive disagrees with the current records.")
+    else:
+        write_text(path, raw)
+        make_readonly(path)
+    preserve_unresolved(state, docs["audit.md"])
+    for name in ("audit.md", "report.md"):
+        write_text(tdir / name, fresh_record(state, name, docs[name]))
+    text = norm(docs["verification.md"])
+    table = Doc(text).find_table("item", "status", "evidence")
+    changed: list[str] = []
+    if table:
+        lines, changed = rows_core.downgrade_rows(text.split("\n"), table, note)
+        if changed:
+            write_text(tdir / "verification.md", "\n".join(lines))
+    _forget_audit(state)
+    _forget_report(state)
+    return changed

@@ -164,8 +164,15 @@ def update_setup(repo: Path, args: argparse.Namespace) -> int:
                               template=args.template, rules=getattr(args, "rules", None),
                               no_rules=getattr(args, "no_rules", False),
                               without_check=getattr(args, "without_check", None) or (),
-                              add_check=getattr(args, "add_check", None) or ())
+                              add_check=getattr(args, "add_check", None) or (),
+                              depends_on=getattr(args, "depends_on", None) or (),
+                              toolchain=getattr(args, "toolchain", None) or (),
+                              env=getattr(args, "env", None) or (), evidence=getattr(args, "evidence", None))
     print("Updated the AIDevWorkflow settings: " + ", ".join(result["changed"]) + ".")
+    if result.get("declared"):
+        print("Declared scope recorded for: " + ", ".join(result["declared"]) + ". The owner's words are stored as an "
+              "A0 attestation (agent-recorded; not cryptographic proof). Results of these checks are stale until the "
+              "checks run again, and files outside the declaration are not verified.")
     if "checks" in result["changed"]:
         print("Changed or added check commands are unconfirmed until the owner reviews them: `workflow.py trust`.")
     return 0
@@ -470,6 +477,16 @@ def cmd_run(args: argparse.Namespace) -> int:
     entry = result["entry"]
     shown = entry.get("summary") or entry.get("reason") or ""
     print(f"Check '{entry['id']}': {entry['status']}{' — ' + shown if shown else ''} (code {short(entry['fingerprint'], 10)})")
+    if result.get("current_before"):
+        when = result["current_before"].get("at")
+        print("Note: this check already had a current passing result"
+              + (f" recorded {when}" if when else "") + "; this run is recorded as a new result.")
+    scope = entry.get("scope") or {}
+    if scope.get("established") is False:
+        print("Note: the environment of this result is not established (unavailable: "
+              + (", ".join(scope.get("unavailable") or []) or "an input") + "). Running the check again cannot "
+              "resolve that, because the input stays unavailable. Make the input available, ask the owner to "
+              "re-approve a declaration without it, or remove the declaration.")
     if entry.get("failure_kind"):
         print(f"Failure kind: {entry['failure_kind']}" + (f" ({entry['hint']})" if entry.get("hint") else ""))
     log = entry.get("log")

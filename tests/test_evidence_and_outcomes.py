@@ -371,7 +371,8 @@ class RevisionEvidenceTest(WorkflowTestCase):
         self.assertIn("Final report evidence changed", self.wf("close", "favorites", expect=1))
         self.assertIn("Final report evidence changed", self.wf("outcome", "favorites"))
 
-    def test_fixing_source_change_retires_the_existing_matrix(self):
+    def test_fixing_source_change_keeps_the_matrix_and_downgrades_judgment_rows(self):
+        # F2.5.3 deviation D-1: this test pinned the old reset of the whole matrix on a code-only change (FR-4).
         self.to_implementation()
         self.implement_and_test()
         self.wf("stage", "favorites", "AUDIT")
@@ -379,9 +380,14 @@ class RevisionEvidenceTest(WorkflowTestCase):
         self.wf("preflight", "favorites")
         self.write("app.py", "FAVORITES = set()\nprint('changed during fixing')\n")
         self.wf("stage", "favorites", "TESTING", "--reason", "re-test the fix")
-        self.assertNotIn("| AC-1 | Passed", (self.task / "verification.md").read_text())
+        text = (self.task / "verification.md").read_text()
+        self.assertNotIn("| AC-1 | Passed", text)
+        self.assertIn("| AC-1 | Not Verified | unit check `unit` [Not Verified by the engine: the code changed", text)
+        self.assertIn("| DW-1 | Not Verified | inspection of app.py [Not Verified by the engine", text)
+        self.assertNotIn("| Passed |", text.split("## Acceptance matrix", 1)[1].split("## Behavioral", 1)[0])
+        self.assertEqual(1, len(list((self.task / "evidence-history").glob("review-*.json"))))
         self.wf("run", "favorites", "unit")
-        self.assertIn("No verification result", self.wf("stage", "favorites", "AUDIT", expect=1))
+        self.wf("stage", "favorites", "AUDIT")  # the rows exist; Not Verified rows cap the outcome, never pass it
 
     def test_changed_working_plan_blocks_final_report(self):
         self.to_implementation()

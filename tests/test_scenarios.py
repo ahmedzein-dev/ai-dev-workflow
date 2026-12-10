@@ -122,11 +122,13 @@ class Scenarios(WorkflowTestCase):
         self.wf("step", "favorites", "S1", "done")
         self.wf("stage", "favorites", "TESTING", "--reason", "re-test after fixing F-1")
         self.wf("run", "favorites", "unit")
-        # The code changed during FIXING, so the earlier acceptance rows no longer count.
-        self.assertIn("No verification result", self.wf("stage", "favorites", "AUDIT", expect=1))
+        # The code changed during FIXING (F2.5.3, deviation D-2): the rows are kept in place, and each judgment-based
+        # Passed row is returned to Not Verified with its text, so the earlier "Passed" no longer counts.
+        text = (self.task / "verification.md").read_text(encoding="utf-8")
+        self.assertIn("| DW-1 | Not Verified | inspection of app.py", text)
+        self.assertNotIn("| DW-1 | Passed |", text)
         matrix = self.task / "verification.md"
-        matrix.write_text(matrix.read_text(encoding="utf-8").replace(
-            "|------|--------|----------|\n", "|------|--------|----------|\n" + MATRIX_ROWS), encoding="utf-8")
+        matrix.write_text(text.replace("| Not Verified |", "| Passed |"), encoding="utf-8")
         self.wf("stage", "favorites", "AUDIT")
         self.write(".ai-dev-workflow/tasks/favorites/audit.md",
                    FILLED_AUDIT.format(findings=header + "| F-1 | Important | C | Duplicated logic | app.py | Fixed | re-ran unit |\n"))

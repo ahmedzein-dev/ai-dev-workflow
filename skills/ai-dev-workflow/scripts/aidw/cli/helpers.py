@@ -27,6 +27,8 @@ def print_task_view(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], info
     """Compact recommendation first (F1.7.2); with `details` the full prior status block follows."""
     for line in guidance.render(guidance.build(repo, cfg, state, info), info):
         print(line)
+    for note in info.get("scope_notes", []):
+        print(f"Scope: {note}")
     if details:
         print("")
         print("Details:")
