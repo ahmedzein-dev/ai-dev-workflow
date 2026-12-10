@@ -522,6 +522,10 @@ def sc5_adr_benchmark(engine: Path) -> Dict[str, Any]:
             from aidw.core import decisions
             from aidw.core import generic_approvals as approvals
             from aidw.core.gates import approval_status
+            try:
+                from aidw.core.eval_context import read_only_evaluation as read_only
+            except ImportError:
+                read_only = contextlib.nullcontext
             from aidw.store.engineering import EngineeringStore
             root = p.repo.resolve()
             store = EngineeringStore(root)
@@ -564,12 +568,23 @@ def sc5_adr_benchmark(engine: Path) -> Dict[str, Any]:
             p.task_file(task, "plan.md").write_text(PLAN.replace("None — single-module change.", cited), encoding="utf-8")
             p.must("stage", task, "PLAN_APPROVAL")
             p.must("approve", task, "plan", "--evidence", "Plan approved, go ahead")
+            if os.environ.get("AIDW_PROFILE"):
+                import cProfile, pstats
+                _, _, state = api._task(root, task)
+                profiler = cProfile.Profile()
+                with read_only():
+                    profiler.runcall(approval_status, root, state, "plan")
+                pstats.Stats(profiler, stream=sys.stderr).sort_stats("tottime").print_stats(14)
+                profiler = cProfile.Profile()
+                profiler.runcall(p.call, "status", task)
+                pstats.Stats(profiler, stream=sys.stderr).sort_stats("cumulative").print_stats(40)
             samples: List[float] = []
             status_samples: List[float] = []
             for _ in range(6):
                 _, _, state = api._task(root, task)
                 tick = time.perf_counter()
-                approval_status(root, state, "plan")
+                with read_only():       # one read-only invocation; the base engine has no evaluation context
+                    approval_status(root, state, "plan")
                 samples.append(time.perf_counter() - tick)
                 tick = time.perf_counter()
                 p.call("status", task)

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from aidw.api import session_problem, status_line, task_summary
 from aidw.constants import CODE_STAGES, NEXT, RECORDS, REFERENCE, STAGES
+from aidw.core.eval_context import read_only_evaluation
 from aidw.core.evidence import generation
 from aidw.core import minimum_depth
 from aidw.core import guidance
@@ -233,8 +234,9 @@ def hook_claude_prompt(raw: str) -> int:
 
 def cmd_hook(args: argparse.Namespace) -> int:
     raw = sys.stdin.read() if not sys.stdin.isatty() else ""
-    if args.name == "claude-pre-edit":
-        return hook_claude_pre_edit(raw)
-    if args.name == "claude-prompt":
-        return hook_claude_prompt(raw)
+    with read_only_evaluation():  # one evaluation per hook invocation (F2.5.3 FR-14)
+        if args.name == "claude-pre-edit":
+            return hook_claude_pre_edit(raw)
+        if args.name == "claude-prompt":
+            return hook_claude_prompt(raw)
     raise WorkflowError(f"Unknown hook '{args.name}'.")

@@ -41,6 +41,7 @@ from aidw.core import trace as engineering_trace
 from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core import scope as scope_core
+from aidw.core.eval_context import read_only
 from aidw.core.gates import (NOT_ESTABLISHED, approval_status, approved_declaration, audit_components, audit_context, audit_is_current, check_freshness,
                              METRICS_KEY, check_label, consumption_records, context_capture, context_components, metrics_lines, current_scope, current_steps,
                              definition_problem, freshness_problem, matrix_context, plan_steps, report_change_text, report_components, scope_notes,
@@ -741,6 +742,7 @@ def _create_task(root: Path, cfg: Dict[str, Any], task: str, title: str, task_ty
             "read": REFERENCE["DISCOVERY"]}
 
 
+@read_only
 def status(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:
     """Status. Without setup: `setup` (False) and `message`. With `task`: the detailed task summary (`task`, `title`,
     `type`, `stage`, `stage_number`, `status`, `outcome`, `status_line`, `updated_at`, `approvals`, `progress`,
@@ -2161,6 +2163,7 @@ def trust_revoke(*, repo: PathLike, selector: str, agent: str) -> Dict[str, Any]
     return {"revoked": removed}
 
 
+@read_only
 def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:
     """Consistency check of the records (nothing is written). Returns `ok`, `errors`, `warnings`."""
     root = _root(repo)
@@ -2201,6 +2204,7 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
     return {"ok": not errors, "errors": errors, "warnings": warnings, "approval_channels": channels}
 
 
+@read_only
 def outcome(*, repo: PathLike, task: str) -> Dict[str, Any]:
     """Highest final status the evidence allows (nothing is written). Returns `max`, `blocked`, `allowed`,
     `reasons` and the other keys of `compute_outcome`."""

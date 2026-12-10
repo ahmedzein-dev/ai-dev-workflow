@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
 from aidw.errors import WorkflowError
+from aidw.infra.evalmemo import memoized
 from aidw.infra.gitutil import find_repo
 from aidw.infra.secrets import assert_no_secrets
 from aidw.records.engineering import FAMILIES, SCHEMA, identifier, identity, json_bytes, markdown, parse_json, read_markdown, validate
@@ -103,6 +104,10 @@ class EngineeringStore:
         return [folder + n for n in sorted(names) if SINGLE[family].fullmatch(n)]
 
     def _load(self, family: str) -> list[tuple[str, bytes, dict[str, Any]]]:
+        # Read-only evaluation (F2.5.3 FR-14): the validated files of one family are read once per invocation.
+        return memoized("records", (str(self.repo), family), lambda: self._load_files(family))
+
+    def _load_files(self, family: str) -> list[tuple[str, bytes, dict[str, Any]]]:
         results = []
         ids = set()
         for path in self._paths(family):

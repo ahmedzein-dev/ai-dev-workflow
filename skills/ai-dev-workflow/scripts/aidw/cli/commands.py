@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
 from aidw.cli.helpers import print_depth, print_task_view, require_task
+from aidw.core.eval_context import read_only
 from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
 from aidw.infra.gitutil import find_repo
@@ -198,6 +199,7 @@ def cmd_new(args: argparse.Namespace) -> int:
     return 0
 
 
+@read_only
 def cmd_status(args: argparse.Namespace) -> int:
     result = api.status(repo=repo_arg(args), task=args.task)
     if result.get("setup") is False:
@@ -564,6 +566,7 @@ def cmd_decision(args: argparse.Namespace) -> int:
     return 0
 
 
+@read_only
 def cmd_check(args: argparse.Namespace) -> int:
     result = api.check_records(repo=repo_arg(args), task=args.task)
     if args.json:
@@ -579,6 +582,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0 if result["ok"] else 1
 
 
+@read_only
 def cmd_outcome(args: argparse.Namespace) -> int:
     result = api.outcome(repo=repo_arg(args), task=args.task)
     if args.json:

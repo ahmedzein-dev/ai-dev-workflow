@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from aidw.errors import WorkflowError
+from aidw.infra.evalmemo import invalidate
 
 
 def now_iso() -> str:
@@ -40,6 +41,7 @@ def write_text(path: Path, text: str) -> None:
 
 
 def write_bytes(path: Path, data: bytes, *, parent_fd: Optional[int] = None) -> None:
+    invalidate()  # a write boundary: a read-only evaluation memoizes nothing after it (F2.5.3 FR-14)
     if parent_fd is None:
         path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")

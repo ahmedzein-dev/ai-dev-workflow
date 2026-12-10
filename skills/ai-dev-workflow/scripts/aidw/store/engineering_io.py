@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Iterator, Optional
 
 from aidw.errors import WorkflowError
+from aidw.infra.evalmemo import invalidate
 from aidw.infra.text import write_bytes
 
 MAX_FILE = 2_000_000
@@ -84,6 +85,7 @@ def read(repo: Path, rel: str) -> Optional[bytes]:
 
 
 def replace(repo: Path, rel: str, value: bytes, expected: Optional[bytes]) -> None:
+    invalidate()  # a write boundary (F2.5.3 FR-14)
     if len(value) > MAX_FILE:
         raise WorkflowError("Engineering file exceeds its size limit.")
     try:

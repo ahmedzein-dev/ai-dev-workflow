@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set
 from aidw.constants import RECORDS, SKILL_NAME
 from aidw.errors import WorkflowError
+from aidw.infra.evalmemo import memoized
 from aidw.infra.text import norm, now_iso
 
 
@@ -36,6 +37,11 @@ def git_ok(repo: Path, args: Sequence[str]) -> bool:
 
 
 def find_repo(start: Optional[str]) -> Path:
+    """The repository root of `start`; inside one read-only evaluation (F2.5.3 FR-14) it is looked up once."""
+    return memoized("repo-root", (start, os.getcwd()), lambda: _find_repo(start))
+
+
+def _find_repo(start: Optional[str]) -> Path:
     base = Path(start).expanduser() if start else Path.cwd()
     base = base.resolve()
     if base.is_file():

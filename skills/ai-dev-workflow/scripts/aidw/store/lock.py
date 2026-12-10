@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Dict, Iterator, Optional, Sequence, Tuple
 
 from aidw.errors import WorkflowError
+from aidw.infra.evalmemo import memoized
 from aidw.infra.gitutil import git_ok, run_git
 from aidw.store.config import records_dir
 from aidw.store.engineering_io import checked
@@ -24,11 +25,16 @@ _IGNORE_RULE = b"/.ai-dev-workflow/.locks/\n"
 
 
 def _ensure_lock_ignored(repo: Path) -> None:
-    """Keep lock metadata out of Git even in projects created by an older engine."""
+    """Keep lock metadata out of Git even in projects created by an older engine. Inside a read-only evaluation the
+    probe runs once per repository."""
+    memoized("lock-ignored", str(repo), lambda: _ensure_lock_ignored_now(repo))
+
+
+def _ensure_lock_ignored_now(repo: Path) -> bool:
     samples = (".ai-dev-workflow/.locks/active.lock",
                ".ai-dev-workflow/.locks/task-" + "0" * 64 + ".lock")
     if all(git_ok(repo, ["check-ignore", "-q", "--", sample]) for sample in samples):
-        return
+        return True
     exclude_rel = run_git(repo, ["rev-parse", "--git-path", "info/exclude"]).strip()
     exclude = Path(exclude_rel)
     if not exclude.is_absolute():
@@ -44,6 +50,7 @@ def _ensure_lock_ignored(repo: Path) -> None:
             os.fsync(handle.fileno())
     if not all(git_ok(repo, ["check-ignore", "-q", "--", sample]) for sample in samples):
         raise WorkflowError("Task locks cannot be excluded from Git; inspect this repository before writing records.")
+    return True
 
 
 def _lock_path(repo: Path, task: Optional[str]) -> Path:

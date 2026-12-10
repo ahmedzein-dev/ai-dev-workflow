@@ -1,6 +1,7 @@
 """Hash-bound engineering approvals with one publication point per scope."""
 from __future__ import annotations
 
+import copy
 import hashlib
 import re
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core import decisions
 from aidw.core.approval_review import read_review_text
 from aidw.errors import WorkflowError
+from aidw.infra.evalmemo import invalidate, memoized
 from aidw.infra.secrets import assert_no_secrets
 from aidw.infra.text import now_iso
 from aidw.records.engineering import identity, json_bytes, parse_json
@@ -175,6 +177,7 @@ class Review:
 
 
 def prepare(repo: Path, scope: str, targets: Sequence[str] = ()) -> Review:
+    invalidate()  # the review and its confirmation always evaluate fresh (F2.5.3 FR-14, EC-21)
     scope = _scope(scope)
     store = EngineeringStore(repo)
     targets = _members(scope, targets)
@@ -186,6 +189,7 @@ def prepare(repo: Path, scope: str, targets: Sequence[str] = ()) -> Review:
 
 
 def confirm(repo: Path, reviewed: Review, token: str, *, evidence: str) -> dict[str, Any]:
+    invalidate()  # the review and its confirmation always evaluate fresh (F2.5.3 FR-14, EC-21)
     """Record supplied evidence through A0."""
     return _confirm(repo, reviewed, token, evidence=evidence, channel="A0")
 
@@ -233,6 +237,12 @@ def _confirm(repo: Path, reviewed: Review, token: str, *, evidence: str, channel
 
 
 def status(repo: Path, scope: str, targets: Sequence[str] = (), *, history: bool = False) -> dict[str, Any]:
+    # Inside one read-only evaluation (F2.5.3 FR-14) the same scope is evaluated once; a copy is returned each time.
+    return copy.deepcopy(memoized("approval-status", (str(repo), scope, tuple(targets), history),
+                                  lambda: _status(repo, scope, targets, history=history)))
+
+
+def _status(repo: Path, scope: str, targets: Sequence[str] = (), *, history: bool = False) -> dict[str, Any]:
     scope = _scope(scope)
     store = EngineeringStore(repo)
     requested = _members(scope, targets) if targets or scope.startswith("single:") else None
