@@ -262,6 +262,10 @@ repository. If the engine cannot verify an input or observes changes during exec
 does not record a fresh success. Untracked external services and transient input changes
 between observations can still require a fresh run.
 
+### How checks run
+
+`run` starts each configured check through the engine's process runner: no shell, its own process group (a job object on Windows), standard input closed, output captured in temporary files. When `timeout_s` passes, the whole process tree is stopped, not only the direct child; a background process a check leaves behind after a normal exit is terminated. If the engine cannot confirm that the tree is gone, or an analyzer check's output is longer than the retained limit (32 MiB), the check is recorded `blocked` and never passed. See `docs/security.md` for what the temporary output files can contain.
+
 ### Review engineering depth
 
 Run `workflow.py depth TASK` to see the recommended L0–L3 level, evidence,

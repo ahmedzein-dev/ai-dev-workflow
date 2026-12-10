@@ -25,7 +25,8 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, FEATURE_MODE, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
 from aidw.core.approval_review import ApprovalReview, read_review_text
-from aidw.core.checks import analyzer_key, analyzer_verdict, builtin_check, execute, last_line, regenerate_check_block
+from aidw.core.checks import (TRUNCATED_ERROR, analyzer_key, analyzer_verdict, builtin_check, execute, last_line,
+                              regenerate_check_block)
 from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
@@ -1402,7 +1403,14 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 if change_set(root, base, state.get("excluded", []))["task"] and not force:
                     raise WorkflowError("Code already changed since implementation started; a baseline now would hide new "
                                         "issues. Use --force only if the user agrees.")
-            code, output, duration, error = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)))
+            ran = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)))
+            code, output, duration, error = ran
+            run = getattr(ran, "result", None)  # structured result; absent when `execute` is replaced by a test double
+            truncated = bool(run and run.output_truncated)
+            if run is not None and truncated and run.error is None:
+                code, output, error = run.code, run.output, None  # complete verdict inputs are the exit code and the tail
+            if chosen.get("parser") and not error and (truncated or (run is not None and run.cleanup_failed)):
+                error = TRUNCATED_ERROR if truncated else "the process tree could not be stopped completely"
             command_text = redact(" ".join([chosen["command"], *extra_args]))
             entry.update(command=command_text, duration_s=round(duration, 1), exit_code=code)
             if error:
@@ -1455,8 +1463,10 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                         else:
                             entry.update(status="failed", summary=summary)
                 else:
+                    note = (f"; output truncated at {run.output_bytes} bytes (sha256 {(run.output_sha256 or '')[:12]})"
+                            if run is not None and truncated else "")
                     entry.update(status="passed" if code == 0 else "failed",
-                                 summary=(f"exit {code}: " if code else "") + last_line(output))
+                                 summary=((f"exit {code}: " if code else "") + last_line(output))[:500 - len(note)] + note)
             status = entry.get("status")
             if (status == "failed" and (error or code != 0)) or (status == "blocked" and error):
                 kind, hint = failure_kind(code, error, "" if error else output)

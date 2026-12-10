@@ -5,14 +5,14 @@ import json
 import locale
 import os
 import re
-import subprocess
-import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from aidw.core.command import command_problem, failure_kind, resolve_executable, split_command  # noqa: F401
 from aidw.core.gates import latest_results
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import change_set, file_at
+from aidw.infra.process import run_process
 from aidw.infra.secrets import redact
 from aidw.infra.text import read_text, short, write_text
 from aidw.store.config import task_dir
@@ -153,29 +153,67 @@ def decode_command_output(data: bytes) -> str:
         return data.decode(locale.getpreferredencoding(False), errors="replace")
 
 
-def execute(repo: Path, command: str, extra: Sequence[str], timeout: int) -> Tuple[Optional[int], str, float, Optional[str]]:
+@dataclass(frozen=True)
+class ExecutionResult:
+    """What one check execution produced. `output_truncated` is the only truthful signal that the output is
+    incomplete; callers never infer it from the output text."""
+    code: Optional[int]
+    output: str
+    duration_s: float
+    error: Optional[str]
+    timed_out: bool = False
+    output_truncated: bool = False
+    output_bytes: int = 0
+    output_sha256: Optional[str] = None
+    leftover_terminated: bool = False
+    cleanup_failed: bool = False
+
+
+TRUNCATED_ERROR = "the output exceeded the retained limit; nothing was verified"
+
+
+def execute_detailed(repo: Path, command: str, extra: Sequence[str], timeout: int) -> ExecutionResult:
     try:
         tokens = split_command(command) + list(extra)
     except ValueError as exc:
-        return None, "", 0.0, f"the command could not be parsed: {exc}"
+        return ExecutionResult(None, "", 0.0, f"the command could not be parsed: {exc}")
     if not tokens:
-        return None, "", 0.0, "the command is empty"
+        return ExecutionResult(None, "", 0.0, "the command is empty")
     executable = resolve_executable(tokens[0], repo)
     has_path = "/" in tokens[0] or os.sep in tokens[0]
     if not executable:
         if has_path and (os.path.exists(tokens[0]) or os.path.exists(repo / tokens[0])):
-            return None, "", 0.0, f"'{tokens[0]}' exists but is not executable"
-        return None, "", 0.0, f"'{tokens[0]}' was not found on PATH"
+            return ExecutionResult(None, "", 0.0, f"'{tokens[0]}' exists but is not executable")
+        return ExecutionResult(None, "", 0.0, f"'{tokens[0]}' was not found on PATH")
     tokens[0] = executable
-    started = time.time()
     try:
-        proc = subprocess.run(tokens, cwd=str(repo), capture_output=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return None, "", float(timeout), f"it timed out after {timeout} seconds"
-    except OSError as exc:
-        return None, "", 0.0, f"it could not start: {exc}"
-    return proc.returncode, decode_command_output(proc.stdout or b"") + \
-        decode_command_output(proc.stderr or b""), time.time() - started, None
+        result = run_process(tokens, cwd=repo, timeout=timeout)
+    except ValueError as exc:  # a check's timeout_s outside 1..604800 or an invalid argument: recorded, never a crash
+        return ExecutionResult(None, "", 0.0, f"the check could not be started: {exc}")
+    return ExecutionResult(result.returncode, result.output, result.duration_s, result.error, result.timed_out,
+                           result.output_truncated, result.output_bytes, result.output_sha256,
+                           result.leftover_terminated, result.cleanup_failed)
+
+
+class ExecuteResultTuple(tuple):
+    """The four values `(code, output, duration, error)` plus, as `.result`, the structured ExecutionResult.
+    It compares and unpacks as the plain four-value tuple, so the public contract of `execute` is unchanged."""
+    result: ExecutionResult
+
+    def __new__(cls, values: Tuple[Any, ...], result: ExecutionResult) -> "ExecuteResultTuple":
+        item = super().__new__(cls, values)
+        item.result = result
+        return item
+
+
+def execute(repo: Path, command: str, extra: Sequence[str], timeout: int) -> Tuple[Optional[int], str, float, Optional[str]]:
+    """The four-value contract kept from before. Truncated output is returned as an error so no caller that
+    only reads the four values can take partial output for complete output; `run_check` reads the structured
+    `.result` (never the text) to tell truncation from failure."""
+    result = execute_detailed(repo, command, extra, timeout)
+    if result.error is None and result.output_truncated:
+        return ExecuteResultTuple((None, "", result.duration_s, TRUNCATED_ERROR), result)
+    return ExecuteResultTuple((result.code, result.output, result.duration_s, result.error), result)
 
 
 def last_line(output: str) -> str:

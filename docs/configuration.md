@@ -45,7 +45,7 @@ the one-line description shown during setup.
 | `required` | Must have a fresh result before the audit and for a Completed status |
 | `when` | Makes a required check conditional; the agent may then record it as not applicable, with a reason |
 | `accepts_args` | Allows extra arguments: `run <task> test -- path/to/test` |
-| `timeout_s` | Default 1800 |
+| `timeout_s` | Default 1800; from 1 to 604800 (a value outside that range records the check `blocked`). When it passes, the whole process tree of the check is stopped (SIGTERM to the process group, 5 seconds of grace, then SIGKILL; a job object on Windows), not only the direct child. The check's standard input is closed, and a background process it leaves running after a normal exit is terminated |
 | `parser` | `dart-analyzer`: counts issues by severity (Dart/Flutter analyzer output) and accepts the run only when the output is recognized, has a summary line, its issue count matches the parsed lines and the exit code is the one that output implies. Verified with Dart 3.14.0 and Flutter 3.50.0 default (human) format; `--format=machine` is not supported. If your SDK prints something different, the run fails closed: report the output and `--version` |
 | `fail_on` | For the analyzer parser: any of `error`, `warning`, `info`, and `new` (issues not in the baseline) |
 | `builtin` | Instead of a command: `json-key-parity` (with `files`), `rule-scan`, `manifest-diff` (with `files`) |

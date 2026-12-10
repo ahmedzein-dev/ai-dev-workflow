@@ -99,6 +99,19 @@ class PackageStructureTest(unittest.TestCase):
         for name in graph:
             visit(name, [])
 
+    def test_the_process_runner_imports_no_engine_module_and_is_the_check_path_entry_point(self) -> None:
+        engine = SCRIPTS / "aidw"
+        tree = ast.parse((engine / "infra" / "process.py").read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            names = [node.module or ""] if isinstance(node, ast.ImportFrom) else (
+                [alias.name for alias in node.names] if isinstance(node, ast.Import) else [])
+            for name in names:
+                self.assertFalse(name == "aidw" or name.startswith("aidw."), f"process.py imports {name}")
+        checks = (engine / "core" / "checks.py").read_text(encoding="utf-8")
+        self.assertNotIn("import subprocess", checks)
+        self.assertNotIn("subprocess.run", checks)
+        self.assertIn("run_process(", checks)
+
     def test_entry_point_holds_no_engine_logic(self) -> None:
         tree = ast.parse((SCRIPTS / "workflow.py").read_text(encoding="utf-8"))
         definitions = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
