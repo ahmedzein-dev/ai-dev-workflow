@@ -171,6 +171,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true")
     p.add_argument("--blocked", metavar="REASON", help="Record that the check cannot run here, and why.")
     p.add_argument("--not-applicable", metavar="REASON", help="Record that a conditional check does not apply, and why.")
+    p.add_argument("--keep-log", action="store_true",
+                   help="Also keep this run's redacted output in a log file outside the project (off by default).")
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("trust", parents=[common],

@@ -182,6 +182,15 @@ and digests are removed, and a key-like or long mixed tag is replaced by `[tag w
 `discover` and the setup
 recommendations are unchanged.
 
+## Check evidence and logs
+
+Each check result that started a process records where it ran (`environment`, captured before the run) and a digest of
+the complete output. Add `--keep-log` to `run` to also keep the redacted output in a log file outside the project:
+`workflow.py run <task> <check> --keep-log`. The task record names the log file and its digests; see `docs/security.md`
+(Check evidence and optional logs) for what is recorded, where the log lives and how many are kept (20 per project).
+`step <task> <step> done` prints a warning when a step is credited with no files only because an earlier step mark
+already took the changes; mark each step as it finishes, or name its files with `--files`.
+
 ## Task-state migration and recovery
 
 Existing schema-1 tasks continue unchanged. This version has no production conversion to schema 2, so a preview

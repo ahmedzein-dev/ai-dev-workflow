@@ -53,6 +53,15 @@ the one-line description shown during setup.
 Results are recorded in `state.json` and summarized in `verification.md`, each with a fingerprint of the code. When
 the code changes, the result is stale. Commits do not change the fingerprint.
 
+### Evidence recorded with a result and optional logs
+
+No configuration key controls the evidence. A result whose process started records `environment` (HEAD, operating
+system, engine Python and the tool versions the project declares in `.tool-versions`, `.python-version`, `.nvmrc`,
+`.node-version`, `package.json`, `pubspec.yaml` and `pyproject.toml`; never probed) and the runner's output digest.
+`workflow.py run <task> <id> --keep-log` (a command-line option only, off by default, not for built-in checks) keeps
+the redacted output in a log outside the project; nothing in `config.json` or an environment variable can turn it on
+or move it. See `docs/security.md` (Check evidence and optional logs).
+
 ### Built-in checks
 
 - **`json-key-parity`** — the listed JSON files (for example translation files) must have the same keys. Gaps that

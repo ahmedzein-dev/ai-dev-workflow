@@ -450,6 +450,8 @@ def cmd_step(args: argparse.Namespace) -> int:
                       files=args.files, note=args.note)
     print(f"{result['step']} marked {result['status']} ({len(result['files'])} file(s) attributed). "
           f"Progress: {result['done']}/{result['total']} steps done.")
+    if result.get("warning"):
+        print("Warning: " + result["warning"])
     return 0
 
 
@@ -457,7 +459,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     try:
         result = api.run_check(repo=repo_arg(args), task=args.task, check=args.check, agent=agent_name(args),
                                extra=args.extra or (), baseline=args.baseline, force=args.force, blocked=args.blocked,
-                               not_applicable=args.not_applicable)
+                               not_applicable=args.not_applicable, keep_log=args.keep_log)
     except BaseException as exc:
         tail = getattr(exc, "output_tail", None)
         if tail:
@@ -470,6 +472,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"Check '{entry['id']}': {entry['status']}{' — ' + shown if shown else ''} (code {short(entry['fingerprint'], 10)})")
     if entry.get("failure_kind"):
         print(f"Failure kind: {entry['failure_kind']}" + (f" ({entry['hint']})" if entry.get("hint") else ""))
+    log = entry.get("log")
+    if log:
+        print("Log kept (redacted" + (", incomplete" if log.get("incomplete") else "") + f"): {log['file']}"
+              if log.get("file") else f"No log was kept: {log.get('unavailable')}.")
     return 0 if result["recorded_on_purpose"] or entry["status"] in ("passed", "preexisting", "baseline") else 1
 
 

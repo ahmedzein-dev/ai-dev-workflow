@@ -72,6 +72,32 @@ Use disposable repositories and synthetic identities. These are design cases and
 
 The engine starts check commands (and, later, signing tools) through one runner, `aidw/infra/process.py` `run_process`. It never uses a shell. The program runs in its own process group (a job object on Windows, created suspended and resumed only after it is inside the job, so it can start no child outside it). On timeout the whole group or job is stopped; after a normal exit any leftover member is terminated. If containment or cleanup cannot be established or confirmed, the result carries an error and the engine records the check `blocked`, never passed. Output goes to anonymous owner-only temporary files, never pipes, so a program cannot block on a full pipe; at most `max_output_bytes` (default 32 MiB) of it is retained and a SHA-256 covers all of it (measured on macOS with Python 3.13 with `tracemalloc`: peak Python memory is about 2 times the cap for ASCII output and up to about 8 times the cap in the worst case, for example 4-byte characters or invalid bytes, because the retained bytes are read, decoded and joined; at the 32 MiB default that is up to about 256 MiB, against the whole output held before). Reading the finished output files for the digest takes time proportional to what the program wrote and is not counted in the timeout. **That cap bounds memory and retained output, not temporary disk use**, which equals what the program writes (bounded by its timeout and the free space). The temporary files can hold secret-bearing output while the program runs; the runner never writes them into a record or log, they are closed on every path, and no secure erasure is claimed. A truncated result is never a pass for a check that has an output parser. A deliberately detached process (a new session or its own job) is outside the cleanup guarantee, and on a host whose init process does not reap orphans cleanup may be reported as unconfirmed (fail closed). The runner reads no keys or passphrases and confers no authority: key custody for signed approvals stays in the F2.3.2 decision.
 
+## Check evidence and optional logs (F2.5.1)
+
+A check result that started a process records an `environment` object, captured once before the process starts and
+never re-read afterwards: the Git HEAD, the operating system name, release and machine, the engine's own Python
+version, and the tool versions the project **declares** in `.tool-versions`, `.python-version`, `.nvmrc`,
+`.node-version`, `package.json` (`engines`, `packageManager`), `pubspec.yaml` and `pyproject.toml`. These are never
+observed runtime versions: every entry carries `basis: "project-configuration"` and is `declared` (an exact version),
+`constraint` (a range) or `unavailable` (with a reason). No program is run to find a version. The files are read as
+ordinary files inside the project only (no links, directories or devices), at most 64 KiB, as UTF-8, and a value that
+looks like a secret is dropped. The record holds no path, user name, host name or environment value. The runner's
+SHA-256 and byte count of the complete original output, and whether it was truncated, are recorded as `output_sha256`,
+`output_bytes` and `output_truncated`; they are never recomputed from the shown excerpt.
+
+`run <task> <check> --keep-log` (off by default; not available for built-in checks) also writes the redacted output to
+a log file outside the project, under `<account home>/.ai-dev-workflow/logs/<project key>/`, where the account home
+comes from the operating-system account record. The output is redacted, cut to its head and tail within 1 MiB with a
+visible marker, and the exact final bytes are validated (UTF-8, within the cap, no secret-like text) before they are
+written to a private temporary file and renamed to a unique name. The directory and file are owner-only on POSIX and
+sit under the profile directory (inheriting its access list) on Windows; a directory that is linked, inside the project,
+owned by someone else or writable by others means no log. The task record names the log file only (never a directory)
+with `sha256` and `bytes` of the redacted file, `redacted: true`, `incomplete` (the log or the runner's output was cut)
+and `original_output_sha256`: two digests for two different byte streams. At most 20 logs are kept per project across
+all tasks and writers (newest first by modification time then name; only ordinary files that match the log name
+pattern are ever removed). A log that cannot be written is recorded as `unavailable` with a reason; the check result is
+recorded either way. Freshness, fingerprints and input identity are unchanged by any of these fields.
+
 ## Recommended order
 
 | Option | Security and privacy | Recovery, offline and cross-agent use | Owner effort |

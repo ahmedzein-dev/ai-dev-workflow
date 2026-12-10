@@ -29,6 +29,8 @@ from aidw.core.checks import (TRUNCATED_ERROR, analyzer_key, analyzer_verdict, b
                               regenerate_check_block)
 from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import trust as trust_core
+from aidw.core import environment as environment_core
+from aidw.infra import process as process_runner
 from aidw.core import depth as task_depth
 from aidw.core import evidence as ev
 from aidw.core import baseline as requirement_baseline
@@ -47,12 +49,14 @@ from aidw.core.spec import plan_check as _plan_check
 from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
 from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
-from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline
+from aidw.infra.gitutil import change_set, code_fingerprint, find_repo, git_baseline, git_proc
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
 from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, TOPIC_ID, checked_text
 from aidw.records.markdown import Doc
 from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
+from aidw.store.logs import LogUnavailable, write_log
+from aidw.store.metadata import read_project_metadata
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
 from aidw.store.lock import locked_records
 from aidw.store import trust as trust_store
@@ -1326,7 +1330,15 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
     changes = change_set(root, base, state.get("excluded", []))["task"] if base else {}
     last = (state.get("last_checkpoint") or {}).get("changes") or {}
     changed = sorted({p for p, h in changes.items() if last.get(p) != h} | {p for p in last if p not in changes})
-    attributed = [f.strip() for f in (files or "").split(",") if f.strip()] or changed
+    explicit = [f.strip() for f in (files or "").split(",") if f.strip()]
+    attributed = explicit or changed
+    warning = None
+    previous = (state.get("checkpoints") or [{}])[-1]
+    if status == "done" and not explicit and not changed and previous.get("kind") == "step":
+        warning = (f"{step} was credited with no files: nothing changed since the last checkpoint, which was itself a "
+                   "step mark. Steps marked together after the work are not attributed separately, and attribution is "
+                   "never reconstructed afterwards (the earlier step keeps the files it was credited with). Mark each "
+                   "step as it finishes, or name its files with --files.")
     if note:
         assert_no_secrets(note, "the step note")
     state["progress"][step] = {"status": status, "files": attributed, "note": (note or "").strip(),
@@ -1335,15 +1347,37 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
     add_history(state, "step", agent, step=step, status=status)
     save_state(root, state)
     done = sum(1 for s in steps if state["progress"].get(s, {}).get("status") == "done")
-    return {"step": step, "status": status, "files": attributed, "done": done, "total": len(steps)}
+    result: Dict[str, Any] = {"step": step, "status": status, "files": attributed, "done": done, "total": len(steps)}
+    if warning:
+        result["warning"] = warning
+    return result
+
+
+def _observe_environment(root: Path) -> Optional[Dict[str, Any]]:
+    """HEAD and project metadata as observed now. Never raises: a failure means no environment object."""
+    try:
+        head = git_proc(root, ["rev-parse", "--verify", "-q", "HEAD"]).stdout.strip() or None
+        return environment_core.environment_record(head, environment_core.tools_from(read_project_metadata(root, environment_core.FILES,
+                                                                                                  environment_core.MAX_FILE_BYTES)))
+    except Exception:  # evidence is additive: never let it stop a check from being recorded
+        return None
+
+
+def _keep_log(root: Path, task: str, check: str, run: Any) -> Dict[str, Any]:
+    try:
+        return write_log(root, task, check, run.output, run.output_truncated, run.output_sha256 or "")
+    except LogUnavailable as exc:
+        return {"unavailable": str(exc)}
 
 
 def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Sequence[str] = (),
               baseline: bool = False, force: bool = False, blocked: Optional[str] = None,
-              not_applicable: Optional[str] = None) -> Dict[str, Any]:
+              not_applicable: Optional[str] = None, keep_log: bool = False) -> Dict[str, Any]:
     """Run a configured check (or an extra command) and record the evidence. Returns `entry` (the recorded result:
     `id`, `status`, `summary`, `reason`, `fingerprint`, …), `output_tail` (the last 120 output lines, redacted;
     empty when nothing ran) and `recorded_on_purpose` (True for --blocked or --not-applicable).
+
+    `keep_log` (off by default) also writes the redacted output to a log file outside the project.
 
     If anything fails after the command ran, the exception carries the output in its `output_tail` attribute."""
     _check_agent(agent)
@@ -1410,6 +1444,8 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                                         "issues. Use --force only if the user agrees.")
             if confirmed is None:  # unreachable: the trust gate above ran for every command-bearing check
                 raise WorkflowError("Check '%s' was not run: its command was not confirmed." % chosen["id"])
+            # F2.5.1 (contract C6), part 1: observe HEAD and the project's metadata once, before the process starts.
+            observed = _observe_environment(root)
             ran = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)), expected=confirmed)
             code, output, duration, error = ran
             run = getattr(ran, "result", None)  # structured result; absent when `execute` is replaced by a test double
@@ -1482,6 +1518,18 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                     entry["hint"] = hint
                 if kind == "signal" and code is not None:
                     entry["signal"] = -code
+            # F2.5.1 (contract C6), part 2: additive evidence for a run whose process started.
+            started = ((run.code is not None or run.timed_out
+                        or run.error in (process_runner.CONTAINMENT_ERROR, process_runner.READ_ERROR))
+                       if run is not None else code is not None)
+            if started and observed is not None and not baseline:
+                entry["environment"] = observed
+            if started and run is not None and not baseline:
+                if run.output_sha256 is not None:  # never a made-up digest when the output could not be read
+                    entry.update(output_sha256=run.output_sha256, output_bytes=run.output_bytes,
+                                 output_truncated=run.output_truncated)
+                if keep_log and run.output_sha256 is not None:
+                    entry["log"] = _keep_log(root, task, chosen["id"], run)
         if entry.get("reason"):
             assert_no_secrets(entry["reason"], "the reason")
         with locked_records(root, (task,)):
