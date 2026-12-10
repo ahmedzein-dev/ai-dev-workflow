@@ -7,8 +7,8 @@
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.2 (owner directive: continue the approved parallel execution; spec and plan approvals are required before implementation)",
   "stage": "FINAL_REPORT",
-  "status": "active",
-  "outcome": null,
+  "status": "closed",
+  "outcome": "Completed",
   "template": {
     "path": ".ai-dev-workflow/templates/spec-kit.md",
     "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
@@ -462,6 +462,25 @@
       "exit_code": 0,
       "status": "passed",
       "summary": "OK (skipped=8)",
+      "fingerprint": "e8c33ea9c66e029bb78add91bd660b3850f3496bd674d0120d5d2b28bf74e25b"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-10T04:04:10Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "61ac7dda0d3c1fe099c10a1bf437fa2486946a44360daf5ca25a48e975bdb5a7",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 730 files: no findings.",
       "fingerprint": "e8c33ea9c66e029bb78add91bd660b3850f3496bd674d0120d5d2b28bf74e25b"
     }
   ],
@@ -941,6 +960,41 @@
       "agent": "claude-code",
       "from": "AUDIT",
       "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-10T04:04:09Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FINAL_REPORT",
+      "to": "TESTING",
+      "reason": "Recording CI results for the exact candidate in the acceptance matrix"
+    },
+    {
+      "at": "2026-12-10T04:04:11Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T04:04:18Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-10T04:04:24Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-10T04:04:39Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed"
     }
   ],
   "baseline": {
@@ -955,7 +1009,7 @@
       "captured_at": "2026-12-09T18:32:44Z"
     }
   },
-  "updated_at": "2026-12-10T03:34:49Z",
+  "updated_at": "2026-12-10T04:04:39Z",
   "depth": {
     "observations": [
       {
@@ -1010,6 +1064,7 @@
     "F-9": "Minor",
     "F-10": "Minor"
   },
-  "audit_context": "594f8619485224cafbeabfcf19c6d10c38093584b3d8deca7bc307fc47667a22",
-  "report_context": "530b565e3bca048ef9d10203723d1a3340a33f268b3b4277809b049fbb9c1c56"
+  "audit_context": "65a482e2a75d0aafc190857ca4a7be7dcfe444bf826e796cc8ba57106e473116",
+  "report_context": "c642de55ed98fd7361e31fab66e6eb4229eebda7fd2d1b76be7e8defe0d2b958",
+  "closed_at": "2026-12-10T04:04:39Z"
 }

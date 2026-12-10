@@ -7,7 +7,7 @@ Written by `workflow.py run`; do not edit between the markers.
 <!-- aidw:checks:start -->
 | Check | Status | Summary | Code fingerprint | When | Agent |
 |---|---|---|---|---|---|
-| privacy | passed | Scanned 730 files: no findings. | `e8c33ea9c6` | 2026-12-10T03:24:00Z | claude-code |
+| privacy | passed | Scanned 730 files: no findings. | `e8c33ea9c6` | 2026-12-10T04:04:10Z | claude-code |
 | unit | passed | OK (skipped=8) | `e8c33ea9c6` | 2026-12-10T03:24:01Z | claude-code |
 <!-- aidw:checks:end -->
 
@@ -28,9 +28,9 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | AC-7 | Passed | check:unit — test_a_leftover_background_process_is_terminated_after_a_normal_exit |
 | AC-8 | Passed | check:unit — existing check tests unchanged (test_check_integrity, test_analyzer_verdict, test_evidence_and_outcomes, test_state_store), ExecuteContractTest, help golden test |
 | AC-9 | Passed | check:unit — RunCheckEvidenceTest and RealRunnerThroughRunCheckTest (truncated, unclean tree and containment failure blocked; marker text is not truncation; no-parser checks keep the exit-code verdict) |
-| AC-10 | Not Verified | CI matrix not yet complete on the exact candidate |
+| AC-10 | Passed | check:unit — CI run 48465459531 on the exact candidate (1e9bbd2): lint, Ubuntu 24.04, macOS and Windows with Python 3.9 and 3.13 all passed |
 | AC-11 | Passed | check:unit — test_package.test_the_process_runner_imports_no_engine_module_and_is_the_check_path_entry_point and the existing layer test |
-| AC-12 | Not Verified | Windows branches proven only by the Windows CI job |
+| AC-12 | Passed | check:unit — POSIX fault injection and the 50x test pass locally; on Windows CI the job-object, suspended-start and NtResumeProcess paths ran for real (50x grandchild test, timeout kill of a grandchild, interrupt, leftover termination, handle-count test) and passed |
 | AC-13 | Passed | check:unit — ExecuteContractTest.test_execute_detailed_carries_structured_truncation; RealRunnerThroughRunCheckTest |
 | AC-14 | Passed | check:unit — temp-file create/read failure tests and the descriptor-leak test; disk use is documented as the program's own output (no disk limit claimed) |
 | AC-15 | Passed | check:unit — InputTest.test_large_input_that_is_never_read_does_not_bypass_the_timeout; echo test with input_text |
@@ -45,7 +45,7 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | EC-7 | Passed | check:unit — AC-4 test |
 | EC-8 | Passed | check:unit — StartFailureTest.test_a_signal_death_reports_the_signal (POSIX) |
 | EC-9 | Passed | check:unit — AC-7 test; detached processes documented in docs/security.md |
-| EC-10 | Not Verified | Windows only: proven only by the Windows CI job |
+| EC-10 | Passed | check:unit — platform-neutral attach-failure injection passes; the real Windows job-object path passed on the Windows CI jobs; forced job-creation, assignment and resume failures are exercised only by the platform-neutral injection, not by patched ctypes calls |
 | EC-11 | Passed | check:unit — ValidationTest; ExecuteContractTest.test_an_out_of_range_timeout_is_an_error_result_never_an_exception |
 | EC-12 | Passed | check:unit — interruption tests (while waiting; during the grace period) |
 | EC-13 | Passed | check:unit — RealRunnerThroughRunCheckTest.test_truncated_analyzer_output_is_blocked |
@@ -54,10 +54,10 @@ for Blocked and Not Verified it says why. A check that did not run is never Pass
 | EC-16 | Passed | check:unit — AC-14 tests |
 | EC-17 | Passed | check:unit — FailClosedTest and the unconfirmed-cleanup test through run_check |
 | EC-18 | Passed | check:unit — AC-15 test |
-| DW-1 | Passed | All requirements implemented (S1 to S8 recorded done); review findings fixed |
+| DW-1 | Passed | check:unit — all requirements implemented (S1 to S8 recorded done); review findings fixed |
 | DW-2 | Passed | check:unit — tests/test_process.py and the existing check tests |
 | DW-3 | Passed | Usage guide, security reference, configuration reference and CHANGELOG updated; help golden byte-identical (check:unit golden test) |
-| DW-4 | Not Verified | Supported-platform CI not yet complete on the exact candidate |
+| DW-4 | Passed | check:unit, check:privacy — full suite, privacy, Ruff and Mypy pass locally and in CI run 48465459531 on the exact candidate (Ubuntu, macOS, Windows; Python 3.9 and 3.13) |
 
 ## Behavioral checks
 
@@ -65,4 +65,4 @@ Happy paths and error scenarios are exercised by `tests/test_process.py` against
 
 ## Limitations
 
-Supported-platform CI has not completed on the exact candidate; see the rows marked Not Verified.
+Forced Windows job-creation, assignment, resume and cleanup failures are covered only by the platform-neutral fault injection, not by patched ctypes calls; the real Windows path is covered by the Windows CI jobs. Disclosed deviation from the plan: the Windows suspended start uses `Popen(CREATE_SUSPENDED)` plus a job object and `NtResumeProcess`, not `CreateProcessW` plus `ResumeThread`; it fails closed if the API is unavailable. CI found a defect in the test's own handle-count helper and an unstable timing assertion in an existing test (test_staleness); both were corrected in separate commits and re-verified. Known POSIX caveat: a host whose init does not reap orphans can report zombies as group members, reported as an unconfirmed cleanup (fail closed). Reading the output files for the digest is not counted in the timeout. Memory figures are for macOS and Python 3.13 only.
