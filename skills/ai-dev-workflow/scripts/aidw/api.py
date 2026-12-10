@@ -1408,6 +1408,8 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 if change_set(root, base, state.get("excluded", []))["task"] and not force:
                     raise WorkflowError("Code already changed since implementation started; a baseline now would hide new "
                                         "issues. Use --force only if the user agrees.")
+            if confirmed is None:  # unreachable: the trust gate above ran for every command-bearing check
+                raise WorkflowError("Check '%s' was not run: its command was not confirmed." % chosen["id"])
             ran = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)), expected=confirmed)
             code, output, duration, error = ran
             run = getattr(ran, "result", None)  # structured result; absent when `execute` is replaced by a test double

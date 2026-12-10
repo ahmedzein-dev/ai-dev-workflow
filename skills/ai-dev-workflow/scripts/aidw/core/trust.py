@@ -8,17 +8,20 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shlex
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from aidw.core.command import (
-    _is_windows, join_command, resolve_executable, split_command, windows_interpretation,
+    _is_windows, join_command, split_command, windows_interpretation,
 )
 from aidw.errors import WorkflowError
 from aidw.infra.secrets import find_secrets, redact
 
+SECRET_WORD = re.compile(r"(?i)(pass(word|wd)?|secret|token|api[-_]?key|credential|auth)")
 ARGS_PLACEHOLDER = "<the arguments exactly as given to run>"
 FINGERPRINT_LENGTH = 16
 
@@ -44,6 +47,8 @@ class EffectiveCommand:
 
     def display(self) -> str:
         """Redacted command text for review output and the store. Never used to decide anything."""
+        if arguments_are_secret_like(self.tokens[1:]):
+            return redact(join_command(list(self.tokens[:1]))) + " [arguments hidden: secret-like]"
         return redact(join_command(list(self.tokens)))
 
 
@@ -51,10 +56,23 @@ def _real(path: str) -> str:
     return os.path.normcase(os.path.realpath(path))
 
 
+def _locate(first: str, repo: Path) -> Optional[str]:
+    """The absolute path the program is started from, resolved against the project (never the process's current
+    directory) and a search path without relative entries, so the file that is confirmed is the file that starts."""
+    separators = "/" + os.sep
+    if any(sep in first for sep in separators):
+        candidate = first if os.path.isabs(first) else str(repo / first)
+        return shutil.which(candidate)
+    absolute = os.pathsep.join(p for p in os.environ.get("PATH", os.defpath).split(os.pathsep)
+                               if p and os.path.isabs(p))
+    found = shutil.which(first, path=absolute)
+    return os.path.abspath(found) if found else None
+
+
 def resolved_executable(repo: Path, first: str) -> Tuple[str, str]:
     """(identity form, launch path) of the program a command's first word starts. The identity form is the real path
     after resolving symbolic links, written relative to the project when the program lives inside it."""
-    found = resolve_executable(first, repo)
+    found = _locate(first, repo)
     if not found:
         has_path = "/" in first or os.sep in first
         if has_path and (os.path.exists(first) or os.path.exists(repo / first)):
@@ -116,7 +134,9 @@ def trust_state(command: EffectiveCommand, check_id: Optional[str], entries: Map
 
 
 def arguments_are_secret_like(args: Sequence[str]) -> bool:
-    return any(find_secrets(arg) or redact(arg) != arg for arg in args) or bool(find_secrets(" ".join(args)))
+    if any(find_secrets(arg) or redact(arg) != arg for arg in args) or bool(find_secrets(" ".join(args))):
+        return True
+    return any(SECRET_WORD.search(arg) and (arg.startswith("-") or "=" in arg) for arg in args)
 
 
 def _quoted(args: Sequence[str]) -> str:

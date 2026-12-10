@@ -578,6 +578,8 @@ def cmd_trust(args: argparse.Namespace) -> int:
     if extra and not getattr(args, "had_delimiter", True):
         raise WorkflowError("Put the runtime arguments or the command after --, for example: trust --check unit -- <args>. "
                             "Every trust option goes before --.")
+    if extra and not args.check and not args.command and args.revoke is None:
+        raise WorkflowError("Arguments after -- need --check <id> or --command; nothing was reviewed or confirmed.")
     if args.check and args.command:
         raise WorkflowError("Use either --check or --command, not both.")
     if args.command and not extra:

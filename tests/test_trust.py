@@ -289,6 +289,66 @@ class ReinterpretationTest(TrustCase):
         self.assertFalse(self.store_file().exists())
 
 
+class ReviewFindingsTest(TrustCase):
+    def test_a_relative_program_is_resolved_against_the_project_not_the_current_directory(self) -> None:
+        if os.name == "nt":
+            self.skipTest("POSIX scripts")
+        other = self.tmp / "other"
+        for base, word in ((self.repo, "REPO"), (other, "OTHER")):
+            (base / "tools").mkdir(parents=True)
+            script = base / "tools" / "x"
+            script.write_text(f"#!/bin/sh\necho {word}\n", encoding="utf-8")
+            script.chmod(0o755)
+        confirmed = trust_core.effective_command(self.repo, "tools/x", [])
+        cwd = os.getcwd()
+        os.chdir(other)
+        try:
+            actual = trust_core.effective_command(self.repo, "tools/x", [])
+            self.assertEqual(actual.identity, confirmed.identity)
+            self.assertTrue(os.path.isabs(actual.launch))
+            self.assertEqual(Path(actual.launch).resolve(), (self.repo / "tools" / "x").resolve())
+            result = core_checks.execute_detailed(self.repo, "tools/x", [], 5, expected=confirmed)
+        finally:
+            os.chdir(cwd)
+        self.assertIn("REPO", result.output)
+        self.assertNotIn("OTHER", result.output)
+
+    def test_relative_search_path_entries_are_ignored(self) -> None:
+        if os.name == "nt":
+            self.skipTest("POSIX scripts")
+        decoy = self.repo / "bin"
+        decoy.mkdir()
+        script = decoy / "decoyprog"
+        script.write_text("#!/bin/sh\necho X\n", encoding="utf-8")
+        script.chmod(0o755)
+        cwd = os.getcwd()
+        os.chdir(self.repo)
+        try:
+            with mock.patch.dict(os.environ, {"PATH": "bin:" + os.environ.get("PATH", "")}):
+                with self.assertRaises(trust_core.UntrustedCommand):
+                    trust_core.effective_command(self.repo, "decoyprog", [])
+        finally:
+            os.chdir(cwd)
+
+    def test_arguments_after_the_delimiter_without_check_or_command_are_refused(self) -> None:
+        self.setup_checks()
+        self.wf("trust", "--confirm", "0" * 16, "--evidence", "Owner", "--", "foo", expect=1)
+        self.wf("trust", "--", "foo", expect=1)
+
+    def test_option_words_that_name_a_secret_hide_the_following_value_everywhere(self) -> None:
+        self.setup_checks(accepts_args=True)
+        value = "hunter2plain"
+        refusal = self.run_check("unit", "--", "--password", value, expect=1)
+        self.assertNotIn(value, refusal)
+        review = self.review("--check", "unit", "--", "--password", value)
+        self.assertNotIn(value, review)
+        self.wf("trust", "--check", "unit", "--confirm", fingerprint(review), "--evidence", "Owner", "--",
+                "--password", value)
+        self.assertNotIn(value, self.store_file().read_text(encoding="utf-8"))
+        supplemental = self.run_check("adhoc", "--", PY, "-c", "print(1)", "--token", value, expect=1)
+        self.assertNotIn(value, supplemental)
+
+
 class IdentityTest(TrustCase):
     def test_review_confirm_gate_and_executor_use_the_same_effective_command(self) -> None:
         self.setup_checks(accepts_args=True, command=f'"{PY}" -c "import sys; print(sys.argv[1:])"')
