@@ -6,9 +6,9 @@
   "created_at": "2026-12-10T14:49:43Z",
   "created_by": "claude-code",
   "invocation": "/ai-dev-workflow prepare Bundle 3 package F2.5.3 (owner directive 2026-12-10: prepare the complete specification and plan together; no implementation before approval)",
-  "stage": "IMPLEMENTATION",
-  "status": "active",
-  "outcome": null,
+  "stage": "FINAL_REPORT",
+  "status": "closed",
+  "outcome": "Completed with Limitations",
   "template": {
     "path": ".ai-dev-workflow/templates/spec-kit.md",
     "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
@@ -374,9 +374,79 @@
       "agent": "claude-code",
       "at": "2026-12-10T22:10:56Z",
       "generation": 1
+    },
+    "S16": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "tests/test_carry_over.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-10T23:59:12Z",
+      "generation": 1
     }
   },
-  "checks": [],
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-10T23:59:19Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b9024ca8c26f7315e75cbb61d702021f4e7b8894cf930fb896578596ec7c9487",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 796 files: no findings.",
+      "fingerprint": "12847e0230e30eeca617354d688a43289461f74de835339a7b60cec6f1bdffcc"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-10T23:59:20Z",
+      "counts": null,
+      "reason": "Could not run: it timed out after 900 seconds.",
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "8bf6f58a2cec000dea9e805509cccdc7d80b122dd54ed23a7334c367fb793d48",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 900.0,
+      "exit_code": null,
+      "status": "blocked",
+      "summary": "",
+      "failure_kind": "timeout",
+      "fingerprint": "12847e0230e30eeca617354d688a43289461f74de835339a7b60cec6f1bdffcc"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "claude-code",
+      "at": "2026-12-11T00:14:44Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "43d5faa57da6bf63482615ed3666701f3fc72dd08493ba1c240d9604496d8dac",
+      "invocation": "fe73b7f9096c2764afb92d293764b9a5fb58f01b523822d05e1f9455ebe5fdea",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 987.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "fingerprint": "12847e0230e30eeca617354d688a43289461f74de835339a7b60cec6f1bdffcc"
+    }
+  ],
   "checkpoints": [
     {
       "at": "2026-12-10T15:10:54Z",
@@ -528,6 +598,15 @@
       "valid": true,
       "changed_files": 44,
       "step": "S15"
+    },
+    {
+      "at": "2026-12-10T23:59:12Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "12847e0230e30eeca617354d688a43289461f74de835339a7b60cec6f1bdffcc",
+      "valid": true,
+      "changed_files": 44,
+      "step": "S16"
     }
   ],
   "decisions": [
@@ -791,6 +870,77 @@
       "agent": "claude-code",
       "step": "S15",
       "status": "done"
+    },
+    {
+      "at": "2026-12-10T23:59:12Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S16",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T23:59:12Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-10T23:59:20Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-11T00:14:20Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "blocked"
+    },
+    {
+      "at": "2026-12-11T00:31:12Z",
+      "event": "check",
+      "agent": "claude-code",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-11T00:31:39Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "The project's unit check timeout was raised from 900 to 1800 seconds (the suite takes about 987 s); the check definition changed after TESTING entry."
+    },
+    {
+      "at": "2026-12-11T00:31:39Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Re-enter TESTING with the changed check definition; results recorded under it (unit passed, privacy passed) remain."
+    },
+    {
+      "at": "2026-12-11T00:31:53Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "TESTING",
+      "to": "AUDIT"
+    },
+    {
+      "at": "2026-12-11T00:32:06Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT"
+    },
+    {
+      "at": "2026-12-11T00:32:28Z",
+      "event": "closed",
+      "agent": "claude-code",
+      "outcome": "Completed with Limitations"
     }
   ],
   "baseline": {
@@ -805,7 +955,7 @@
       "captured_at": "2026-12-10T15:10:54Z"
     }
   },
-  "updated_at": "2026-12-10T22:10:56Z",
+  "updated_at": "2026-12-11T00:32:28Z",
   "depth": {
     "observations": [],
     "resolved": "L3",
@@ -819,15 +969,15 @@
     ]
   },
   "last_checkpoint": {
-    "at": "2026-12-10T22:10:56Z",
-    "fingerprint": "4f359737566cd298904e79b32c4593a0c1314d7a258e4cc623128c4d327e70cf",
+    "at": "2026-12-10T23:59:12Z",
+    "fingerprint": "12847e0230e30eeca617354d688a43289461f74de835339a7b60cec6f1bdffcc",
     "changes": {
       "CHANGELOG.md": "17b9685b6223b370953c3a78c98fd68dfca46d79",
       "docs/configuration.md": "0effc166d23733abcb0c41829979554ba63fb7fa",
       "docs/security.md": "a5223554381935565e68ca334779c02deaedba59",
       "docs/usage.md": "2b8cd4ca414af93db8074e47d7aebe633ba7511f",
       "skills/ai-dev-workflow/scripts/aidw/agents/claude_hooks.py": "12d6bb468c31de77c4b0da9ac650b089674c1351",
-      "skills/ai-dev-workflow/scripts/aidw/api.py": "e4e528de6e3b1d961b923c821112adb720353a07",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "ff1d1c5498db43924cb92500c0bd17fd03e9ac19",
       "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "c19c311a9549a876a68591e11211c74db9434935",
       "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py": "04c8eb6af5f0dac63ed93313ff2fa48e2862b97c",
       "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "b139221f9198e9924a0c8fb06f1d2e2ad878c430",
@@ -851,7 +1001,7 @@
       "skills/ai-dev-workflow/scripts/aidw/store/metadata.py": "dbc0a525ca76bea4e1a16dd9324acb9e89e9ea24",
       "tests/golden/workflow-help.txt": "953b18d83664143b43f5f4c7f2e1ffcc1509d599",
       "tests/test_api.py": "ccf1cd6d68589449f8c48cd1c15a422d746dad7b",
-      "tests/test_carry_over.py": "80da4a3accb98d4b50e698e9b0ce0600b6327ffa",
+      "tests/test_carry_over.py": "aeb5f63bb23cd3ea2556f6f9dd4a97ecd3540db4",
       "tests/test_delta_review.py": "ad5865fef9bb51e8e676e3c1971c3fc8289f578a",
       "tests/test_eval_context.py": "0570406357b401b09facce7caf022353434301ca",
       "tests/test_evidence_and_outcomes.py": "e5c0c5da9511d203c1d1b463dda1a31a3401658d",
@@ -867,5 +1017,10 @@
       "tests/test_shared_run.py": "e61f85ecad7e4268c213389ad5a985ea099635f5",
       "tools/measure_evidence_scenarios.py": "0159612a87d96eaa23f27d3059053a9a132411d1"
     }
-  }
+  },
+  "matrix_context": "4caec3fb9fdb07330ab3902d95ce88c6226627a0dadaabf870b61580613e9f6d",
+  "unresolved_evidence_findings": {},
+  "audit_context": "8f5195bcfc9eeecd3b8f9238584690e775b44ec15f475496a19811fb0a24ea95",
+  "report_context": "0bac4633701184d5be1d3e7eceec9f0aa7cf4011cbb0830b8d949f7a4f7f1bea",
+  "closed_at": "2026-12-11T00:32:28Z"
 }

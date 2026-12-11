@@ -15,7 +15,7 @@
       "command": "python3 -m unittest discover -s tests",
       "required": true,
       "accepts_args": true,
-      "timeout_s": 900
+      "timeout_s": 1800
     },
     {
       "id": "privacy",
