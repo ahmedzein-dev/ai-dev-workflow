@@ -23,7 +23,8 @@ BUNDLES = (
     "F2.7.3 F4.2.1 F4.3.2 F4.3.4 F5.1.1 F5.1.2 F5.2.1 F5.2.2 F5.2.3 F5.3.1 F5.3.2 F5.5.2 "
     "F2.3.2 F2.3.3 F2.5.1 F2.5.2 F2.5.3 F2.6.2 F2.6.3 F2.2.2 "
     "F1.6.1 F1.6.3 F3.4.2 F1.7.4 F4.5.1 F5.6.1 F5.6.2").split()
-MVP_SET = set(COMPLETED_AT_RECONCILIATION) | set(BUNDLES)
+ADVANCED_SECURITY_DEFERRED = {"F2.3.2", "F2.3.3"}  # D-049
+MVP_SET = (set(COMPLETED_AT_RECONCILIATION) | set(BUNDLES)) - ADVANCED_SECURITY_DEFERRED
 DEFERRED = set((
     "F1.1.3 F1.2.2 F1.2.3 F1.2.4 F1.2.5 F1.3.1 F1.3.2 F1.3.3 F1.4.1 F1.4.2 F1.5.1 F1.5.2 F1.5.3 F1.6.2 "
     "F2.1.2 F2.2.1 F2.2.3 F2.2.4 F2.4.1 F2.4.2 F5.4.1").split())
@@ -111,28 +112,30 @@ class RoadmapDataTest(unittest.TestCase):
     def test_total_and_mvp_set(self):
         self.assertEqual(len(self.features), 239)
         self.assertEqual(self.mvp, MVP_SET)
-        self.assertEqual(len(MVP_SET), 64)
-        self.assertFalse(self.mvp & DEFERRED)
+        self.assertEqual(len(MVP_SET), 62)
+        self.assertFalse(self.mvp & (DEFERRED | ADVANCED_SECURITY_DEFERRED))
         self.assertEqual(len(DEFERRED), 21)
         self.assertTrue(DEFERRED <= set(self.features))
 
     def test_documented_counts_match_derived_counts(self):
-        done_mvp = len(self.mvp & self.done)
-        progress = (ROADMAP / "PROGRESS.md").read_text(encoding="utf-8")
-        row = re.search(r"\| MVP progress \| \*\*(\d+) / (\d+)\*\*", progress)
-        self.assertIsNotNone(row, "PROGRESS.md needs the MVP progress row")
-        self.assertEqual((int(row[1]), int(row[2])), (done_mvp, len(self.mvp)))
-        master = (ROADMAP / "MASTER_ROADMAP.md").read_text(encoding="utf-8")
-        size = re.search(r"Practical MVP of \*\*(\d+) features\*\*", master)
-        self.assertIsNotNone(size, "MASTER_ROADMAP.md needs the Practical MVP size")
-        self.assertEqual(int(size[1]), len(self.mvp))
-        for line in progress.splitlines():
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) == 4 and cells[0].isdigit() and 1 <= int(cells[0]) <= 5:
-                number = int(cells[0])
-                total = sum(1 for f in self.mvp if phase(f) == number)
-                done = sum(1 for f in self.mvp & self.done if phase(f) == number)
-                self.assertEqual(cells[2], "%d / %d" % (done, total), "phase %d MVP column" % number)
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("roadmap_sync", ROOT / "tools" / "sync_roadmap_counts.py")
+        sync = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sync)
+        def read(name):
+            return (ROADMAP / name).read_text(encoding="utf-8")
+        expected = sync.synchronized(read)
+        for name, content in expected.items():
+            self.assertEqual(read(name), content, name)
+        for name, old, new in (("PROGRESS.md", "| MVP progress | **52 / 62**", "| MVP progress | **51 / 62**"),
+                               ("HANDOVER.md", "(52 completed, 10 remaining)", "(51 completed, 11 remaining)")):
+            with self.subTest(surface=name):
+                def drift(path):
+                    return read(path).replace(old, new, 1) if path == name else read(path)
+                self.assertNotEqual(drift(name), expected[name])
+                self.assertEqual(expected, sync.synchronized(drift))
+                self.assertIn("52 / 64", expected[name])
 
     def test_current_next_action_names_the_practical_mvp(self):
         text = (ROADMAP / "roadmap-data.js").read_text(encoding="utf-8")

@@ -81,12 +81,16 @@ def snapshot(root: Path) -> Dict[str, bytes]:
 
 
 class SecretIdentityCase(WorkflowTestCase):
-    def setUp(self) -> None:
-        super().setUp()
-        # A script file, not `python -c "…"`: quoted extra commands are not portable to Windows.
-        self.write("make_marker.py", "from pathlib import Path\nPath('ran.marker').write_text('ran')\n")
-        git(self.repo, "add", "-A")
-        git(self.repo, "commit", "-q", "-m", "fixture")
+    def to_implementation(self):
+        from helpers import use_seed
+        use_seed(self, "secret-implementation", super().to_implementation)
+
+    def _prepare_workspace(self, path):
+        super()._prepare_workspace(path)
+        (path / ".gitignore").write_text("/ran.marker\n")
+        (path / "make_marker.py").write_text("from pathlib import Path\nPath('ran.marker').write_text('ran')\n")
+        git(path, "add", "-A")
+        git(path, "commit", "-q", "-m", "fixture")
 
     @property
     def marker(self) -> Path:
@@ -395,10 +399,10 @@ class RecoveryTest(SecretIdentityCase):
         before = snapshot(self.repo)
         real_replace = os.replace
 
-        def fail_state_replace(src: str, dst: str) -> None:
+        def fail_state_replace(src: str, dst: str, **fds) -> None:
             if Path(dst).name == "state.json":
                 raise OSError("simulated disk failure after writing the temporary state")
-            real_replace(src, dst)
+            real_replace(src, dst, **fds)
 
         with mock.patch.object(os, "replace", side_effect=fail_state_replace):
             with self.assertRaises(OSError):

@@ -73,3 +73,5 @@ invocation; it does not verify that the check proves the criterion. Manual evide
 without a token is accepted and `outcome` lists it as not mechanically verified. Do not cite `check:<id>` for a check
 that failed, is stale, ran only with extra arguments or is optional.
 Then move to AUDIT, or to FIXING if anything failed.
+
+Use **Not Verified** when the evidence covers only a proxy for the acceptance condition. The engine can warn about proxy wording and validate a cited check result. Reviewers still decide whether the cited evidence covers the actual condition.

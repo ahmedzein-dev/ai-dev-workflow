@@ -105,7 +105,7 @@ Rules the core enforces (all checkable without semantic judgement):
 
 | Approval type | Examples | How it is given | Integrity |
 |---|---|---|---|
-| **Gate** | spec, plan; in other modes: design package, review report, proposal | Explicit user words for that version (unchanged rule) | SHA-256 + snapshot |
+| **Gate** | execution proposal covering scope and plan (D-049), or a separately required artifact | Explicit user words covering the presented version or package | SHA-256 + snapshot |
 | **Decision set** | 1–N related consequential ADRs | One explicit approval covering a listed set; each ADR hashed separately | SHA-256 per ADR |
 | **Requirement baseline** | objectives, NFR targets, constraints | Approved together with the spec (feature mode) or the discovery summary (other modes) | SHA-256 of the baseline section |
 | **Delegated decision** | internal naming, a library inside the approved stack, local refactor shape | Agent records it under the project's delegation policy; listed in the next gate presentation; user can veto | Recorded; covered by the next gate approval |
@@ -143,7 +143,7 @@ An impermissible change is refused with an explanation. **Depth never removes th
 
 | Level | Typical work | Requires (feature mode) |
 |---|---|---|
-| L0 Trivial | typo, copy change, config value | short spec + plan, checks, report |
+| L0 Trivial | typo, copy change, config value | short execution proposal, required checks, generated outcome (D-049) |
 | L1 Standard | feature inside the existing architecture | + affected requirements, impact notes, relevant profile questions |
 | L2 Significant | new integration, data model change, shared component | + measurable NFRs that apply, consequential ADRs, as-is/proposed diagram where helpful, failure cases |
 | L3 Critical | payments, bookings, auth, distributed or regulated systems | + HLD/LLD, capacity estimates, failure analysis, security review, validation strategy (spike or load test where claims need it) |

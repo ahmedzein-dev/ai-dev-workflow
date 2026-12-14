@@ -187,7 +187,7 @@ def check_field(field: str, value: Any, fields: Mapping[str, Any]) -> None:
         if not isinstance(value, str) or identity(value)[0] != "ADR":
             raise WorkflowError("ADR field superseded_by names an ADR.")
     elif field == "listed_at_gate":
-        if not isinstance(value, dict) or set(value) != {"scope", "at"} or not all(_text(v) for v in value.values()):
+        if not isinstance(value, dict) or set(value) not in ({"scope", "at"}, {"scope", "at", "digest"}) or not all(_text(v) for v in value.values()):
             raise WorkflowError("ADR field listed_at_gate records a scope and a time.")
     else:
         raise WorkflowError("Unknown ADR field.")
@@ -617,18 +617,36 @@ def classify(store: EngineeringStore, record_id: str, revision: str, value: str,
         if isinstance(conflicts, list) and any(isinstance(c, dict) and c.get("status", "open") == "open"
                                                for c in conflicts):
             raise WorkflowError("A decision with an open requirement conflict cannot be delegated.")
-        problem = policy_problem(policy or {})
-        if problem:
-            raise WorkflowError(problem + " Nothing was recorded.")
+        if policy is not None:
+            problem = policy_problem(policy)
+            if problem:
+                raise WorkflowError(problem + " Nothing was recorded.")
     # A new classification is presented again: a delegated decision is listed for veto after each delegation.
     fields = {k: v for k, v in prior["fields"].items() if k != "listed_at_gate"}
     fields["class"] = value
     fields["class_reason"] = {"tests": tests, "reason": (reason or "").strip()}
-    return _save(store, prior, fields)
+    if value != "delegated":
+        return _save(store, prior, fields)
+
+    from aidw.core import generic_approvals as approvals
+
+    def check_current_policy(_new: bytes, _old: Optional[bytes]) -> None:
+        # EngineeringStore.update invokes the guard while holding its store lock.
+        raw = read(store.repo, approvals._relative(POLICY_SCOPE))
+        receipts = approvals._entries(raw, POLICY_SCOPE)
+        members = approvals._members(POLICY_SCOPE, ())
+        status = approvals._status_locked(store, POLICY_SCOPE, members, receipts, False)
+        problem = policy_problem({"exists": read(store.repo, POLICY) is not None, "status": status["status"]})
+        if problem:
+            raise WorkflowError(problem + " Nothing was recorded.")
+
+    _refuse_controls(fields)
+    return view(store.update(prior["id"], prior["revision"], fields, refs=prior["refs"],
+                             body=prior["body"], guard=check_current_policy))
 
 
 def delegate(store: EngineeringStore, record_id: str, revision: str, reason: str,
-             policy: Mapping[str, Any]) -> dict[str, Any]:
+             policy: Optional[Mapping[str, Any]] = None) -> dict[str, Any]:
     """Record a delegated decision under the current approved policy; its status stays as recorded."""
     return classify(store, record_id, revision, "delegated", reason=reason, policy=policy)
 
@@ -643,10 +661,12 @@ def policy_init(store: EngineeringStore) -> dict[str, Any]:
     return {"policy": POLICY, "approval_scope": POLICY_SCOPE, "status": "written; owner approval required"}
 
 
-def eligibility(store: EngineeringStore, ids: Sequence[str]) -> dict[str, list[str]]:
+def eligibility(store: EngineeringStore, ids: Sequence[str], *,
+                adrs: Optional[Mapping[str, dict[str, Any]]] = None) -> dict[str, list[str]]:
     """Per-member problems that block approval. Problems name fields and references only, never values."""
     try:
-        adrs = {r["id"]: r for r in store.list_records("ADR")}
+        if adrs is None:
+            adrs = {r["id"]: r for r in store.list_records("ADR")}
     except WorkflowError:
         return {record_id: ["ADR records cannot be read"] for record_id in ids}
     try:
@@ -719,8 +739,18 @@ def require_eligible(store: EngineeringStore, ids: Sequence[str]) -> None:
         raise WorkflowError("Decision approval refused for the whole scope; no receipt was published. " + detail + ".")
 
 
+def presented_digest(record: Mapping[str, Any]) -> str:
+    fields = {key: value for key, value in record["fields"].items() if key != "listed_at_gate"}
+    return content_digest({**record, "fields": fields})
+
+
+def listing_current(record: Mapping[str, Any]) -> bool:
+    listing = record["fields"].get("listed_at_gate")
+    return isinstance(listing, dict) and listing.get("digest") == presented_digest(record)
+
+
 def awaiting_veto(records: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
-    return [r for r in records if r["fields"].get("class") == "delegated" and not r["fields"].get("listed_at_gate")
+    return [r for r in records if r["fields"].get("class") == "delegated" and not listing_current(r)
             and r["fields"].get("status") not in ("rejected", "superseded")]
 
 
@@ -728,7 +758,7 @@ def mark_listed(store: EngineeringStore, records: Iterable[Mapping[str, Any]], s
     """Record that `decisions present` listed delegated decisions for veto (revision-guarded; repeatable)."""
     listed = []
     for record in records:
-        fields = {**record["fields"], "listed_at_gate": {"scope": scope, "at": now_iso()}}
+        fields = {**record["fields"], "listed_at_gate": {"scope": scope, "at": now_iso(), "digest": presented_digest(record)}}
         store.update(record["id"], record["revision"], fields, refs=record["refs"], body=record["body"])
         listed.append(record["id"])
     return listed

@@ -56,7 +56,7 @@
  "review-unknown-map-target": {
   "exit_code": 1,
   "stdout": "",
-  "stderr": "AIDevWorkflow: --map REQ-1=AC-9: AC-9 is not an ID in the spec (use AC-n, EC-n, DW-n or test:<name>).\n",
+  "stderr": "AIDevWorkflow: A --map target is not an ID in the spec (use AC-n, EC-n, DW-n or test:<name>).\n",
   "records_identical": true
  },
  "step-outside-code-stage": {
@@ -68,7 +68,7 @@
  "run-unknown-check": {
   "exit_code": 1,
   "stdout": "",
-  "stderr": "AIDevWorkflow: Unknown check 'nosuch'. Configured: unit. For an extra command use: run <task> <name> -- <command …>.\n",
+  "stderr": "AIDevWorkflow: Unknown check ID. Configured: unit. For an extra command use: run <task> <name> -- <command …>.\n",
   "records_identical": true
  },
  "run-baseline-non-analyzer": {
@@ -146,7 +146,7 @@
  "review-dismiss-unknown-flag": {
   "exit_code": 1,
   "stdout": "",
-  "stderr": "AIDevWorkflow: There is no current flag 'NOFLAG'. Run spec-check to list flags.\n",
+  "stderr": "AIDevWorkflow: There is no matching current flag. Run spec-check to list flags.\n",
   "records_identical": true
  },
  "not-a-git-repository": {

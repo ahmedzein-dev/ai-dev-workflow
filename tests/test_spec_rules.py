@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import unittest
 
-from helpers import EXAMPLE_TEMPLATE, FILLED_SPEC, WorkflowTestCase
+from helpers import EXAMPLE_TEMPLATE, FILLED_PLAN, FILLED_SPEC, WorkflowTestCase
 
 SPEC = ".ai-dev-workflow/tasks/favorites/spec.md"
 
@@ -66,6 +66,26 @@ class SpecRulesTest(WorkflowTestCase):
         self.assertIn("M-ids", self.rules(self.check(duplicate)))
         gap = FILLED_SPEC.replace("**REQ-2:**", "**REQ-3:**")
         self.assertIn("M-ids", self.rules(self.check(gap)))
+
+    def test_malformed_item_declarations_block_but_prose_is_advisory(self) -> None:
+        malformed = FILLED_SPEC.replace("**AC-1:**", "**AC-1a:**")
+        self.assertIn("M-item-id", self.rules(self.check(malformed)))
+        malformed = FILLED_SPEC.replace("| EC-1 |", "| EC-1a |")
+        self.assertIn("M-item-id", self.rules(self.check(malformed)))
+        result = self.check(FILLED_SPEC + "\nAn example reference is AC-1a.\n")
+        self.assertNotIn("M-item-id", self.rules(result))
+        self.assertIn("A-item-id", {row["rule"] for row in result["advisory"]})
+        ignored = self.check(FILLED_SPEC + "\n```md\n- **AC-1a:** example\n```\n<!-- - **AC-2a:** example -->\n")
+        self.assertNotIn("A-item-id", {row["rule"] for row in ignored["advisory"]})
+
+    def test_malformed_plan_step_with_other_valid_steps_is_refused(self) -> None:
+        text = FILLED_PLAN.replace("## 6. Important", "- **S2b:** Verify the result.\n\n## 6. Important")
+        self.assertNotEqual(text, FILLED_PLAN)
+        self.write(".ai-dev-workflow/tasks/favorites/plan.md", text)
+        result = json.loads(self.wf("plan-check", "favorites", "--json", expect=None))
+        self.assertEqual(result["steps"], ["S1"])
+        self.assertIn("M-item-id", self.rules(result))
+        self.assertFalse(result["ready"])
 
     def test_acceptance_criteria_must_be_given_when_then(self) -> None:
         spec = FILLED_SPEC.replace(

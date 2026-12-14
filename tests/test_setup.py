@@ -9,7 +9,7 @@ import shutil
 import unittest
 from unittest import mock
 
-from helpers import EXAMPLE_TEMPLATE, WorkflowTestCase, git
+from helpers import FilesystemTestCase, EXAMPLE_TEMPLATE, WorkflowTestCase, git
 
 import install  # noqa: E402
 import workflow  # noqa: E402
@@ -150,41 +150,15 @@ class CheckRecommendationTest(SetupTestCase):
 
     def test_bad_check_changes_are_refused(self) -> None:
         self.write("test_app.py", "import unittest\n")
-        self.assertIn("no check 'nope'", self.wf("init", "--template", str(EXAMPLE_TEMPLATE), "--commit", "all",
-                                                  "--without-check", "nope", expect=1))
+        out = self.wf("init", "--template", str(EXAMPLE_TEMPLATE), "--commit", "all",
+                      "--without-check", "nope", expect=1)
+        self.assertIn("Inspect the configured check list", out)
+        self.assertNotIn("nope", out)
         self.assertIn("<id>=<command>", self.wf("init", "--template", str(EXAMPLE_TEMPLATE), "--commit", "all",
                                                  "--add-check", "just-a-name", expect=1))
 
 
-class ComponentDiscoveryTest(SetupTestCase):
-    def test_nested_manifests_group_by_directory_in_stable_order(self) -> None:
-        self.write("pubspec.yaml", "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n")
-        self.write("packages/web/package.json", json.dumps({"dependencies": {"react": "1"},
-                                                        "packageManager": "pnpm@9.0.0"}))
-        self.write("packages/web/pyproject.toml", "[project]\nname='web'\n")
-        self.write("packages/web/child/go.mod", "module example.org/child\n")
-        report = self.discover()
-        self.assertEqual(report["components"], self.discover()["components"])
-        self.assertEqual([c["path"] for c in report["components"]],
-                         [".", "packages/web", "packages/web/child"])
-        if os.name != "nt":
-            self.assertEqual(report["components"][0]["frameworks"], ["Flutter"])
-        self.assertEqual(report["components"][1]["technologies"], ["Node.js", "Python"])
-        if os.name != "nt":
-            self.assertEqual(report["components"][1]["frameworks"], ["React"])
-            self.assertEqual(report["components"][1]["package_managers"], ["pnpm"])
-        self.assertIn("packages/web/package.json", report["components"][1]["evidence"])
-        self.assertIn("Components found", self.wf("init", "--discover"))
-
-    def test_git_inventory_includes_tracked_and_eligible_untracked_only(self) -> None:
-        self.write("tracked/package.json", "{}")
-        git(self.repo, "add", "tracked/package.json")
-        self.write(".gitignore", "tracked/package.json\nignored/\n")
-        self.write("eligible/Cargo.toml", "[package]\nname='x'\n")
-        self.write("ignored/package.json", "{}")
-        paths = [c["path"] for c in self.discover()["components"]]
-        self.assertEqual(paths, ["eligible", "tracked"])
-
+class ManifestFilesystemTest(FilesystemTestCase):
     def test_unsafe_paths_and_external_symlinks_never_read_content(self) -> None:
         outside = self.home / "outside"
         outside.mkdir()
@@ -201,19 +175,6 @@ class ComponentDiscoveryTest(SetupTestCase):
         self.assertIn("invalid Git inventory", view["coverage_notes"][0])
         self.assertNotIn("SECRET_MARKER", json.dumps(view))
         self.assertIsNone(read_manifest(self.repo, "linked/package.json"))
-
-    def test_root_external_manifest_symlink_does_not_recommend_checks(self) -> None:
-        outside = self.home / "external-package.json"
-        outside.write_text('{"scripts":{"lint":"echo secret"}}', encoding="utf-8")
-        try:
-            (self.repo / "package.json").symlink_to(outside)
-        except OSError as exc:
-            self.skipTest(f"creating a file symlink is unavailable: {exc.__class__.__name__}")
-        git(self.repo, "add", "package.json")
-        report = self.discover()
-        self.assertEqual(report["suggested_checks"], [])
-        self.assertEqual(report["components"][0]["confidence"], "low")
-        self.assertIn("could not be inspected", self.wf("init", "--discover"))
 
     @unittest.skipIf(os.name == "nt", "POSIX no-follow handle behavior")
     def test_manifest_swap_to_external_symlink_cannot_read_outside(self) -> None:
@@ -255,13 +216,6 @@ class ComponentDiscoveryTest(SetupTestCase):
         with mock.patch.object(safe_manifest.os, "open", side_effect=swap_at_open):
             self.assertEqual(_read(self.repo, "pubspec.yaml"), "")
 
-    def test_overlarge_and_malformed_manifests_are_uncertain(self) -> None:
-        self.write("big/package.json", "x" * (MAX_MANIFEST_BYTES + 1))
-        self.write("bad/package.json", "{broken")
-        report = self.discover()
-        self.assertEqual([c["confidence"] for c in report["components"]], ["low", "low"])
-        self.assertEqual(report["components"][0]["frameworks"], [])
-
     def test_depth_and_candidate_bounds_are_reported(self) -> None:
         deep = "/".join(["d"] * 9) + "/package.json"
         files = [deep] + [f"x{number}/package.json" for number in range(4097)]
@@ -269,10 +223,6 @@ class ComponentDiscoveryTest(SetupTestCase):
         self.assertEqual(len(view["components"]), 4096)
         self.assertTrue(any("depth 8" in note for note in view["coverage_notes"]))
         self.assertTrue(any("1 omitted" in note for note in view["coverage_notes"]))
-
-    def test_empty_inventory_has_no_guessed_components(self) -> None:
-        self.assertEqual(self.discover()["components"], [])
-        self.assertIn("None found from recognized manifests", self.wf("init", "--discover"))
 
     def test_credential_like_and_control_character_paths_are_omitted(self) -> None:
         secret = "ghp_" + "A" * 36
@@ -282,12 +232,66 @@ class ComponentDiscoveryTest(SetupTestCase):
         self.assertEqual(view["coverage_notes"], ["Skipped 2 invalid Git inventory path(s)."])
         self.assertNotIn(secret, json.dumps(view))
 
+
+class ComponentDiscoveryTest(SetupTestCase):
     def test_root_reader_preserves_replacement_decoding_and_newline_normalization(self) -> None:
         (self.repo / "pubspec.yaml").write_bytes(
             b"name: app\r\ndependencies:\r\n  flutter:\r\n    sdk: flutter\r\n# \xff\r\n")
         self.assertIn("\ufffd", _read(self.repo, "pubspec.yaml"))
         self.assertNotIn("\r", _read(self.repo, "pubspec.yaml"))
         self.assertEqual(self.checks()["analyze"]["command"], "flutter analyze")
+
+    def test_empty_inventory_has_no_guessed_components(self) -> None:
+        self.assertEqual(self.discover()["components"], [])
+        self.assertIn("None found from recognized manifests", self.wf("init", "--discover"))
+
+    def test_nested_manifests_group_by_directory_in_stable_order(self) -> None:
+        self.write("pubspec.yaml", "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n")
+        self.write("packages/web/package.json", json.dumps({"dependencies": {"react": "1"},
+                                                        "packageManager": "pnpm@9.0.0"}))
+        self.write("packages/web/pyproject.toml", "[project]\nname='web'\n")
+        self.write("packages/web/child/go.mod", "module example.org/child\n")
+        report = self.discover()
+        self.assertEqual(report["components"], self.discover()["components"])
+        self.assertEqual([c["path"] for c in report["components"]],
+                         [".", "packages/web", "packages/web/child"])
+        if os.name != "nt":
+            self.assertEqual(report["components"][0]["frameworks"], ["Flutter"])
+        self.assertEqual(report["components"][1]["technologies"], ["Node.js", "Python"])
+        if os.name != "nt":
+            self.assertEqual(report["components"][1]["frameworks"], ["React"])
+            self.assertEqual(report["components"][1]["package_managers"], ["pnpm"])
+        self.assertIn("packages/web/package.json", report["components"][1]["evidence"])
+        self.assertIn("Components found", self.wf("init", "--discover"))
+
+    def test_git_inventory_includes_tracked_and_eligible_untracked_only(self) -> None:
+        self.write("tracked/package.json", "{}")
+        git(self.repo, "add", "tracked/package.json")
+        self.write(".gitignore", "tracked/package.json\nignored/\n")
+        self.write("eligible/Cargo.toml", "[package]\nname='x'\n")
+        self.write("ignored/package.json", "{}")
+        paths = [c["path"] for c in self.discover()["components"]]
+        self.assertEqual(paths, ["eligible", "tracked"])
+
+    def test_root_external_manifest_symlink_does_not_recommend_checks(self) -> None:
+        outside = self.home / "external-package.json"
+        outside.write_text('{"scripts":{"lint":"echo secret"}}', encoding="utf-8")
+        try:
+            (self.repo / "package.json").symlink_to(outside)
+        except OSError as exc:
+            self.skipTest(f"creating a file symlink is unavailable: {exc.__class__.__name__}")
+        git(self.repo, "add", "package.json")
+        report = self.discover()
+        self.assertEqual(report["suggested_checks"], [])
+        self.assertEqual(report["components"][0]["confidence"], "low")
+        self.assertIn("could not be inspected", self.wf("init", "--discover"))
+
+    def test_overlarge_and_malformed_manifests_are_uncertain(self) -> None:
+        self.write("big/package.json", "x" * (MAX_MANIFEST_BYTES + 1))
+        self.write("bad/package.json", "{broken")
+        report = self.discover()
+        self.assertEqual([c["confidence"] for c in report["components"]], ["low", "low"])
+        self.assertEqual(report["components"][0]["frameworks"], [])
 
 
 class RecordOptionsTest(SetupTestCase):

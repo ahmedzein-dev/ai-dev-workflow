@@ -12,8 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import FILLED_AUDIT, FILLED_PLAN, FILLED_SPEC, MATRIX_ROWS, WorkflowTestCase
+from helpers import FILLED_AUDIT, FILLED_PLAN, FILLED_SPEC, MATRIX_ROWS, WorkflowTestCase, use_seed
 from aidw.core import guidance
+from aidw.infra import gitutil
 
 
 def first_line(text: str) -> str:
@@ -31,6 +32,9 @@ class StatusGuidanceTest(WorkflowTestCase):
 
     def setUp(self) -> None:
         super().setUp()
+        use_seed(self, "guidance-new", self._new)
+
+    def _new(self):
         self.init()
         self.new_task()
 
@@ -193,7 +197,7 @@ class StatusGuidanceTest(WorkflowTestCase):
 
 class ResumeGuidanceTest(WorkflowTestCase):
     def test_resume_in_implementation_recommends_preflight_without_running_it(self) -> None:
-        self.to_implementation()
+        use_seed(self, "guidance-implementation", self.to_implementation)
         self.wf("pause", "favorites")
         out = self.wf("resume", "favorites", "--agent", "claude-code", "--session", "S1")
         self.assertTrue(first_line(out).startswith("Next: Run `workflow.py preflight favorites"))
@@ -210,7 +214,7 @@ class ResumeGuidanceTest(WorkflowTestCase):
         self.assertEqual(self.hook("claude-pre-edit", self.edit_payload(self.repo / "app.py", session="S1")), "")
 
     def test_resume_in_fixing_and_in_a_non_code_stage(self) -> None:
-        self.to_implementation()
+        use_seed(self, "guidance-implementation", self.to_implementation)
         self.wf("preflight", "favorites")
         self.write("app.py", "FAVORITES = set()\n")
         self.wf("step", "favorites", "S1", "done")
@@ -224,7 +228,7 @@ class ResumeGuidanceTest(WorkflowTestCase):
         self.assertNotIn("preflight", first_line(self.wf("resume", "favorites")))
 
     def test_done_line_reports_only_verified_items_never_stages_merely_reached(self) -> None:
-        self.to_implementation()
+        use_seed(self, "guidance-implementation", self.to_implementation)
         self.wf("preflight", "favorites")
         self.write("app.py", "FAVORITES = set()\n")
         self.wf("step", "favorites", "S1", "done")
@@ -241,7 +245,9 @@ class ResumeGuidanceTest(WorkflowTestCase):
         self.init()
         self.new_task()
         self.wf("new", "other", "--title", "Other", "--invocation", "/ai-dev-workflow other")
-        out = self.wf("resume", "favorites")
+        with mock.patch.object(gitutil, "_find_repo", wraps=gitutil._find_repo) as resolve:
+            out = self.wf("resume", "favorites")
+        self.assertEqual(1, resolve.call_count)
         self.assertTrue(first_line(out).startswith("Next: "))
         self.assertIn("was active and is now paused", out)
 
@@ -249,6 +255,9 @@ class ResumeGuidanceTest(WorkflowTestCase):
 class RefusalGuidanceTest(WorkflowTestCase):
     def setUp(self) -> None:
         super().setUp()
+        use_seed(self, "guidance-new", self._new)
+
+    def _new(self):
         self.init()
         self.new_task()
 
@@ -282,14 +291,6 @@ class RefusalGuidanceTest(WorkflowTestCase):
         self.assertNotIn("next action", err.getvalue())
         self.assertNotIn("A" * 36, err.getvalue())
 
-    def test_exit_code_and_message_of_the_error_object_are_unchanged(self) -> None:
-        from aidw.errors import WorkflowError
-        plain = WorkflowError("reason", code=2)
-        self.assertEqual((str(plain), plain.code, plain.action), ("reason", 2, None))
-        self.assertEqual(guidance.refusal_text(plain), "AIDevWorkflow: reason")
-        led = WorkflowError("reason", action="Do X.")
-        self.assertEqual(guidance.refusal_text(led), "AIDevWorkflow next action: Do X.\nAIDevWorkflow: reason")
-
 
 class HookGuidanceTest(WorkflowTestCase):
     def reason(self, path: Path, session: str = "S1") -> str:
@@ -310,7 +311,7 @@ class HookGuidanceTest(WorkflowTestCase):
         self.assertIn("pause the task first", reason)
 
     def test_preflight_and_approval_denials(self) -> None:
-        self.to_implementation()
+        use_seed(self, "guidance-implementation", self.to_implementation)
         self.wf("resume", "favorites", "--agent", "claude-code", "--session", "S1")
         reason = self.reason(self.repo / "app.py")
         self.assertTrue(reason.startswith("Next safe action: Run `workflow.py preflight favorites"))
@@ -325,7 +326,7 @@ class HookGuidanceTest(WorkflowTestCase):
         self.assertIn("changed after", reason.split("Reason:")[1])
 
     def test_record_denials_have_specific_leads(self) -> None:
-        self.to_implementation()
+        use_seed(self, "guidance-implementation", self.to_implementation)
         self.wf("resume", "favorites", "--agent", "claude-code", "--session", "S1")
         self.wf("preflight", "favorites", "--agent", "claude-code", "--session", "S1")
         for rel, lead, cause in (("approved/plan.v1.md", "Do not edit approved snapshots", "Approved snapshots are immutable"),
@@ -371,6 +372,17 @@ class HookGuidanceTest(WorkflowTestCase):
         self.assertIn("Next: Resolve before moving to DEPENDENCIES", out)
         self.assertIn("(Rules: re-read the skill's references/", out)
         self.assertLess(out.index("Next:"), out.index("Rules:"))
+
+
+
+class ErrorValueTest(unittest.TestCase):
+    def test_exit_code_and_message_of_the_error_object_are_unchanged(self) -> None:
+        from aidw.errors import WorkflowError
+        plain = WorkflowError("reason", code=2)
+        self.assertEqual((str(plain), plain.code, plain.action), ("reason", 2, None))
+        self.assertEqual(guidance.refusal_text(plain), "AIDevWorkflow: reason")
+        led = WorkflowError("reason", action="Do X.")
+        self.assertEqual(guidance.refusal_text(led), "AIDevWorkflow next action: Do X.\nAIDevWorkflow: reason")
 
 
 if __name__ == "__main__":

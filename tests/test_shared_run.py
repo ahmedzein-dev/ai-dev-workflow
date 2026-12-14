@@ -17,7 +17,7 @@ class SharedCase(WorkflowTestCase):
         return self.tmp / "executions.txt"
 
     def checks(self):
-        marker = str(self.counter()).replace("\\", "/")
+        marker = "../executions.txt"
         return [{"id": "unit", "name": "unit", "required": True,
                  "command": f'"{PY}" -c "open(\'{marker}\', \'a\').write(\'x\')"'}]
 
@@ -37,6 +37,13 @@ class SharedCase(WorkflowTestCase):
         self.wf("approve", slug, "plan", "--evidence", "Plan approved, go ahead")
 
     def setup_tasks(self, slugs=("alpha", "bravo", "charlie"), specs=None) -> None:
+        from helpers import use_seed
+        if type(self).checks is SharedCase.checks and specs is None and tuple(slugs) in (("alpha", "bravo"), ("alpha", "bravo", "charlie")):
+            use_seed(self, ("shared", tuple(slugs)), lambda: self._build_tasks(slugs, specs))
+        else:
+            self._build_tasks(slugs, specs)
+
+    def _build_tasks(self, slugs, specs):
         self.init(checks=self.checks())
         for slug in slugs:
             self.build(slug, (specs or {}).get(slug, FILLED_SPEC))
@@ -173,7 +180,7 @@ class SharedRunTest(SharedCase):
             return real(*a, **k)
         with mock.patch.object(api, "execute", during):
             result = self.shared()
-        self.assertIn("a newer result", self.row(result, "bravo")["reason"])
+        self.assertIn("a newer result", self.row(result, "bravo")["reason"])  # mutation-witness
         self.assertEqual(1, len(self.results("bravo")))
         self.assertNotIn("shared_execution", self.results("bravo")[-1])
         self.assertTrue(self.row(result, "alpha")["recorded"])

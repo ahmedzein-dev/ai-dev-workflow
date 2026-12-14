@@ -19,6 +19,13 @@ NOTE = "[Not Verified by the engine: the code changed"
 
 class ContextCase(WorkflowTestCase):
     def to_testing(self, rows=ROWS, checks=None, run=True, after_init=None) -> None:
+        if checks is None and run and after_init is None:
+            from helpers import use_seed
+            use_seed(self, ("context-testing", tuple(rows)), lambda: self._context(rows, checks, run, after_init))
+        else:
+            self._context(rows, checks, run, after_init)
+
+    def _context(self, rows, checks, run, after_init):
         self.init(checks=checks or CHECKS)
         if after_init:
             after_init()
@@ -149,7 +156,7 @@ class CodeOnlyChangeTest(ContextCase):
                     f"confirmed-at:{self.fp10()[:9]}"):
             self.edit_row("EC-1", "inspection of the revert path", f"inspection of the revert path {bad}")
             self.edit_row("DW-1", "inspection of app.py", f"inspection of app.py {bad}")
-            self.assertIn("this", self.wf("stage", "favorites", "AUDIT", expect=1))
+            self.assertIn("this", self.wf("stage", "favorites", "AUDIT", expect=1))  # mutation-witness
             self.edit_row("EC-1", f"inspection of the revert path {bad}", "inspection of the revert path")
             self.edit_row("DW-1", f"inspection of app.py {bad}", "inspection of app.py")
 
@@ -216,7 +223,7 @@ class RetiredReentryTest(ContextCase):
         matrix = self.matrix()
         self.assertIn("| AC-1 | Passed | check:unit |", matrix)
         self.assertIn("| DW-2 | Passed | check:privacy |", matrix)
-        self.assertIn("| EC-1 | Not Verified | check:unit; inspection of the revert path", matrix)
+        self.assertIn("| EC-1 | Not Verified | check:unit; inspection of the revert path", matrix)  # mutation-witness
         self.assertIn("| DW-1 | Not Verified | inspection of app.py", matrix)
         self.assertIn(NOTE, matrix)
         self.assertEqual(1, len(list((self.task / "evidence-history").glob("review-*.json"))))

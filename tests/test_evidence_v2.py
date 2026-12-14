@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import FILLED_PLAN, FILLED_SPEC, PY, WorkflowTestCase
+from helpers import FilesystemTestCase, FILLED_PLAN, FILLED_SPEC, PY, WorkflowTestCase
 from aidw import api
 from aidw.core import checks as core_checks
 from aidw.core import environment as env
@@ -35,6 +35,13 @@ def sha(data: bytes) -> str:
 
 class EvidenceCase(WorkflowTestCase):
     def to_testing(self, command: str | None = None) -> None:
+        if command is None:
+            from helpers import use_seed
+            use_seed(self, "environment-testing", lambda: self._setup_evidence(command))
+        else:
+            self._setup_evidence(command)
+
+    def _setup_evidence(self, command):
         check = {"id": "unit", "name": "unit", "command": command or f'"{PY}" -c "print(\'hello\')"', "required": True}
         self.init(checks=[check])
         self.new_task()
@@ -96,7 +103,7 @@ class EnvironmentPureTest(unittest.TestCase):
         self.assertIsNone(env.environment_record(None, {})["head"])
 
 
-class MetadataReaderTest(WorkflowTestCase):
+class MetadataReaderTest(FilesystemTestCase):
     def read(self, name: str):
         return metadata.read_metadata_file(self.repo, name, env.MAX_FILE_BYTES)
 

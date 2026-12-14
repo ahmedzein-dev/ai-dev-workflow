@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 from aidw.constants import DEFAULT_VAGUE_WORDS, PLAN_NONE_OK, PLAN_SECTIONS
 from aidw.errors import WorkflowError
-from aidw.infra.text import read_text, sha256_file
-from aidw.records.markdown import CHECKBOX_RE, Doc, ID_RE, TemplateInfo, block_entries, check_ids, check_markers, check_placeholders, check_structure, clean_tokens, is_none_entry, issue, strip_md, target_entries, target_texts
+from aidw.infra.text import read_text, sha256_file, sha256_text
+from aidw.records.markdown import CHECKBOX_RE, Doc, ID_RE, LABEL_RE, LETTER_RE, TemplateInfo, block_entries, check_ids, check_markers, check_placeholders, check_structure, clean_tokens, is_none_entry, issue, strip_md, target_entries, target_texts
 from aidw.core import staleness
 from aidw.core.topics import ui_advisories
 from aidw.records.parsers import blocking_deps
@@ -153,13 +153,42 @@ def verification_items(doc: Doc, rules: Dict[str, Any], tpl: TemplateInfo) -> Li
     return items
 
 
+def item_id_issues(doc: Doc, prefixes: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Detect malformed declarations before the Markdown parser omits them."""
+    if not prefixes:
+        return [], []
+    alternatives = "|".join(re.escape(prefix) for prefix in sorted(prefixes, key=len, reverse=True))
+    item = re.compile(rf"(?<![\w-])(?:{alternatives})-?\d[\w-]*")
+    declared_item = re.compile(rf"(?:{alternatives})(?:[ -]*\d[\w -]*)")
+    table_ids = {line: cells[0].strip("* ") for table in doc.tables
+                 for line, cells in table["rows"] if cells}
+    table_headers = doc.table_meta_lines()
+    mandatory, advisory = [], []
+    for index, line in enumerate(doc.lines):
+        if doc.code[index] or index in table_headers:
+            continue
+        label = LABEL_RE.match(line)
+        declared = table_ids.get(index, label.group(1).strip() if label else "")
+        if declared_item.fullmatch(declared.strip("`")) and not ID_RE.fullmatch(declared):
+            mandatory.append(issue("M-item-id", "Use a required item ID made of its prefix and a number, "
+                                   "for example S3 or AC-1.", index))
+        elif any(not ID_RE.fullmatch(match[0]) for match in item.finditer(line)):
+            advisory.append(issue("A-item-id", "Check this item reference. Supported IDs have a prefix "
+                                  "and a number, for example S3 or AC-1.", index))
+    return mandatory, advisory
+
+
 def spec_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[str, Any]:
+    return spec_check_content(repo, state, cfg, read_text(task_dir(repo, state["id"]) / "spec.md"))
+
+
+def spec_check_content(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], content: str) -> Dict[str, Any]:
     tpl, rules, tpl_rel, rules_rel = spec_rules_and_template(repo, cfg)
-    spec_file = task_dir(repo, state["id"]) / "spec.md"
-    doc = Doc(read_text(spec_file))
+    doc = Doc(content)
     tokens = tpl.tokens
     prefixes = rules.get("id_prefixes") or tpl.prefixes
-    mandatory = check_structure(doc, tpl) + check_placeholders(doc, tpl) + check_markers(doc) + check_ids(doc, prefixes)
+    item_errors, item_warnings = item_id_issues(doc, prefixes)
+    mandatory = item_errors + check_structure(doc, tpl) + check_placeholders(doc, tpl) + check_markers(doc) + check_ids(doc, prefixes)
     for rule in rules.get("patterns", []):
         regex = re.compile(rule["regex"], re.I | re.S)
         for name, line, text in target_texts(doc, rule["target"]):
@@ -192,7 +221,7 @@ def spec_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[s
             mandatory.append(issue("M-content", f"'{name}' says None without a reason; write 'None — <reason>'."))
     for dep in blocking_deps(repo, state, ("spec",)):
         mandatory.append(issue("M-dependency", f"{dep['id']} ({dep['summary']}) still blocks the spec — owner: {dep['owner'] or 'unassigned'}."))
-    spec_hash = sha256_file(spec_file)
+    spec_hash = sha256_text(content)
     review = state.get("spec_review") or {}
     current = review if review.get("spec_sha256") == spec_hash else {}
     dismissed = review.get("dismissed") or {}
@@ -202,7 +231,10 @@ def spec_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[s
         recorded = (current.get("rules") or {}).get(rule["id"], {})
         judgment[rule["id"]] = {"rule": rule["rule"], "source": rule.get("source", ""),
                                 "status": recorded.get("status", "pending"), "note": recorded.get("note", "")}
+    eligible = {ident for ident, _ in verification_items(doc, rules, tpl)}
+    mandatory += [issue("M-count", p) for p in condition_count_problems(doc, eligible, review.get("map") or {})]
     warnings, prompts = advisory_warnings(doc, rules, tokens, state)
+    warnings += item_warnings
     warnings += [issue("T-design", message) for message in ui_advisories(repo, state)]
     template_changed = bool(state.get("template", {}).get("sha256")) and \
         state["template"]["sha256"] != sha256_file(template_path(repo, cfg))
@@ -216,15 +248,38 @@ def spec_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[s
     }
 
 
+_DECLARED_COUNT = re.compile(r"(?<![\w-])count:\s*([0-9]{1,9})\b", re.IGNORECASE)
+
+
+def condition_count_problems(doc: Doc, eligible: Set[str], mapping: Dict[str, Any],
+                             rows: Optional[Dict[str, Dict[str, str]]] = None) -> List[str]:
+    problems = []
+    for ident, _, _, value in doc.items.get("FR", []):
+        for match in _DECLARED_COUNT.finditer(value):
+            count = int(match[1])
+            targets = set(mapping.get(ident) or ()) & (eligible - {ident})
+            if len(targets) < count:
+                problems.append(f"{ident}: map the declared {count} conditions to distinct verification item IDs.")
+            elif rows is not None:
+                recorded = {key for key in targets if rows.get(key, {}).get("status") and
+                            LETTER_RE.search(rows[key].get("evidence", ""))}
+                if len(recorded) < count:
+                    problems.append(f"{ident}: record a matrix result for each of the {count} declared conditions.")
+    return problems
+
+
 def plan_check(repo: Path, state: Dict[str, Any]) -> Dict[str, Any]:
-    plan_file = task_dir(repo, state["id"]) / "plan.md"
+    return plan_check_content(repo, state, read_text(task_dir(repo, state["id"]) / "plan.md"))
+
+
+def plan_check_content(repo: Path, state: Dict[str, Any], text: str) -> Dict[str, Any]:
     tpl = TemplateInfo(read_text(record_template("plan.md")))
-    text = read_text(plan_file)
     doc = Doc(text)
     mandatory = check_structure(doc, tpl, "M-plan") + check_placeholders(doc, tpl, "M-plan") + check_markers(doc)
     if not doc.items.get("S"):
         mandatory.append(issue("M-plan", "Implementation Steps lists no steps (- **S1:** …)."))
-    mandatory += check_ids(doc, ["S"], "M-plan")
+    item_errors, item_warnings = item_id_issues(doc, ["S"])
+    mandatory += check_ids(doc, ["S"], "M-plan") + item_errors
     for name in PLAN_SECTIONS:
         section = doc.section_range(name, contains=True)
         if section is None:
@@ -244,13 +299,13 @@ def plan_check(repo: Path, state: Dict[str, Any]) -> Dict[str, Any]:
     # approve the decisions with the plan) and refuses the plan approval itself.
     cited, citation_problems = staleness.plan_decisions(repo, text)
     mandatory += [issue("M-decision", message) for message in citation_problems]
-    warnings = []
+    warnings = item_warnings
     for name in ("Current Behavior", "Proposed Solution", "Affected Areas"):
         section = doc.section_range(name, contains=True)
         if section and not re.search(r"`[^`]*[/.][^`]*`", "\n".join(doc.lines[section[1]:section[2]])):
             warnings.append(issue("A-plan", f"'{name}' cites no files; name the existing code the plan is based on."))
     warnings += [issue("A-decision", f"{entry['id']} is {entry['reason']}; plan approval needs it approved and "
                                      "current.") for entry in cited if entry["status"] != "valid"]
-    return {"task": state["id"], "plan_sha256": sha256_file(plan_file), "mandatory": mandatory, "advisory": warnings,
+    return {"task": state["id"], "plan_sha256": sha256_text(text), "mandatory": mandatory, "advisory": warnings,
             "steps": [ident for ident, _, _, _ in doc.items.get("S", [])], "decisions": cited,
             "ready": not mandatory}

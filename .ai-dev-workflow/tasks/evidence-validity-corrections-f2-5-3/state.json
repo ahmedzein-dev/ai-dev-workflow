@@ -1,0 +1,993 @@
+{
+  "schema": 1,
+  "id": "evidence-validity-corrections-f2-5-3",
+  "title": "F2.5.3 acceptance corrections and verification efficiency",
+  "type": "enhancement",
+  "created_at": "2026-12-11T04:42:38Z",
+  "created_by": "claude-code",
+  "invocation": "/ai-dev-workflow task evidence-validity-corrections-f2-5-3: acceptance corrections for F2.5.3 (F-9, F-10, F-13, F-14, AC-18), closure-record discrepancy, verification efficiency and timeout advisory",
+  "stage": "IMPLEMENTATION",
+  "status": "paused",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "tools/measure_evidence_scenarios.py",
+      "skills/ai-dev-workflow/scripts/aidw/api.py,skills/ai-dev-workflow/scripts/aidw/core/gates.py,skills/ai-dev-workflow/scripts/aidw/core/scope.py,skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py,skills/ai-dev-workflow/scripts/aidw/infra/evalmemo.py,tests/test_evidence_mutations.py,tools/measure_evidence_scenarios.py"
+    ],
+    "summary": "Owner acceptance review of F2.5.3 (CI 7/7 on 4ccc446) requires: FR-14 snapshot memoization (F-9), a supported scope removal (F-10), binding a scope approval to the check command identity (F-13), supplemental results in shared-run participant validation (F-14), complete guard-removal coverage (AC-18), the cause of an empty check table in the closed task's verification.md (the closure was run by the installed engine 1.0.4, which lacks FR-3; reproduced), a timeout advisory from recorded durations, and an evaluation of verification efficiency beyond SC-1. Code, tests, scenario script and measurements were inspected; the original task stays closed and its records are preserved."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "f9ab8b224967fef0dcff75ce924cc813896fdb34a1c62970135e0d95dde0d90a",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve the revised specification and implementation plan: Spec SHA-256 f9ab8b224967fef0dcff75ce924cc813896fdb34a1c62970135e0d95dde0d90a Plan SHA-256 c814393e29391774980a470a8c50857106b4e353d834a076f43b9f2247143dcb. Record both approvals and proceed continuously.",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-11T05:38:18Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "c814393e29391774980a470a8c50857106b4e353d834a076f43b9f2247143dcb",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve the revised specification and implementation plan: Spec SHA-256 f9ab8b224967fef0dcff75ce924cc813896fdb34a1c62970135e0d95dde0d90a Plan SHA-256 c814393e29391774980a470a8c50857106b4e353d834a076f43b9f2247143dcb. Record both approvals and proceed continuously.",
+      "channel": "A0",
+      "recorded_by": "claude-code",
+      "recorded_at": "2026-12-11T05:38:35Z",
+      "spec_sha256": "f9ab8b224967fef0dcff75ce924cc813896fdb34a1c62970135e0d95dde0d90a",
+      "spec_version": 1,
+      "decisions": []
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "f9ab8b224967fef0dcff75ce924cc813896fdb34a1c62970135e0d95dde0d90a",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "each FR names an observable behavior with its test in AC-1 to AC-10",
+        "agent": "claude-code",
+        "at": "2026-12-11T05:28:54Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "EC-1 to EC-24 each state an expected behavior",
+        "agent": "claude-code",
+        "at": "2026-12-11T05:28:54Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "no new classes; changes follow the inspected modules",
+        "agent": "claude-code",
+        "at": "2026-12-11T05:28:54Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "FR to AC mapping recorded with review --map",
+        "agent": "claude-code",
+        "at": "2026-12-11T05:28:54Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1"
+      ],
+      "FR-2": [
+        "AC-2",
+        "AC-3",
+        "EC-23"
+      ],
+      "FR-3": [
+        "AC-4"
+      ],
+      "FR-4": [
+        "AC-5"
+      ],
+      "FR-5": [
+        "AC-6"
+      ],
+      "FR-6": [
+        "AC-7"
+      ],
+      "FR-7": [
+        "AC-8",
+        "EC-24"
+      ],
+      "FR-8": [
+        "AC-9",
+        "AC-10"
+      ],
+      "FR-9": [
+        "AC-10"
+      ]
+    },
+    "questions": {
+      "double-tap": "EC-3",
+      "offline": "n/a:the engine is local and needs no network",
+      "server-error": "n/a:there is no server; an unreadable state file is EC-17",
+      "empty-result": "EC-17",
+      "app-killed": "n/a:writes are atomic under the existing task lock and unchanged here",
+      "concurrent-change": "EC-2",
+      "stale-data": "EC-1",
+      "lost-response": "n/a:no request or response exists in a local command"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/outcome.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/lock.py",
+        "tests/test_acceptance_corrections.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T05:40:34Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/scope.py",
+        "tests/test_acceptance_corrections.py",
+        "tests/test_scoped_freshness.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T05:52:13Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+        "tests/test_acceptance_corrections.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T05:54:32Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "tests/test_acceptance_corrections.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T05:55:27Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S5": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "tests/test_acceptance_corrections.py",
+        "tests/test_evidence_mutations.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T06:00:32Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S6": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+        "tests/test_acceptance_corrections.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T06:01:39Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S7": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+        "tests/test_acceptance_corrections.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T06:03:12Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S8": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "tests/test_acceptance_corrections.py",
+        "tools/measure_evidence_scenarios.py"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T06:05:11Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S9": {
+      "status": "done",
+      "files": [
+        "CHANGELOG.md",
+        "docs/security.md",
+        "docs/usage.md"
+      ],
+      "note": "",
+      "agent": "claude-code",
+      "at": "2026-12-11T06:06:54Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S11": {
+      "status": "done",
+      "files": [
+        "tests/test_acceptance_corrections.py",
+        "tests/test_evidence_mutations.py",
+        "tests/test_scoped_freshness.py"
+      ],
+      "note": "Independent subagent delta review since abf799d recorded in audit.md; material findings R-1 to R-8 fixed, minor ones fixed or deferred with reasons. Targeted re-verification was run directly (not engine-recorded; trust unconfirmed).",
+      "agent": "claude-code",
+      "at": "2026-12-11T12:41:40Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-11T18:46:22Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "5f30da730cf61d6133195d056257d8e3532147f65db597c1c01faf3cdf1f1dc2",
+      "supplemental": false,
+      "task": "evidence-validity-corrections-f2-5-3",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "036fefda400a1f98",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.8,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: Scanned 838 files: 1 finding(s).",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "688559b5a7fc48a222ec0cad5e4ba9b12d565d06",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "70b809a40397be8da8eddec88f55378419c68e3fe7c11b2c3d4394397db86be2",
+      "output_bytes": 216,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-11T18:46:45Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "5f30da730cf61d6133195d056257d8e3532147f65db597c1c01faf3cdf1f1dc2",
+      "supplemental": false,
+      "task": "evidence-validity-corrections-f2-5-3",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "90201af2065068f9",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 838 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "688559b5a7fc48a222ec0cad5e4ba9b12d565d06",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "4863415c1716767c54de3567ea33b0eb2b93ab16ae29c1e4f3c6b718314e91e7",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-11T18:46:52Z",
+      "counts": null,
+      "reason": "Could not run: it timed out after 1800 seconds.",
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "43d5faa57da6bf63482615ed3666701f3fc72dd08493ba1c240d9604496d8dac",
+      "invocation": "be2d88626b40f189f1eec1295e99277d6ac43bbc25af0d27a458f11ba61ac810",
+      "supplemental": false,
+      "task": "evidence-validity-corrections-f2-5-3",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "d1ff55cc4b2544eb",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 1800.0,
+      "exit_code": null,
+      "status": "blocked",
+      "summary": "",
+      "timeout_s": 1800,
+      "failure_kind": "timeout",
+      "environment": {
+        "captured": "before-execution",
+        "head": "688559b5a7fc48a222ec0cad5e4ba9b12d565d06",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "91b2aea169ac84760384d1904b7040d93c9499c0e629209a35ef3dfc91e75f56",
+      "output_bytes": 1090,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T03:21:46Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "4403c8d8837597b18fb2f6dc2a76b95432b34e5f365b59918881c982a6403725",
+      "supplemental": false,
+      "task": "evidence-validity-corrections-f2-5-3",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "d9f961d82691b27a",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 2549.4,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=3, errors=7, skipped=10)",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "231ac0ff66d9e9d2c6229a688c1a17a249464a12",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "73a4670e96b0080f105bae76d318c95d399e9d4d6bf7a0d65fe86f2075709147",
+      "output_bytes": 14051,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T040416Z-bad3df16.log",
+        "sha256": "73a4670e96b0080f105bae76d318c95d399e9d4d6bf7a0d65fe86f2075709147",
+        "bytes": 14051,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "73a4670e96b0080f105bae76d318c95d399e9d4d6bf7a0d65fe86f2075709147"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T05:33:46Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "5f30da730cf61d6133195d056257d8e3532147f65db597c1c01faf3cdf1f1dc2",
+      "supplemental": false,
+      "task": "evidence-validity-corrections-f2-5-3",
+      "scope": {
+        "mode": "whole",
+        "identity": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "321215b000e7ab6f",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 839 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "c08f09b563c88d90abb7e6847ca9a9e117dcca31",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T05:36:34Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "4403c8d8837597b18fb2f6dc2a76b95432b34e5f365b59918881c982a6403725",
+      "supplemental": false,
+      "task": "evidence-validity-corrections-f2-5-3",
+      "scope": {
+        "mode": "whole",
+        "identity": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "896b7ecd438585ad",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 1269.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "ac2b56ff82a2c7d3a91ac1648a9bc8272464d721",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "1d4c9a7e39efdd107e7895ecb416934b45ac486bc1c3c3b39465465e431b61d1",
+      "output_bytes": 1471,
+      "output_truncated": false,
+      "fingerprint": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T055743Z-e749d4ef.log",
+        "sha256": "1d4c9a7e39efdd107e7895ecb416934b45ac486bc1c3c3b39465465e431b61d1",
+        "bytes": 1471,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "1d4c9a7e39efdd107e7895ecb416934b45ac486bc1c3c3b39465465e431b61d1"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-11T05:38:36Z",
+      "kind": "implementation-start",
+      "agent": "claude-code",
+      "fingerprint": "12847e0230e30eeca617354d688a43289461f74de835339a7b60cec6f1bdffcc",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-11T05:38:41Z",
+      "kind": "preflight",
+      "agent": "claude-code",
+      "fingerprint": "12847e0230e30eeca617354d688a43289461f74de835339a7b60cec6f1bdffcc",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-11T05:40:34Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "85bfa9cda42e4eba81fb9530162d646a58d3f3fe3845c1431147383a7e447e5b",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-11T05:52:13Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "2fb5d8f5051ffa097e5dad959afb39c65da9e0790bc60b4c28a8ec53666068af",
+      "valid": true,
+      "changed_files": 8,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-11T05:54:32Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "320dedaa1576ed5aef83ea5cce0a26305b137e8b3881a6ba0ed1d8f8f26c2159",
+      "valid": true,
+      "changed_files": 9,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-11T05:55:27Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "52ce8bc4740cf5a3f099d2624b933077db84dc2ac25ba268371ef455988a72ad",
+      "valid": true,
+      "changed_files": 9,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-11T06:00:32Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "1f7ea3edf2f20dcf56023eb8c9ba4c61341432ec914209e31a9ee029cad4431f",
+      "valid": true,
+      "changed_files": 10,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-11T06:01:39Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "de7784c8bbb700127d4c1f10e954d7aac51028294a4788838194705834237e8b",
+      "valid": true,
+      "changed_files": 11,
+      "step": "S6"
+    },
+    {
+      "at": "2026-12-11T06:03:12Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "f6c1df47cbe7ddcc7e232cb21eee15834631e0c0a637e047bd5b16c03d25d5c5",
+      "valid": true,
+      "changed_files": 11,
+      "step": "S7"
+    },
+    {
+      "at": "2026-12-11T06:05:11Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "66ec554566ff9490462b866f2757712f0102d739ffe6857b7f5981adf216ddd0",
+      "valid": true,
+      "changed_files": 12,
+      "step": "S8"
+    },
+    {
+      "at": "2026-12-11T06:06:54Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "c180a6750ec5a369dea12420086771c9cc99139ed1412d1febd07fbf7a9326fc",
+      "valid": true,
+      "changed_files": 15,
+      "step": "S9"
+    },
+    {
+      "at": "2026-12-11T12:41:40Z",
+      "kind": "step",
+      "agent": "claude-code",
+      "fingerprint": "026b0b25a915e8d47e4d9fac03b2fad6eb469055f25052d6645cbda88a990906",
+      "valid": true,
+      "changed_files": 16,
+      "step": "S11"
+    }
+  ],
+  "decisions": [],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-11T04:42:38Z",
+      "event": "created",
+      "agent": "claude-code",
+      "invocation": "/ai-dev-workflow task evidence-validity-corrections-f2-5-3: acceptance corrections for F2.5.3 (F-9, F-10, F-13, F-14, AC-18), closure-record discrepancy, verification efficiency and timeout advisory"
+    },
+    {
+      "at": "2026-12-11T04:42:46Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 1
+    },
+    {
+      "at": "2026-12-11T04:42:46Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-11T04:42:57Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 2
+    },
+    {
+      "at": "2026-12-11T04:43:03Z",
+      "event": "discovery",
+      "agent": "claude-code",
+      "inspected": 2
+    },
+    {
+      "at": "2026-12-11T04:43:10Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-11T04:44:52Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "36e69166"
+    },
+    {
+      "at": "2026-12-11T04:44:58Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "14956d58"
+    },
+    {
+      "at": "2026-12-11T04:45:10Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-11T05:28:46Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "4e4d523b"
+    },
+    {
+      "at": "2026-12-11T05:28:54Z",
+      "event": "spec-review",
+      "agent": "claude-code",
+      "spec_sha256": "f9ab8b22"
+    },
+    {
+      "at": "2026-12-11T05:38:18Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "spec",
+      "version": 1,
+      "sha256": "f9ab8b22",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-11T05:38:18Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-11T05:38:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-11T05:38:35Z",
+      "event": "approved",
+      "agent": "claude-code",
+      "document": "plan",
+      "version": 1,
+      "sha256": "c814393e",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-11T05:38:35Z",
+      "event": "stage",
+      "agent": "claude-code",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-11T05:38:41Z",
+      "event": "preflight",
+      "agent": "claude-code",
+      "valid": true
+    },
+    {
+      "at": "2026-12-11T05:40:34Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T05:52:13Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T05:54:32Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T05:55:27Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T06:00:32Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S5",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T06:01:39Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S6",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T06:03:12Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S7",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T06:05:11Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S8",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T06:06:54Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S9",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T12:41:40Z",
+      "event": "step",
+      "agent": "claude-code",
+      "step": "S11",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T18:46:22Z",
+      "event": "paused",
+      "agent": "codex",
+      "reason": "Consolidated local verification shares one execution with the active Foundation Recovery task."
+    },
+    {
+      "at": "2026-12-11T18:46:24Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "failed",
+      "shared": "036fefda400a1f98"
+    },
+    {
+      "at": "2026-12-11T18:46:47Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed",
+      "shared": "90201af2065068f9"
+    },
+    {
+      "at": "2026-12-11T19:16:53Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "blocked",
+      "shared": "d1ff55cc4b2544eb"
+    },
+    {
+      "at": "2026-12-12T04:04:16Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "failed",
+      "shared": "d9f961d82691b27a"
+    },
+    {
+      "at": "2026-12-12T05:33:48Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed",
+      "shared": "321215b000e7ab6f"
+    },
+    {
+      "at": "2026-12-12T05:57:43Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed",
+      "shared": "896b7ecd438585ad"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "72485198f9de5bdd224e7720ea397b25b71b2076",
+      "dirty": {},
+      "captured_at": "2026-12-11T04:42:38Z"
+    },
+    "implementation": {
+      "head": "72485198f9de5bdd224e7720ea397b25b71b2076",
+      "dirty": {},
+      "captured_at": "2026-12-11T05:38:36Z"
+    }
+  },
+  "updated_at": "2026-12-12T05:57:43Z",
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "f9ab8b224967fef0dcff75ce924cc813896fdb34a1c62970135e0d95dde0d90a",
+      "c814393e29391774980a470a8c50857106b4e353d834a076f43b9f2247143dcb"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-11T12:41:40Z",
+    "fingerprint": "026b0b25a915e8d47e4d9fac03b2fad6eb469055f25052d6645cbda88a990906",
+    "changes": {
+      "CHANGELOG.md": "417d7912e0c70e1c393de607078af7c16c85f55f",
+      "docs/security.md": "3c424973887a957ba42acb01fc0a7ae96d08070c",
+      "docs/usage.md": "9fd73593ff2b344776ec2cdd65acf767ace68ba6",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "d78d328c454dec2e20219caec237ff3fdf0f1288",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "1783eb1d0d3922381cba86037e82325d8a838ad1",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py": "f6acc73f1a01549a7c79f0d5c7e19c6e701fd999",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "d20653d68c85b4db085083267daccb3c4ef7f347",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "ab2fbf1299b0736b4be3cdf2a86c576e22fece70",
+      "skills/ai-dev-workflow/scripts/aidw/core/scope.py": "258d1418d2d3765f8d963157db185505b81d0900",
+      "skills/ai-dev-workflow/scripts/aidw/infra/evalmemo.py": "0be9633ae81544ef4c2d1ed9277e65f95cf799ab",
+      "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py": "e3cd6cd2b0a2aced0ff5af76a229b1434246db1e",
+      "skills/ai-dev-workflow/scripts/aidw/store/lock.py": "bc40d27494fb3b048a9c41d30008cd588d4b9320",
+      "tests/test_acceptance_corrections.py": "2a0717c486f429e58f911625d04fdf318fba7091",
+      "tests/test_evidence_mutations.py": "5cfdbae85b0cf53018ee185dadacf36fe86c7fd8",
+      "tests/test_scoped_freshness.py": "3128fa3ab3f164c039b6b0c597aa0d0443def77a",
+      "tools/measure_evidence_scenarios.py": "899ccd0b31d3d1b6a9497ff0ea4f75c26ed6b081"
+    }
+  },
+  "metrics": {
+    "consumed": {},
+    "eliminated": {
+      "shared:privacy:036fefda400a1f98": {
+        "check": "privacy",
+        "reason": "participant of a shared run that did not execute",
+        "duration_s": 1.8
+      },
+      "shared:privacy:90201af2065068f9": {
+        "check": "privacy",
+        "reason": "participant of a shared run that did not execute",
+        "duration_s": 1.9
+      },
+      "shared:unit:d1ff55cc4b2544eb": {
+        "check": "unit",
+        "reason": "participant of a shared run that did not execute",
+        "duration_s": 1800.0
+      },
+      "shared:unit:d9f961d82691b27a": {
+        "check": "unit",
+        "reason": "participant of a shared run that did not execute",
+        "duration_s": 2549.4
+      },
+      "shared:privacy:321215b000e7ab6f": {
+        "check": "privacy",
+        "reason": "participant of a shared run that did not execute",
+        "duration_s": 1.5
+      },
+      "shared:unit:896b7ecd438585ad": {
+        "check": "unit",
+        "reason": "participant of a shared run that did not execute",
+        "duration_s": 1269.3
+      }
+    }
+  }
+}

@@ -48,17 +48,16 @@ Research & Optimization Engine (B3), and product simplicity with competitive val
 | INV-15 | Backward compatibility with existing projects, or a clear and safe migration. |
 | INV-16 | The existing code stays MIT-licensed; nothing is re-licensed implicitly. |
 | INV-17 | The engine verifies records, links, approvals and evidence; it never claims to prove that a design or decision is right. |
-| INV-18 | Depth scales the process to the task, but never removes the core approval gates. |
+| INV-18 | Depth scales records and approval points to risk. A consolidated authorization may cover the required scope and plan before execution, with version binding and minimum-depth checks enforced (D-049). |
 | INV-19 | **No proof of optimality, no claim of optimality.** Optimal means optimal for the approved model and data, never "best in reality". |
 | INV-20 | Hard constraints are never relaxed and soft-constraint weights never set without the engineer's approval. |
 | INV-21 | Only the verifier classifies optimization results; agents and LLM text are never proof. |
 | INV-22 | Problems are modelled only when the fit gate holds; qualitative decisions stay in engineering analysis. |
-| INV-23 | **Powerful Inside. Simple Outside.** The engine absorbs complexity; every feature justifies the interaction it adds; excessive interaction complexity is a product defect. Simplification never weakens INV-01–INV-22. |
+| INV-23 | **Powerful Inside. Simple Outside.** The engine absorbs complexity; every feature justifies the interaction it adds; excessive interaction complexity is a product defect. Simplification reduces internal work and preserves the guarantees in INV-01–INV-22 as explicitly revised by D-049. |
 
 ## 3. Phases at a glance
 
-MVP = the first usable version of the engineering-intelligence vision (v1.5, D-030). Since 2026-12-06 it is the Practical MVP of **64 features** (D-047; 84 before), inside a master roadmap that keeps all 239 features. Order: completed work, then four bundles — B1 Discovery (13), B2 Decisions (12), B3 Trust (8), B4 Release (7); security and correctness prerequisites override the order. Resume notes: [HANDOVER.md](HANDOVER.md). ORE's first usable version is
-v1.6 (D-040). Effort is rough (one developer with an AI agent).
+MVP = the first usable version of the engineering-intelligence vision (v1.5, D-030). D-049 revises D-047 to a Practical MVP of **62 features**, within the same 239-feature roadmap. Accepted progress was 52/64 before the revision and recalculates to 52/62 at the same baseline. Product Experience Recovery, minimum client-contract validation and Gate A are mandatory acceptance conditions independent of the feature count. The sequence is evidence and baseline security, then the continuous journey and client contract, then documented practical evaluation. See [HANDOVER.md](HANDOVER.md).
 
 | Phase | Name | Target | Status | Effort |
 |---|---|---|---|---|
@@ -122,8 +121,7 @@ usable version (v1.6) follows immediately and needs no third-party install (buil
 | v3.x · v4.x · v5.x | Dashboard, git, project intelligence · multi-agent, plugins, FDE · analytics, team |
 
 **Validation gates (D-044).** A version ships only after its gate report and the owner's recorded decision:
-**Gate A** before v1.5 (F5.6.2: value of capabilities shipped by that milestone, excluding Phase 8's expanded
-specification, planning and traceability), **Gate B** before v1.6 (F6.6.3: ORE's practical value), **Gate C** before
+**Gate A** before v1.5 (F5.6.2: compare native agent, existing workflow and simplified workflow. Require Product Experience Recovery and minimum client-contract validation), **Gate B** before v1.6 (F6.6.3: ORE's practical value), **Gate C** before
 the dashboard build and automatic orchestration (F11.0.1: real-user usability and product-market fit using then
 available scenarios and required real-user evidence). UX-E is a separate Phase 14 precondition for automatic orchestration. Each gate requires proportional evidence, honest availability labels, a report of limitations and the owner's recorded decision; missing essential evidence is insufficient or blocked rather than a silent pass. Findings can resequence
 or simplify work through a recorded decision; they never silently remove an approved capability. Feature
@@ -132,7 +130,7 @@ completeness is not proof of product-market fit.
 ## 6. How we develop AIDevWorkflow with AIDevWorkflow
 
 1. A pinned install of the latest release manages every task here (D-005); the working copy never manages itself.
-2. Each feature (F-ID) is one AIDevWorkflow task with spec and plan approvals (D-016). F1.0.2 was the first.
+2. Coherent work packages may cover multiple feature IDs with one explicit scoped authorization (D-016 as revised by D-049). Each ID retains separate acceptance evidence. Existing engine gates apply until their replacement is implemented and validated.
 3. After each task: checks, full regression suite, independent audit, docs, roadmap status from recorded evidence.
 4. A phase review approved by the owner opens the next phase.
 5. Progress counts features closed with evidence, never estimated percentages.

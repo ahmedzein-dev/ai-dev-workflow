@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from aidw.constants import CODE_STAGES, FEATURE_GATES, NEXT, STAGES
 from aidw.core import evidence as ev
+from aidw.core import baseline
 from aidw.core.gates import forward_problems
+from aidw.errors import BaselineRefused, WorkflowError
 
 APPROVAL_STAGES = {"SPEC_APPROVAL": "spec", "PLAN_APPROVAL": "plan"}
 SHOWN_PROBLEMS = 3
@@ -132,6 +134,14 @@ def build(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], summary: Dict[
                            why=f"The {doc_name} approval is recorded and valid; the engine rechecks it when the move runs.",
                            then=f"Continue in {successor}.")
                 return out
+        if doc_name == "spec":
+            try:
+                baseline.binding(repo)
+            except (WorkflowError, OSError) as exc:
+                why = _first_line(str(exc)) if isinstance(exc, BaselineRefused) else "Requirement baseline could not be read."
+                out.update(action="Resolve the requirement baseline before asking for spec approval.",
+                           why=why, then="Review spec approval readiness again.")
+                return out
         version = data.get("approved_version")
         out.update(action=f"Ask the owner to approve the exact {doc_name}.md (current file {data.get('current_sha256') or 'missing'}), "
                           f"then record it with `approve {slug} {doc_name} --evidence \"<their words>\"`.",
@@ -150,7 +160,7 @@ def build(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], summary: Dict[
             out.update(action=f"Inspect the task records for {stage}: the engine could not evaluate the next step.",
                        why="A record could not be read, so no stage move is recommended.", then="")
         elif problems:
-            out.update(action=f"Resolve before moving to {target}: " + "; ".join(_listing(problems, target, slug)),
+            out.update(action=f"Resolve before moving to {target}: " + _first_line(problems[0]),
                        why=f"The engine refuses the move to {target} until these are resolved.",
                        then=f"`workflow.py stage {slug} {target}` once clear. Stage guidance: {NEXT[stage]}")
         else:

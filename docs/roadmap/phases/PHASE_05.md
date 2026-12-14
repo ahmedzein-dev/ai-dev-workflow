@@ -1,5 +1,7 @@
 # Phase 5 — Engineering Decisions, Trade-offs & ADRs (target v1.5.0) · completes the MVP
 
+D-049 supplements F5.6.2: compare A (native coding agent), B (existing AIDevWorkflow), and C (simplified AIDevWorkflow). Product Experience Recovery and minimum versioned client-contract validation are required for MVP acceptance. Record engineering quality, verification reliability, developer effort, actual internal overhead, rework, time and AI usage where available.
+
 **Status:** Planned (new, strategic integration 2026-11-22).
 
 ## Goal

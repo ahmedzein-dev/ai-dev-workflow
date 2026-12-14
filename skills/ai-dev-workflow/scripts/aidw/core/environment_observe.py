@@ -15,7 +15,13 @@ def observe_environment(repo: Path) -> Optional[Dict[str, Any]]:
     unavailable = {"environment": {"unavailable": "the project metadata could not be read", "source": "engine",
                                    "basis": environment_core.BASIS}}
     try:
-        head = git_proc(repo, ["rev-parse", "--verify", "-q", "HEAD"]).stdout.strip() or None
+        from aidw.infra.evalmemo import memoized
+        from aidw.infra.gitutil import _oid
+
+        def revision():
+            proc = git_proc(repo, ["rev-parse", "--verify", "-q", "HEAD"])
+            return proc.stdout.strip() if not proc.returncode and _oid(proc.stdout.strip()) else None
+        head = memoized("head", repo, revision)
     except Exception:
         head = None
     try:

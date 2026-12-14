@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure evidence handling on five real scenarios against any engine (F2.5.3, FR-19).
+"""Measure evidence handling on six scenarios against any engine (F2.5.3, FR-19).
 
     python3 tools/measure_evidence_scenarios.py --engine <path to skills/ai-dev-workflow/scripts> [--scenarios SC-1,SC-3]
 
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+from functools import lru_cache
 import io
 import json
 import os
@@ -30,7 +31,27 @@ from typing import Any, Dict, List, Optional, Tuple
 from unittest import mock
 
 PY = sys.executable
-INCIDENT_SECONDS = {"unit": 731.3}  # F2.5.1 closure: the last measured `unit` run of the incident, an estimate basis
+INCIDENT_TASK = "evidence-v2-f2-5-1"
+
+
+@lru_cache(maxsize=4)
+def incident_unit_duration(repo: Path) -> Optional[float]:
+    """Use the last recorded successful full unit execution of the original incident."""
+    path = repo / ".ai-dev-workflow" / "tasks" / INCIDENT_TASK / "state.json"
+    if not path.is_file():
+        return None
+    state = json.loads(path.read_text(encoding="utf-8"))
+    for entry in reversed(state.get("checks", [])):
+        duration = entry.get("duration_s")
+        if (entry.get("id") == "unit" and entry.get("kind", "result") == "result" and entry.get("status") == "passed"
+                and not entry.get("supplemental") and type(duration) in (int, float) and duration > 0):
+            return float(duration)
+    return None
+
+
+def estimate_duration() -> Optional[float]:
+    return incident_unit_duration(Path(__file__).resolve().parents[1])
+
 SPEC = """# Feature Specification: Saved favorites
 
 ## Summary
@@ -116,7 +137,8 @@ TABLE_HEADER = "|------|--------|----------|\n"
 class Project:
     """A throwaway project, an isolated engine home and an in-process command runner."""
 
-    def __init__(self, engine: Path, label: str, spec: List[Tuple[str, bool]], files: Dict[str, str]) -> None:
+    def __init__(self, engine: Path, label: str, spec: List[Tuple[str, bool]], files: Dict[str, str],
+                 targeted: bool = False) -> None:
         self.engine = engine
         self.root_dir = Path(tempfile.mkdtemp(prefix=f"aidw-measure-{label}-"))
         self.repo = self.root_dir / "repo"
@@ -132,8 +154,8 @@ class Project:
             self.write(rel, text)
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "base")
-        self.checks = [{"id": check, "name": check, "command": stub(str(self.markers), check, fail_first),
-                        "required": True} for check, fail_first in spec]
+        self.checks = [{"id": check, "name": check, "command": stub(str(self.markers), check, fail_first, targeted),
+                        "required": True, **({"accepts_args": True} if targeted else {})} for check, fail_first in spec]
         self._env = mock.patch.dict(os.environ, {"AI_DEV_WORKFLOW_HOME": str(self.home / ".ai-dev-workflow"),
                                                  "AI_DEV_WORKFLOW_AGENT": "measure-agent"})
         self._env.start()
@@ -200,6 +222,10 @@ class Project:
 
     def runs(self, check: str) -> int:
         marker = self.markers / f"{check}.log"
+        return marker.read_text(encoding="utf-8").count("x") if marker.exists() else 0
+
+    def targeted_runs(self, check: str) -> int:
+        marker = self.markers / f"{check}.targeted.log"
         return marker.read_text(encoding="utf-8").count("x") if marker.exists() else 0
 
     def total_runs(self) -> int:
@@ -275,19 +301,27 @@ class Project:
                 if check.get("required") and fresh != "fresh"]
 
 
-def stub(project_markers: str, check: str, fail_first: bool = False) -> str:
+def stub(project_markers: str, check: str, fail_first: bool = False, targeted: bool = False) -> str:
     marker = Path(project_markers) / f"{check}.log"
+    if targeted:  # a full execution is marked in <check>.log, a targeted one (extra arguments) in <check>.targeted.log
+        other = Path(project_markers) / f"{check}.targeted.log"
+        code = ("import sys,os;a=r'%s';b=r'%s';open(b if len(sys.argv)>1 else a,'a').write('x\\n');"
+                "n=sum(open(f).read().count('x') for f in (a,b) if os.path.exists(f));sys.exit(%s)" %
+                (marker, other, "1 if n==1 else 0" if fail_first else "0"))
+        return f'"{PY}" -c "{code}"'
     code = ("import sys;p=r'%s';open(p,'a').write('x\\n');n=open(p).read().count('x');sys.exit(%s)" %
             (marker, "1 if n==1 else 0" if fail_first else "0"))
     return f'"{PY}" -c "{code}"'
 
 
-def project(engine: Path, label: str, spec: List[Tuple[str, bool]], files: Optional[Dict[str, str]] = None) -> Project:
-    return Project(engine, label, spec, files or {"app.py": "print('hello')\n"})
+def project(engine: Path, label: str, spec: List[Tuple[str, bool]], files: Optional[Dict[str, str]] = None,
+            targeted: bool = False) -> Project:
+    return Project(engine, label, spec, files or {"app.py": "print('hello')\n"}, targeted)
 
 
-def projected(executions: Dict[str, int]) -> float:
-    return round(sum(count * INCIDENT_SECONDS.get(check, 0) for check, count in executions.items()), 1)
+def projected(executions: Dict[str, int]) -> Optional[float]:
+    duration = estimate_duration()
+    return round(executions.get("unit", 0) * duration, 1) if duration is not None else None
 
 
 def has_option(engine: Path, command: str, option: str) -> bool:
@@ -602,8 +636,144 @@ def sc5_adr_benchmark(engine: Path) -> Dict[str, Any]:
             "objective_warm_seconds": 1.0, "elapsed_seconds": round(time.monotonic() - started, 2)}
 
 
+def _to_audit(p: Project, task: str, rows: List[str]) -> Tuple[bool, int, str]:
+    """Write the rows and move to AUDIT, following the engine's own refusal text (a token on judgment rows) when it asks."""
+    p.write_rows(task, rows)
+    code, text = p.call("stage", task, "AUDIT")
+    if code == 0:
+        return True, 0, ""
+    refusal = text.strip().splitlines()[-1][:300] if text.strip() else ""
+    if "token" in text or "confirmed-at" in text:
+        token = f"confirmed-at:{p.fingerprint()[:10]}"
+        edited = [r.replace("inspection of app.py", f"inspection of app.py {token}") for r in rows]
+        _replace_rows(p, task, rows, edited)
+        code, _ = p.call("stage", task, "AUDIT")
+        return code == 0, sum(1 for a, b in zip(rows, edited) if a != b), refusal
+    return False, 0, refusal
+
+
+def _iso(value: str) -> float:
+    from datetime import datetime
+    return datetime.strptime(value.replace("Z", "+0000"), "%Y-%m-%dT%H:%M:%S%z").timestamp()
+
+
+def actual_figures(repo: Path, tasks: List[str]) -> Dict[str, Any]:
+    """ACTUAL project figures read from the recorded results of real tasks (never synthetic, never projected): full
+    executions (the run that executed; copies recorded in other tasks by a shared run are not counted), targeted
+    executions (supplemental runs), the recorded duration of each full execution and the elapsed time between the
+    first and the last recorded result."""
+    figures: Dict[str, Any] = {}
+    for task in tasks:
+        path = repo / ".ai-dev-workflow" / "tasks" / task / "state.json"
+        if not path.is_file():
+            figures[task] = {"available": False}
+            continue
+        state = json.loads(path.read_text(encoding="utf-8"))
+        results = [e for e in state.get("checks", []) if isinstance(e, dict) and e.get("kind", "result") == "result"
+                   and isinstance(e.get("duration_s"), (int, float)) and e.get("at")]
+        executed = [e for e in results if (e.get("shared_execution") or {}).get("origin", task) == task]
+        full = [e for e in executed if not e.get("supplemental")]
+        targeted = [e for e in executed if e.get("supplemental")]
+        stamps = sorted(_iso(e["at"]) for e in executed)
+        figures[task] = {"available": True, "full_executions": len(full), "targeted_executions": len(targeted),
+                         "full_durations_s": [round(float(e["duration_s"]), 1) for e in full],
+                         "targeted_durations_s": [round(float(e["duration_s"]), 1) for e in targeted],
+                         "full_seconds_total": round(sum(float(e["duration_s"]) for e in full), 1),
+                         "elapsed_verification_seconds": round(stamps[-1] - stamps[0], 1) if len(stamps) > 1 else 0.0,
+                         "first_result_at": min((e["at"] for e in executed), default=None),
+                         "last_result_at": max((e["at"] for e in executed), default=None),
+                         "note": "recorded in state.json; this window includes review and correction time between runs"}
+    return figures
+
+
+ACTUAL: Dict[str, Any] = {"repo": None, "tasks": []}
+
+
+def sc6_ordered(engine: Path) -> Dict[str, Any]:
+    """The incident replayed twice on stub checks: (a) a full run of every required check at every code change, (b) the
+    cost-ordered procedure: targeted runs while code changes, one full run of each required check at the last change.
+    Synthetic figures (counted by stub markers in throw-away repositories) and actual project figures (read from the
+    recorded results of real tasks) are reported in separate parts and never added together."""
+    started = time.monotonic()
+    rows = ["| AC-1 | Passed | check:unit |", "| EC-1 | Passed | check:unit |",
+            "| DW-1 | Passed | inspection of app.py |", "| DW-2 | Passed | check:privacy |"]
+    runs: Dict[str, Dict[str, Any]] = {}
+
+    p = project(engine, "sc6-full", [("unit", True), ("privacy", False)], targeted=True)
+    try:
+        t0 = time.monotonic()
+        task = "incident"
+        p.to_testing(task)
+        for change in (None, "FAVORITES = set()\nFAVORITES.add(1)\nprint('hello')\n", "tests_extra.py"):
+            if change == "tests_extra.py":
+                p.write("tests_extra.py", "def test_ok():\n    assert True\n")
+            elif change:
+                p.write("app.py", change)
+            if change == "tests_extra.py" and "unit" not in p.stale_required(task):
+                raise AssertionError("SC-6: a prior passing full unit result survived a code edit as fresh")
+            p.call("run", task, "unit")
+            p.must("run", task, "privacy")
+        reached, reauthored, _ = _to_audit(p, task, rows)
+        runs["full_every_change"] = {"unit_full": p.runs("unit"), "privacy_full": p.runs("privacy"), "unit_targeted": 0,
+                                     "full_total": p.runs("unit") + p.runs("privacy"), "targeted_total": 0,
+                                     "reached_audit": reached, "rows_reauthored": reauthored,
+                                     "elapsed_seconds": round(time.monotonic() - t0, 2)}
+    finally:
+        p.close()
+
+    p = project(engine, "sc6-ordered", [("unit", True), ("privacy", False)], targeted=True)
+    try:
+        t0 = time.monotonic()
+        task = "incident"
+        p.to_testing(task)
+        p.call("run", task, "unit", "tests_extra.py")                       # targeted: the first failure is found cheaply
+        p.write("app.py", "FAVORITES = set()\nFAVORITES.add(1)\nprint('hello')\n")   # review fix
+        p.must("run", task, "unit", "tests_extra.py")
+        p.write("tests_extra.py", "def test_ok():\n    assert True\n")                  # four-line test fix
+        p.must("run", task, "unit", "tests_extra.py")
+        stale_before_full = p.stale_required(task)
+        if "unit" not in stale_before_full:
+            raise AssertionError("SC-6: targeted results satisfied a required full check")
+        p.must("run", task, "unit")                                          # one final full run of each required check
+        p.must("run", task, "privacy")
+        reached, reauthored, _ = _to_audit(p, task, rows)
+        fresh_at_audit = not p.stale_required(task)
+        if not reached or not fresh_at_audit:
+            raise AssertionError("SC-6: the final full run did not leave the required checks fresh at audit")
+        runs["ordered"] = {"required_checks_outstanding_after_targeted": stale_before_full,
+                           "unit_full": p.runs("unit"), "privacy_full": p.runs("privacy"),
+                           "unit_targeted": p.targeted_runs("unit"),
+                           "full_total": p.runs("unit") + p.runs("privacy"), "targeted_total": p.targeted_runs("unit"),
+                           "reached_audit": reached, "rows_reauthored": reauthored,
+                           "required_checks_fresh_at_audit": fresh_at_audit,
+                           "elapsed_seconds": round(time.monotonic() - t0, 2)}
+    finally:
+        p.close()
+
+    base, ordered = runs["full_every_change"], runs["ordered"]
+    avoided = base["unit_full"] - ordered["unit_full"]
+    duration = estimate_duration()
+    return {"scenario": "SC-6", "name": "cost-ordered verification of the F2.5.1 incident replay",
+            "synthetic_scenario": {
+                "label": "SYNTHETIC: stub-check executions counted by markers in throw-away repositories; not project runs",
+                "procedures": runs,
+                "full_execution_reduction_percent": round(100.0 * (base["full_total"] - ordered["full_total"]) /
+                                                          base["full_total"], 1) if base["full_total"] else None},
+            "projected_estimate": {
+                "label": "ESTIMATE, not a measurement: avoided full unit executions times the F2.5.1 incident duration",
+                "avoided_full_unit_executions": avoided, "seconds_per_unit_run": duration,
+                "estimated_seconds_saved": round(avoided * duration, 1) if duration is not None else None,
+                "note": "targeted run durations are unknown and are not subtracted"},
+            "actual_project": {
+                "label": "ACTUAL: recorded results in state.json of real tasks; independent of the synthetic part",
+                "tasks": actual_figures(Path(ACTUAL["repo"]), ACTUAL["tasks"]) if ACTUAL["repo"] and ACTUAL["tasks"]
+                else "not requested (pass --actual-repo and --actual-tasks)"},
+            "ai_consumption": "not measured: the engine does not measure model usage",
+            "elapsed_seconds": round(time.monotonic() - started, 2)}
+
+
 SCENARIOS = {"SC-1": sc1_incident, "SC-2": sc2_scoped, "SC-3": sc3_three_tasks, "SC-4": sc4_merged_task,
-             "SC-5": sc5_adr_benchmark}
+             "SC-5": sc5_adr_benchmark, "SC-6": sc6_ordered}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -611,7 +781,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--engine", required=True, help="Path to the engine's scripts folder (skills/ai-dev-workflow/scripts).")
     parser.add_argument("--scenarios", default=",".join(SCENARIOS), help="Comma-separated scenario ids.")
     parser.add_argument("--output", help="Also write the JSON to this file.")
+    parser.add_argument("--actual-repo", help="SC-6: project whose recorded task results give the ACTUAL figures.")
+    parser.add_argument("--actual-tasks", default="", help="SC-6: comma-separated task ids in --actual-repo.")
     args = parser.parse_args(argv)
+    ACTUAL["repo"] = args.actual_repo
+    ACTUAL["tasks"] = [s.strip() for s in args.actual_tasks.split(",") if s.strip()]
     engine = Path(args.engine).resolve()
     if not (engine / "workflow.py").is_file():
         parser.error(f"{engine} has no workflow.py")
@@ -624,7 +798,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     report: Dict[str, Any] = {"engine_commit": commit, "engine_version": aidw.__version__,
                               "machine": platform.platform(), "python": platform.python_version(),
                               "estimate_basis": "projected seconds multiply executions by the F2.5.1 incident duration "
-                                                f"of one unit run ({INCIDENT_SECONDS['unit']} s) and are given only for the unit check; they are estimates",
+                                                "recorded in the original task state and are given only for the unit check; "
+                                                "the estimate is unavailable if the source record is absent",
                               "scenarios": {}}
     for name in [s.strip() for s in args.scenarios.split(",") if s.strip()]:
         if name not in SCENARIOS:

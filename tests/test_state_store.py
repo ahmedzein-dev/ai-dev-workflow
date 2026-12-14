@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from unittest import mock
 
-from helpers import ROOT, SKILL, WorkflowTestCase
+from helpers import FilesystemTestCase, ROOT, SKILL, WorkflowTestCase, WorkspaceTestCase
 from aidw.store import lock
 from aidw.store import migrate
 from aidw import api
@@ -21,20 +21,20 @@ from aidw.infra import text as text_module
 from workflow import WorkflowError, load_state, read_active
 
 
-class StateSchemaTest(WorkflowTestCase):
+class StateSchemaTest(FilesystemTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.init()
-        self.new_task()
+        self.source = ROOT / "tests" / "fixtures" / "state-v1.0.0.json"
+        self.task.mkdir(parents=True)
+        self.save_raw(dict(json.loads(self.source.read_bytes()), id="favorites"))
 
     def save_raw(self, value: object) -> None:
         (self.task / "state.json").write_text(json.dumps(value), encoding="utf-8")
 
     def test_existing_v100_record_loads_without_rewrite(self) -> None:
-        source = ROOT / "tests" / "fixtures" / "state-v1.0.0.json"
         legacy = self.repo / ".ai-dev-workflow" / "tasks" / "legacy-fixture" / "state.json"
         legacy.parent.mkdir()
-        legacy.write_bytes(source.read_bytes())
+        legacy.write_bytes(self.source.read_bytes())
         before = legacy.read_bytes()
         state = load_state(self.repo, "legacy-fixture")
         self.assertEqual(state["schema"], 1)
@@ -97,6 +97,27 @@ class StateSchemaTest(WorkflowTestCase):
                     load_state(self.repo, "favorites")
                 self.assertEqual((self.task / "state.json").read_bytes(), before)
 
+    def test_bad_stage_and_status_do_not_echo_values(self) -> None:
+        state = self.state()
+        synthetic = "ghp_" + "A" * 36
+        state["stage"] = synthetic
+        state["status"] = synthetic
+        self.save_raw(state)
+        with self.assertRaises(WorkflowError) as caught:
+            load_state(self.repo, "favorites")
+        self.assertNotIn(synthetic, str(caught.exception))
+        self.assertIn("unknown stage", str(caught.exception))
+
+
+class ActiveStateIntegrationTest(WorkflowTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.init()
+        self.new_task()
+
+    def save_raw(self, value: object) -> None:
+        (self.task / "state.json").write_text(json.dumps(value), encoding="utf-8")
+
     def test_present_corrupt_active_is_not_absent(self) -> None:
         pointer = self.repo / ".ai-dev-workflow" / "ACTIVE"
         pointer.write_text("{broken", encoding="utf-8")
@@ -143,17 +164,6 @@ class StateSchemaTest(WorkflowTestCase):
             read_active(self.repo)
         self.assertIn('"permissionDecision": "deny"',
                       self.hook("claude-pre-edit", self.edit_payload(self.repo / "app.py")))
-
-    def test_bad_stage_and_status_do_not_echo_values(self) -> None:
-        state = self.state()
-        synthetic = "ghp_" + "A" * 36
-        state["stage"] = synthetic
-        state["status"] = synthetic
-        self.save_raw(state)
-        with self.assertRaises(WorkflowError) as caught:
-            load_state(self.repo, "favorites")
-        self.assertNotIn(synthetic, str(caught.exception))
-        self.assertIn("unknown stage", str(caught.exception))
 
     def test_corrupt_current_task_cannot_be_replaced_by_new_active_task(self) -> None:
         pointer = self.repo / ".ai-dev-workflow" / "ACTIVE"
@@ -319,10 +329,41 @@ class ConcurrentStoreTest(WorkflowTestCase):
         self.assertEqual(active["agent"], "claude-code")
 
 
-class LockTest(WorkflowTestCase):
+class LockGitIntegrationTest(WorkflowTestCase):
+    def test_runtime_lock_cannot_be_staged_with_alternate_metadata_inside_worktree(self) -> None:
+        alternate = self.tmp / "alternate"
+        alternate.mkdir()
+        subprocess.run(["git", "init", "-q", "--separate-git-dir", str(alternate / "admin")],
+                       cwd=alternate, check=True, capture_output=True)
+        def git(*args):
+            return subprocess.run(["git", *args], cwd=alternate, capture_output=True, text=True)
+        with lock.locked_records(alternate, ("favorites",)):
+            path = lock._lock_path(alternate, "favorites").relative_to(alternate.resolve()).as_posix()
+            self.assertNotIn(path, git("ls-files", "-co", "--exclude-standard").stdout.splitlines())
+            git("add", "-f", "--", path)
+            self.assertNotIn(path, git("ls-files").stdout.splitlines())
+            blob = git("hash-object", "-w", path).stdout.strip()
+            result = git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+            self.assertNotEqual(0, result.returncode)
+
+    def test_linked_worktree_and_path_aliases_keep_their_lock_identity(self) -> None:
+        linked = self.tmp / "linked"
+        subprocess.run(["git", "worktree", "add", "--detach", str(linked)], cwd=self.repo,
+                       check=True, capture_output=True)
+        one = lock._lock_path(self.repo, "favorites")
+        two = lock._lock_path(linked, "favorites")
+        self.assertNotEqual(one, two)
+        self.assertEqual(two, lock._lock_path(linked / ".." / "linked", "favorites"))
+        with lock.locked_records(self.repo, ("favorites",)):
+            with lock.locked_records(linked, ("favorites",)):
+                self.assertTrue(one.is_file() and two.is_file())
+
+
+class LockTest(WorkspaceTestCase):
     def test_special_or_oversized_lock_is_ambiguous_and_bounded(self) -> None:
         path = lock._lock_path(self.repo, "favorites")
-        path.parent.mkdir(parents=True)
+        with lock._protected_lock_directory(self.repo):
+            pass
         path.write_bytes(b"x" * 5000)
         self.assertIsNone(lock._owner(path))
         with self.assertRaisesRegex(WorkflowError, "Timed out"):
@@ -344,17 +385,35 @@ class LockTest(WorkflowTestCase):
                 self.assertFalse(lock._dead_same_host(owner))
                 self.assertEqual(text_module.cleanup_orphan_temps(self.repo / "record.txt"), 0)
 
-    def test_legacy_project_keeps_lock_files_out_of_git(self) -> None:
-        self.init()
-        ignore = self.repo / ".ai-dev-workflow" / ".gitignore"
-        legacy = "ACTIVE\n*.local.json\n.locks/active.lock\n"
-        ignore.write_text(legacy, encoding="utf-8")
-        with lock.locked_records(self.repo, ("favorites",)):
-            path = lock._lock_path(self.repo, "favorites")
-            ignored = subprocess.run(["git", "check-ignore", "-q", "--", str(path)],
-                                     cwd=self.repo, capture_output=True)
-            self.assertEqual(ignored.returncode, 0, ignored.stderr)
-        self.assertEqual(ignore.read_text(encoding="utf-8"), legacy)
+    def test_quiescent_cutover_refuses_legacy_lock_and_retains_backups(self) -> None:
+        legacy = self.repo / ".ai-dev-workflow" / ".locks"
+        legacy.mkdir(parents=True)
+        backup = legacy / "backup"
+        backup.write_bytes(b"historical fixture")
+        guard = legacy / "active.lock"
+        guard.write_bytes(b"legacy lock fixture")
+        with self.assertRaisesRegex(WorkflowError, "resolve legacy locks"):
+            with lock.locked_records(self.repo, ("favorites",)):
+                self.fail("Cutover proceeded while a legacy lock existed")
+        self.assertEqual(guard.read_bytes(), b"legacy lock fixture")
+        guard.unlink()
+        with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("unexpected subprocess")):
+            with lock.locked_records(self.repo, ("favorites",)):
+                self.assertTrue(lock._lock_path(self.repo, "favorites").is_file())
+        self.assertEqual(backup.read_bytes(), b"historical fixture")
+
+    def test_runtime_symlink_is_refused(self) -> None:
+        path = lock._lock_path(self.repo, "favorites")
+        destination = self.tmp / "outside"
+        destination.mkdir()
+        try:
+            path.parent.parent.symlink_to(destination, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlinks are unavailable")
+        with self.assertRaises(WorkflowError):
+            with lock.locked_records(self.repo, ("favorites",)):
+                self.fail("Symlinked runtime directory was accepted")
+        self.assertEqual([], list(destination.iterdir()))
 
     def test_crashed_process_lock_is_recovered_only_when_death_is_provable(self) -> None:
         marker = self.tmp / "lock-ready"
@@ -370,13 +429,17 @@ class LockTest(WorkflowTestCase):
             while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
                 time.sleep(0.02)
             self.assertTrue(marker.exists(), child.stderr.read().decode() if child.poll() is not None else "lock not acquired")
+            with self.assertRaisesRegex(WorkflowError, "Timed out"):
+                with lock.locked_records(self.repo, ("favorites",), timeout=0.1):
+                    self.fail("a different process acquired the live lock")
             child.kill()
             child.wait(timeout=5)
             path = lock._lock_path(self.repo, "favorites")
             self.assertTrue(path.exists())
             if lock._dead_same_host(lock._owner(path)):
-                with lock.locked_records(self.repo, ("favorites",), timeout=0.5):
-                    self.assertTrue(path.exists())
+                with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("unexpected subprocess")):
+                    with lock.locked_records(self.repo, ("favorites",), timeout=0.5):
+                        self.assertTrue(path.exists())
                 self.assertFalse(path.exists())
             else:
                 before = path.read_bytes()
@@ -422,7 +485,8 @@ class LockTest(WorkflowTestCase):
         try:
             self.assertIsNone(child.poll())
             path = lock._lock_path(self.repo, "favorites")
-            path.parent.mkdir(parents=True)
+            with lock._protected_lock_directory(self.repo):
+                pass
             path.write_text(json.dumps({"token": "former-owner", "pid": child.pid,
                                         "host": lock._HOST, "created": 0}), encoding="utf-8")
             before = path.read_bytes()
@@ -437,7 +501,8 @@ class LockTest(WorkflowTestCase):
 
     def test_stale_recovery_requires_proof_and_preserves_new_owner(self) -> None:
         path = lock._lock_path(self.repo, "favorites")
-        path.parent.mkdir(parents=True)
+        with lock._protected_lock_directory(self.repo):
+            pass
         stale = {"token": "old", "pid": 999999999, "host": socket.gethostname(), "created": 0}
         path.write_text(json.dumps(stale), encoding="utf-8")
         # A platform may not expose reliable process liveness. Test the recovery state machine
@@ -451,7 +516,8 @@ class LockTest(WorkflowTestCase):
 
     def test_ambiguous_owner_is_not_removed(self) -> None:
         path = lock._lock_path(self.repo, "favorites")
-        path.parent.mkdir(parents=True)
+        with lock._protected_lock_directory(self.repo):
+            pass
         data = {"token": "old", "pid": os.getpid(), "host": "another-host", "created": 0}
         path.write_text(json.dumps(data), encoding="utf-8")
         before = path.read_bytes()
@@ -461,7 +527,7 @@ class LockTest(WorkflowTestCase):
         self.assertEqual(path.read_bytes(), before)
 
 
-class DurableWriteTest(WorkflowTestCase):
+class DurableWriteTest(WorkspaceTestCase):
     def test_pre_replace_sync_failure_keeps_old_bytes_and_cleans_owned_temp(self) -> None:
         target = self.repo / "record.txt"
         target.write_text("old", encoding="utf-8")
@@ -593,17 +659,28 @@ class MigrationTest(WorkflowTestCase):
             self.assertEqual((self.task / "state.json").read_bytes(), before)
             self.assertEqual((backup / "state.json").read_bytes(), before)
 
+
+class MigrationComponentTest(WorkflowTestCase):
+    # Private backup publication requires a real index and effective ignore policy.
+    def setUp(self) -> None:
+        super().setUp()
+        source = ROOT / "tests" / "fixtures" / "state-v1.0.0.json"
+        self.write(".ai-dev-workflow/config.json", json.dumps({"schema": 1, "records": {"commit": "all"}}))
+        state = dict(json.loads(source.read_bytes()), id="favorites")
+        self.write(".ai-dev-workflow/tasks/favorites/state.json", json.dumps(state))
+
+    _fixture_converter = staticmethod(MigrationTest._fixture_converter)
+
     def test_rollback_refuses_later_edits(self) -> None:
         with mock.patch.dict(migrate.CONVERTERS, {1: (2, self._fixture_converter)}, clear=True):
-            applied = api.migrate_task(repo=self.repo, task="favorites", agent="codex", apply=True)
+            applied = migrate.migrate_task(self.repo, "favorites", apply=True)
         path = self.task / "state.json"
         changed = json.loads(path.read_text(encoding="utf-8"))
         changed["later_evidence"] = {"kept": True}
         path.write_text(json.dumps(changed), encoding="utf-8")
         before = path.read_bytes()
         with self.assertRaisesRegex(WorkflowError, "erase newer evidence"):
-            api.migrate_task(repo=self.repo, task="favorites", agent="codex",
-                             rollback=applied["backup_id"])
+            migrate.migrate_task(self.repo, "favorites", rollback=applied["backup_id"])
         self.assertEqual(path.read_bytes(), before)
         self.assertTrue((self.repo / applied["backup"] / "state.json").exists())
 
@@ -618,13 +695,13 @@ class MigrationTest(WorkflowTestCase):
 
         with mock.patch.dict(migrate.CONVERTERS, {1: (2, invalid)}, clear=True):
             with self.assertRaisesRegex(WorkflowError, "evidence"):
-                api.migrate_task(repo=self.repo, task="favorites", agent="codex", apply=True)
+                migrate.migrate_task(self.repo, "favorites", apply=True)
         self.assertEqual(path.read_bytes(), before)
         self.assertFalse((self.task / ".migrate-backup").exists())
         with mock.patch.dict(migrate.CONVERTERS, {1: (2, self._fixture_converter)}, clear=True):
             with mock.patch.object(migrate, "write_bytes", side_effect=OSError("backup failure")):
                 with self.assertRaises(OSError):
-                    api.migrate_task(repo=self.repo, task="favorites", agent="codex", apply=True)
+                    migrate.migrate_task(self.repo, "favorites", apply=True)
         self.assertEqual(path.read_bytes(), before)
 
     def test_manifest_and_target_write_failures_leave_original_state(self) -> None:
@@ -633,7 +710,7 @@ class MigrationTest(WorkflowTestCase):
         with mock.patch.dict(migrate.CONVERTERS, {1: (2, self._fixture_converter)}, clear=True):
             with mock.patch.object(migrate, "save_json", side_effect=OSError("manifest failure")):
                 with self.assertRaises(OSError):
-                    api.migrate_task(repo=self.repo, task="favorites", agent="codex", apply=True)
+                    migrate.migrate_task(self.repo, "favorites", apply=True)
             self.assertEqual(path.read_bytes(), before)
             real_write = migrate.write_bytes
 
@@ -644,16 +721,15 @@ class MigrationTest(WorkflowTestCase):
 
             with mock.patch.object(migrate, "write_bytes", side_effect=fail_target):
                 with self.assertRaises(OSError):
-                    api.migrate_task(repo=self.repo, task="favorites", agent="codex", apply=True)
+                    migrate.migrate_task(self.repo, "favorites", apply=True)
         self.assertEqual(path.read_bytes(), before)
 
     def test_corrupt_backup_refuses_rollback_without_touching_migrated_state(self) -> None:
         with mock.patch.dict(migrate.CONVERTERS, {1: (2, self._fixture_converter)}, clear=True):
-            applied = api.migrate_task(repo=self.repo, task="favorites", agent="codex", apply=True)
+            applied = migrate.migrate_task(self.repo, "favorites", apply=True)
         path = self.task / "state.json"
         before = path.read_bytes()
         (self.repo / applied["backup"] / "state.json").write_bytes(b"broken")
         with self.assertRaisesRegex(WorkflowError, "integrity check"):
-            api.migrate_task(repo=self.repo, task="favorites", agent="codex",
-                             rollback=applied["backup_id"])
+            migrate.migrate_task(self.repo, "favorites", rollback=applied["backup_id"])
         self.assertEqual(path.read_bytes(), before)

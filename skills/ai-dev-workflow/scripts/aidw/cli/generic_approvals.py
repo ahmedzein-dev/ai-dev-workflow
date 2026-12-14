@@ -22,7 +22,7 @@ def run(args: argparse.Namespace) -> int:
         result = approvals.status(repo, args.scope, args.target, history=args.history)
     else:
         review = approvals.prepare(repo, args.scope, args.target)
-        summary = presentation_for_review(repo, review.scope, [m["target"] for m in review.members])
+        summary = presentation_for_review(review)
         if args.action == "review":
             result = {"scope": review.scope, "members": review.members, "manifest_sha256": review.manifest,
                       "confirmation": review.token}

@@ -1,0 +1,2049 @@
+{
+  "schema": 1,
+  "id": "recovery-b1-f263",
+  "title": "Foundation Recovery F2.6.3 remaining security corrections",
+  "type": "feature",
+  "created_at": "2026-12-11T17:51:16Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow D-049 Foundation Recovery: prepare one bundled specification and implementation plan for all remaining F2.6.3 corrections.",
+  "stage": "IMPLEMENTATION",
+  "status": "active",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      "docs/roadmap/DECISIONS.md",
+      "docs/roadmap/HANDOVER.md",
+      "skills/ai-dev-workflow/scripts/aidw/api.py",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py",
+      "skills/ai-dev-workflow/scripts/aidw/store/logs.py",
+      ".ai-dev-workflow/tasks/evidence-validity-corrections-f2-5-3/audit.md"
+    ],
+    "summary": "Reuse D-049, the accepted consolidation checkpoint and the assigned addenda, findings and technical-debt records at 57bf076. Scope is the remaining F2.6.3 work only. TD-40 and the completed F2.5.3 findings are carried forward without reimplementation."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "368a0c05725a3a12b1faa1bbc4da43767d5a6e5166ed29ec28549863a16f14a3",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve both F2.6.3 documents at the fingerprints shown.",
+      "channel": "A0",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-11T18:04:42Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "58b0d37cb70311e99159f21a3ef6c86461448159f1ba8f910bc35017d89d84d5",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve both F2.6.3 documents at the fingerprints shown.",
+      "channel": "A0",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-11T18:04:43Z",
+      "spec_sha256": "368a0c05725a3a12b1faa1bbc4da43767d5a6e5166ed29ec28549863a16f14a3",
+      "spec_version": 1,
+      "decisions": []
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "368a0c05725a3a12b1faa1bbc4da43767d5a6e5166ed29ec28549863a16f14a3",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-11T17:54:16Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-11T17:54:16Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Existing boundaries in aidw/api.py, core/depth_policy.py and store/logs.py, D-049 and the assigned records at 57bf076; no replacement engine or approval authority.",
+        "agent": "codex",
+        "at": "2026-12-11T17:54:16Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-11T17:54:16Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-1"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-2"
+      ],
+      "FR-3": [
+        "AC-3",
+        "EC-3",
+        "EC-8"
+      ],
+      "FR-4": [
+        "AC-4"
+      ],
+      "FR-5": [
+        "AC-5",
+        "EC-4"
+      ],
+      "FR-6": [
+        "AC-6",
+        "EC-5"
+      ],
+      "FR-7": [
+        "AC-7",
+        "EC-8"
+      ],
+      "FR-8": [
+        "AC-8",
+        "EC-6"
+      ],
+      "FR-9": [
+        "AC-9",
+        "EC-7"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:local command without UI input",
+      "offline": "n/a:local workflow; hosted acceptance is a separate dependency",
+      "server-error": "n/a:no server call; local API failures use EC-6",
+      "empty-result": "EC-4",
+      "app-killed": "EC-7",
+      "concurrent-change": "EC-3",
+      "stale-data": "EC-4",
+      "lost-response": "n/a:no remote write; local interruptions use EC-7"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/config.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/engineering.py"
+      ],
+      "note": "Input, lookup, approval and privacy boundaries implemented with focused regressions.",
+      "agent": "codex",
+      "at": "2026-12-11T18:30:26Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/store/windows_logs.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/logs.py",
+        "tests/test_foundation_security.py"
+      ],
+      "note": "Native protection and staged publication implemented. Local fixtures passed; Windows execution remains pending.",
+      "agent": "codex",
+      "at": "2026-12-11T18:30:27Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "tests/golden/workflow-help.txt",
+        "tests/golden/refusals.json"
+      ],
+      "note": "Guidance and robustness code prepared. Exact changed CLI golden submitted separately.",
+      "agent": "codex",
+      "at": "2026-12-11T18:30:28Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "tools/sync_roadmap_counts.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/spec.py",
+        "skills/ai-dev-workflow/scripts/aidw/records/parsers.py",
+        "tests/test_roadmap_data.py"
+      ],
+      "note": "Evidence and audit semantics plus deterministic roadmap counts implemented and covered by focused checks.",
+      "agent": "codex",
+      "at": "2026-12-11T18:30:28Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    },
+    "S5": {
+      "status": "in-progress",
+      "files": [],
+      "note": "Golden approval recorded. Pinned lifecycle records checked. Privacy passed; shared unit execution blocked at 1800 seconds. Hosted verification awaits successful local evidence and owner authorization.",
+      "agent": "codex",
+      "at": "2026-12-11T19:18:33Z",
+      "generation": 1,
+      "evidence_semantics": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-11T18:46:22Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "036fefda400a1f98",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.8,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: Scanned 838 files: 1 finding(s).",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "688559b5a7fc48a222ec0cad5e4ba9b12d565d06",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "70b809a40397be8da8eddec88f55378419c68e3fe7c11b2c3d4394397db86be2",
+      "output_bytes": 216,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-11T18:46:45Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "90201af2065068f9",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 838 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "688559b5a7fc48a222ec0cad5e4ba9b12d565d06",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "4863415c1716767c54de3567ea33b0eb2b93ab16ae29c1e4f3c6b718314e91e7",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-11T18:46:52Z",
+      "counts": null,
+      "reason": "Could not run: it timed out after 1800 seconds.",
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "43d5faa57da6bf63482615ed3666701f3fc72dd08493ba1c240d9604496d8dac",
+      "invocation": "208199373c2b449f2496a814627483bb02c781bbd3d9ecb4bb8bf791a4c8b8fb",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "d1ff55cc4b2544eb",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 1800.0,
+      "exit_code": null,
+      "status": "blocked",
+      "summary": "",
+      "timeout_s": 1800,
+      "failure_kind": "timeout",
+      "environment": {
+        "captured": "before-execution",
+        "head": "688559b5a7fc48a222ec0cad5e4ba9b12d565d06",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "91b2aea169ac84760384d1904b7040d93c9499c0e629209a35ef3dfc91e75f56",
+      "output_bytes": 1090,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T03:21:46Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "d9f961d82691b27a",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 2549.4,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=3, errors=7, skipped=10)",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "231ac0ff66d9e9d2c6229a688c1a17a249464a12",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "73a4670e96b0080f105bae76d318c95d399e9d4d6bf7a0d65fe86f2075709147",
+      "output_bytes": 14051,
+      "output_truncated": false,
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T040416Z-bad3df16.log",
+        "sha256": "73a4670e96b0080f105bae76d318c95d399e9d4d6bf7a0d65fe86f2075709147",
+        "bytes": 14051,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "73a4670e96b0080f105bae76d318c95d399e9d4d6bf7a0d65fe86f2075709147"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T05:33:46Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "321215b000e7ab6f",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.5,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 839 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "c08f09b563c88d90abb7e6847ca9a9e117dcca31",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T05:36:34Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "shared_execution": {
+        "run": "896b7ecd438585ad",
+        "tasks": [
+          "evidence-validity-corrections-f2-5-3",
+          "recovery-b1-f263"
+        ],
+        "origin": "recovery-b1-f263"
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 1269.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "ac2b56ff82a2c7d3a91ac1648a9bc8272464d721",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "1d4c9a7e39efdd107e7895ecb416934b45ac486bc1c3c3b39465465e431b61d1",
+      "output_bytes": 1471,
+      "output_truncated": false,
+      "fingerprint": "03d80e7fce1f3ee4055e29128e064d8acc6303254f082063ccef0d96807fe804",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T055743Z-e749d4ef.log",
+        "sha256": "1d4c9a7e39efdd107e7895ecb416934b45ac486bc1c3c3b39465465e431b61d1",
+        "bytes": 1471,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "1d4c9a7e39efdd107e7895ecb416934b45ac486bc1c3c3b39465465e431b61d1"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T07:49:42Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "6cab64a5d0a4efbe680abbac4c544613dd12ac66262e7eb3e3e72068f8519c53",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 803.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "9fcfcaa03e4e625da7ee888813a22ceb51ae750b",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "430d8f94fd252d69abcd3caa86848f3a0bac04573197de5737589eb73e3b968b",
+      "output_bytes": 1473,
+      "output_truncated": false,
+      "fingerprint": "6cab64a5d0a4efbe680abbac4c544613dd12ac66262e7eb3e3e72068f8519c53",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T080306Z-8cc1de7a.log",
+        "sha256": "430d8f94fd252d69abcd3caa86848f3a0bac04573197de5737589eb73e3b968b",
+        "bytes": 1473,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "430d8f94fd252d69abcd3caa86848f3a0bac04573197de5737589eb73e3b968b"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T08:03:06Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "6cab64a5d0a4efbe680abbac4c544613dd12ac66262e7eb3e3e72068f8519c53",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 839 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "9fcfcaa03e4e625da7ee888813a22ceb51ae750b",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "6cab64a5d0a4efbe680abbac4c544613dd12ac66262e7eb3e3e72068f8519c53"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T09:31:11Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "17e20ff4f38af2065bdb09bdf80ac2a2be26e7bef21d2a4c76a8b0d93b429ad3",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 576.4,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=2, skipped=10)",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "f8290527752c7b4f79c9bdf1ed61c3af83e7a03b",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "35b23a278c36c885993a4c0181b75c47fbe0fce3b7ad2982064661ac51e7e244",
+      "output_bytes": 3676,
+      "output_truncated": false,
+      "fingerprint": "17e20ff4f38af2065bdb09bdf80ac2a2be26e7bef21d2a4c76a8b0d93b429ad3",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T094047Z-859a9674.log",
+        "sha256": "35b23a278c36c885993a4c0181b75c47fbe0fce3b7ad2982064661ac51e7e244",
+        "bytes": 3676,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "35b23a278c36c885993a4c0181b75c47fbe0fce3b7ad2982064661ac51e7e244"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T09:41:55Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "e0e6ffc47d3b68274306726b789355aeb54bc9f1bfe48844bc3ae7e37e329505",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 576.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "fd9abb74c9db0457a811aab1a9aaaedd732cee2c",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "be95f263a7f6e6dfd9f2bc40560273a6991d4cdce6be78018d3c5789fe642e05",
+      "output_bytes": 1177,
+      "output_truncated": false,
+      "fingerprint": "e0e6ffc47d3b68274306726b789355aeb54bc9f1bfe48844bc3ae7e37e329505",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T095131Z-48bba10f.log",
+        "sha256": "be95f263a7f6e6dfd9f2bc40560273a6991d4cdce6be78018d3c5789fe642e05",
+        "bytes": 1177,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "be95f263a7f6e6dfd9f2bc40560273a6991d4cdce6be78018d3c5789fe642e05"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T09:51:32Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "e0e6ffc47d3b68274306726b789355aeb54bc9f1bfe48844bc3ae7e37e329505",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 839 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "fd9abb74c9db0457a811aab1a9aaaedd732cee2c",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "e0e6ffc47d3b68274306726b789355aeb54bc9f1bfe48844bc3ae7e37e329505"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T10:51:23Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "656a3e089a5e4ef23e80f6c44621324d1033fb953604aedd89fb55077df21fa4",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 487.1,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=24, errors=3, skipped=10)",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "ca24483c0cbb3971981f65abc0e079b7b46fb259",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "a5234e4b65b00bdf7ad01e6369fccb01f227971cc638793c717817735be133db",
+      "output_bytes": 46403,
+      "output_truncated": false,
+      "fingerprint": "656a3e089a5e4ef23e80f6c44621324d1033fb953604aedd89fb55077df21fa4",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T105931Z-f6b38b31.log",
+        "sha256": "a5234e4b65b00bdf7ad01e6369fccb01f227971cc638793c717817735be133db",
+        "bytes": 46403,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "a5234e4b65b00bdf7ad01e6369fccb01f227971cc638793c717817735be133db"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T11:00:43Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "96a368684519b5d9ef7260217a8ff65215ba1b599cc5a2e05ff1ccb14bb70a32",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 484.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "a59f059c26682877e6ebbb3d752ca0cf8b12db3b",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "bd89d4f8b78a92def961d8e2cc522b74371fe0ad657d99bbfd940f3c31acc08d",
+      "output_bytes": 1179,
+      "output_truncated": false,
+      "fingerprint": "96a368684519b5d9ef7260217a8ff65215ba1b599cc5a2e05ff1ccb14bb70a32",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T110847Z-64ec81b9.log",
+        "sha256": "bd89d4f8b78a92def961d8e2cc522b74371fe0ad657d99bbfd940f3c31acc08d",
+        "bytes": 1179,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "bd89d4f8b78a92def961d8e2cc522b74371fe0ad657d99bbfd940f3c31acc08d"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T11:08:47Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "96a368684519b5d9ef7260217a8ff65215ba1b599cc5a2e05ff1ccb14bb70a32",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 839 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "a59f059c26682877e6ebbb3d752ca0cf8b12db3b",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "96a368684519b5d9ef7260217a8ff65215ba1b599cc5a2e05ff1ccb14bb70a32",
+      "log": {
+        "file": "recovery-b1-f263-privacy-20261212T110849Z-d8a3be06.log",
+        "sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+        "bytes": 32,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T18:40:56Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "50d2bc6d383ff68ee5e26ebe2ee6b61ea7ba59b9af11404768988e64847d491f",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 480.7,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "b7bfd74180470a3191a34afc16e057959576b005",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "b6df968928a16d89b1e622acef30458973dab0424fa35d4f184849773f9c9a51",
+      "output_bytes": 1180,
+      "output_truncated": false,
+      "fingerprint": "50d2bc6d383ff68ee5e26ebe2ee6b61ea7ba59b9af11404768988e64847d491f",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261212T184856Z-6acfac1a.log",
+        "sha256": "b6df968928a16d89b1e622acef30458973dab0424fa35d4f184849773f9c9a51",
+        "bytes": 1180,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "b6df968928a16d89b1e622acef30458973dab0424fa35d4f184849773f9c9a51"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-12T18:48:57Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "50d2bc6d383ff68ee5e26ebe2ee6b61ea7ba59b9af11404768988e64847d491f",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.4,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 839 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "b7bfd74180470a3191a34afc16e057959576b005",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "50d2bc6d383ff68ee5e26ebe2ee6b61ea7ba59b9af11404768988e64847d491f",
+      "log": {
+        "file": "recovery-b1-f263-privacy-20261212T184859Z-28bc6bb9.log",
+        "sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39",
+        "bytes": 32,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "8032d88bb967b6cdaeff0ed040ea03b05db9b69bc6bc01bd0feb17f5c6a4cf39"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-13T03:09:08Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "source_version": 2,
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "38d6708348a6efc3e45544999ebcf547b1ff3863a70bfbc0eb98e2a7f098a322",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 397.8,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=17, errors=6, skipped=10)",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "a3c00062947c39c43965647a675da92332b5bcb4",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "e4ab39810b7b7eb8d17cf4efec4b995afea6ba9ffcf25fdf102259b293fe4d55",
+      "output_bytes": 39703,
+      "output_truncated": false,
+      "fingerprint": "38d6708348a6efc3e45544999ebcf547b1ff3863a70bfbc0eb98e2a7f098a322",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261213T031546Z-eb9b6377.log",
+        "sha256": "e4ab39810b7b7eb8d17cf4efec4b995afea6ba9ffcf25fdf102259b293fe4d55",
+        "bytes": 39703,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "e4ab39810b7b7eb8d17cf4efec4b995afea6ba9ffcf25fdf102259b293fe4d55"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-13T03:18:33Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "source_version": 2,
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "7907a044d1973f04f23854eb4939bd7e01a70299c9eebfc412a347a00a89d0a2",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 388.6,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "f4236ccc5c60d7d1aaa6a323ec895e7a461c1112",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "e83376b4aed16899d463d855cd1feb8fbc617a3a2bca2e386566dd50597ec4e1",
+      "output_bytes": 1211,
+      "output_truncated": false,
+      "fingerprint": "7907a044d1973f04f23854eb4939bd7e01a70299c9eebfc412a347a00a89d0a2",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261213T032502Z-8878eeb3.log",
+        "sha256": "e83376b4aed16899d463d855cd1feb8fbc617a3a2bca2e386566dd50597ec4e1",
+        "bytes": 1211,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "e83376b4aed16899d463d855cd1feb8fbc617a3a2bca2e386566dd50597ec4e1"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-13T03:25:09Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "source_version": 2,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "7907a044d1973f04f23854eb4939bd7e01a70299c9eebfc412a347a00a89d0a2",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 850 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "f4236ccc5c60d7d1aaa6a323ec895e7a461c1112",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "c90bdb4571fdbc3b885e672f1a849a0f51054b66ff0470cdb17bf81808f69c6c",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "7907a044d1973f04f23854eb4939bd7e01a70299c9eebfc412a347a00a89d0a2",
+      "log": {
+        "file": "recovery-b1-f263-privacy-20261213T032510Z-4dcacf87.log",
+        "sha256": "c90bdb4571fdbc3b885e672f1a849a0f51054b66ff0470cdb17bf81808f69c6c",
+        "bytes": 32,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "c90bdb4571fdbc3b885e672f1a849a0f51054b66ff0470cdb17bf81808f69c6c"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-13T17:48:13Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "source_version": 3,
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "e1993ede3319c8c47dee35c028ef5d55bf647ba58a7e48a25388d7811756147d",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 403.5,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=2, skipped=10)",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "37cb629ccaccba5a2f83f704d10984ac904db62a",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "48138cbbcb0357933871fe37880682381d951e69b88fa5631a695009cb2d5f9e",
+      "output_bytes": 6164,
+      "output_truncated": false,
+      "fingerprint": "e1993ede3319c8c47dee35c028ef5d55bf647ba58a7e48a25388d7811756147d",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261213T175456Z-0f311efa.log",
+        "sha256": "48138cbbcb0357933871fe37880682381d951e69b88fa5631a695009cb2d5f9e",
+        "bytes": 6164,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "48138cbbcb0357933871fe37880682381d951e69b88fa5631a695009cb2d5f9e"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-13T17:56:06Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "source_version": 3,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "e1993ede3319c8c47dee35c028ef5d55bf647ba58a7e48a25388d7811756147d",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: Scanned 852 files: 1 finding(s).",
+      "failure_kind": "exit-nonzero",
+      "environment": {
+        "captured": "before-execution",
+        "head": "37cb629ccaccba5a2f83f704d10984ac904db62a",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "c3678b5747f235dbce2d8e39c85a2c0090ce179fd868c9573a92580d8a4e6ea8",
+      "output_bytes": 94,
+      "output_truncated": false,
+      "fingerprint": "e1993ede3319c8c47dee35c028ef5d55bf647ba58a7e48a25388d7811756147d",
+      "log": {
+        "file": "recovery-b1-f263-privacy-20261213T175607Z-572c16b0.log",
+        "sha256": "c3678b5747f235dbce2d8e39c85a2c0090ce179fd868c9573a92580d8a4e6ea8",
+        "bytes": 94,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "c3678b5747f235dbce2d8e39c85a2c0090ce179fd868c9573a92580d8a4e6ea8"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-13T18:03:08Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "source_version": 3,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "7a2c519693cc5e2e8fe8dad3e2851377c2ca7ecb04ff0a115a974b4a5cde5cfc",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 852 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "ea26326e722224e3a99c3ccf8e9cb257c8d6819b",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "057ac38038bc37da71c17e1563c29d3a49831bfca254c812af4fa5eb6ec9cf1f",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "7a2c519693cc5e2e8fe8dad3e2851377c2ca7ecb04ff0a115a974b4a5cde5cfc",
+      "log": {
+        "file": "recovery-b1-f263-privacy-20261213T180310Z-01fdc544.log",
+        "sha256": "057ac38038bc37da71c17e1563c29d3a49831bfca254c812af4fa5eb6ec9cf1f",
+        "bytes": 32,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "057ac38038bc37da71c17e1563c29d3a49831bfca254c812af4fa5eb6ec9cf1f"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-13T18:03:13Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "source_version": 3,
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "7a2c519693cc5e2e8fe8dad3e2851377c2ca7ecb04ff0a115a974b4a5cde5cfc",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 386.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "ea26326e722224e3a99c3ccf8e9cb257c8d6819b",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "2e4ee8ca286b30073d03dabfab913fc2e95a956ce8005d26abda8eeacd78c785",
+      "output_bytes": 1236,
+      "output_truncated": false,
+      "fingerprint": "7a2c519693cc5e2e8fe8dad3e2851377c2ca7ecb04ff0a115a974b4a5cde5cfc",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261213T180940Z-b199129a.log",
+        "sha256": "2e4ee8ca286b30073d03dabfab913fc2e95a956ce8005d26abda8eeacd78c785",
+        "bytes": 1236,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "2e4ee8ca286b30073d03dabfab913fc2e95a956ce8005d26abda8eeacd78c785"
+      }
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-14T06:47:04Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "2da205df0a0f20f5d99679b847d5e6893bf4b5ce31ef7feed5b6445445b29a71",
+      "source_version": 3,
+      "generation": 1,
+      "definition": "dc4b2ab720576c704bbef04aa46684e901dd0d7d36c894388e75b12c27382dff",
+      "invocation": "da4ceb965f29ead23120cb971df5e87a616b8d5c6e3d0e9795a2d13b16225636",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "20d0460af23c26ab8429e6054af5c89bf64bdb38ca060f3fd7cb843c39d0eded",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 422.9,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "environment": {
+        "captured": "before-execution",
+        "head": "138d3cfb3f19d1a2b8d3239e33cc55d2f6d928b7",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "4d26b33873d24ad13d06749597735cdefd4464bbfbfcc84f876e691732394076",
+      "output_bytes": 1249,
+      "output_truncated": false,
+      "fingerprint": "20d0460af23c26ab8429e6054af5c89bf64bdb38ca060f3fd7cb843c39d0eded",
+      "log": {
+        "file": "recovery-b1-f263-unit-20261214T065407Z-bb5bc754.log",
+        "sha256": "4d26b33873d24ad13d06749597735cdefd4464bbfbfcc84f876e691732394076",
+        "bytes": 1249,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "4d26b33873d24ad13d06749597735cdefd4464bbfbfcc84f876e691732394076"
+      }
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "unknown-agent",
+      "at": "2026-12-14T06:54:08Z",
+      "counts": null,
+      "reason": null,
+      "command_digest": "eca6eedd65c0c16eb5b962617825b8de4b612b75adb7e895ba57ee9af0aa1800",
+      "source_version": 3,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "b64d295d2c339813ee4cbfe58d4540b3622d002f343054548462fa1f508e0dc6",
+      "supplemental": false,
+      "task": "recovery-b1-f263",
+      "scope": {
+        "mode": "whole",
+        "identity": "20d0460af23c26ab8429e6054af5c89bf64bdb38ca060f3fd7cb843c39d0eded",
+        "declaration": null,
+        "established": true,
+        "unavailable": [],
+        "evidence_semantics": 1
+      },
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.3,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 855 files: no findings.",
+      "environment": {
+        "captured": "before-execution",
+        "head": "138d3cfb3f19d1a2b8d3239e33cc55d2f6d928b7",
+        "os": "Darwin 25.3.0 arm64",
+        "engine_python": "3.13.2",
+        "tools": {}
+      },
+      "output_sha256": "31d64cad339113777cc0e5799bab51b0df60e28668000e53bbb6f8ac41c67425",
+      "output_bytes": 32,
+      "output_truncated": false,
+      "fingerprint": "20d0460af23c26ab8429e6054af5c89bf64bdb38ca060f3fd7cb843c39d0eded",
+      "log": {
+        "file": "recovery-b1-f263-privacy-20261214T065409Z-4138ee69.log",
+        "sha256": "31d64cad339113777cc0e5799bab51b0df60e28668000e53bbb6f8ac41c67425",
+        "bytes": 32,
+        "redacted": true,
+        "incomplete": false,
+        "original_output_sha256": "31d64cad339113777cc0e5799bab51b0df60e28668000e53bbb6f8ac41c67425"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-11T18:04:43Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "9d38b0ea8dbbd314cd5d8226ba40db7d5d7f7b9e45e6fcd2baaf94c171552c70",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-11T18:04:44Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "9d38b0ea8dbbd314cd5d8226ba40db7d5d7f7b9e45e6fcd2baaf94c171552c70",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-11T18:30:26Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "valid": true,
+      "changed_files": 41,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-11T18:30:27Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "valid": true,
+      "changed_files": 41,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-11T18:30:28Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "valid": true,
+      "changed_files": 41,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-11T18:30:28Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "valid": true,
+      "changed_files": 41,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-11T18:30:29Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "valid": true,
+      "changed_files": 41,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-11T19:18:33Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "d52addd6e53d2c38903d020f3194d8b709b4cdfecde5b83080cf2b22ed7b0579",
+      "valid": true,
+      "changed_files": 41,
+      "step": "S5"
+    },
+    {
+      "at": "2026-12-14T07:16:13Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "20d0460af23c26ab8429e6054af5c89bf64bdb38ca060f3fd7cb843c39d0eded",
+      "valid": true,
+      "changed_files": 109,
+      "unattributed": [
+        ".githooks/pre-commit",
+        ".github/workflows/tests.yml",
+        "docs/roadmap/PROGRESS.md",
+        "docs/security.md",
+        "docs/usage.md",
+        "skills/ai-dev-workflow/references/testing-and-fixing.md",
+        "skills/ai-dev-workflow/scripts/aidw/api.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/commands.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/main.py",
+        "skills/ai-dev-workflow/scripts/aidw/cli/requirements.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/baseline.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/checks.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/decision.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/decisions.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/environment_observe.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/evidence.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/gates.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/guidance.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/minimum_depth.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/outcome.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/profile_activation.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/requirements.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/scope.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/setup.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/spec.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/staleness.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/topics.py",
+        "skills/ai-dev-workflow/scripts/aidw/core/trace.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/evalmemo.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/git_process.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/process.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/rooted.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/secrets.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/text.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/visibility.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/windows_paths.py",
+        "skills/ai-dev-workflow/scripts/aidw/infra/workspace.py",
+        "skills/ai-dev-workflow/scripts/aidw/records/depth.py",
+        "skills/ai-dev-workflow/scripts/aidw/records/engineering.py",
+        "skills/ai-dev-workflow/scripts/aidw/records/parsers.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/config.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/engineering.py",
+        "skills/ai-dev-workflow/scripts/aidw/store/engineering_io.py"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "text": "CLI golden diff approved for Foundation Recovery F2.6.3, SHA-256 d928d807fd1a8d7aba3f7b9e5544486a1ccb01598b45ef1443b3eec2815a021e.",
+      "evidence": "I approve the exact CLI golden diff at SHA-256:\n\nd928d807fd1a8d7aba3f7b9e5544486a1ccb01598b45ef1443b3eec2815a021e",
+      "by": "owner",
+      "recorded_by": "codex",
+      "at": "2026-12-11T18:46:06Z"
+    },
+    {
+      "text": "One local retry of the trusted unit command at a 2700-second timeout. Prior d1ff55cc4b2544eb is retained as blocked. Existing evidence does not establish a specific underlying defect.",
+      "evidence": "I conditionally approve increasing unit.timeout_s from 1800 to 2700 for one retry, provided the existing evidence does not indicate an unresolved defect.",
+      "by": "owner",
+      "recorded_by": "codex",
+      "at": "2026-12-12T03:21:25Z"
+    },
+    {
+      "text": "Owner approved the bundled Performance and Architecture Optimization specification and implementation plan as one local engineering work package. Hosted publication and CI remain on hold. Lock relocation requires separate approval.",
+      "evidence": "I approve the proposed Performance and Architecture Optimization specification and implementation plan as one local engineering work package. Proceed with continuous execution within the approved scope.",
+      "by": "owner",
+      "recorded_by": "codex",
+      "at": "2026-12-12T07:38:00Z"
+    },
+    {
+      "text": "Development-stage cutover to one protected lock namespace is authorized. Historical engine versions are isolated baselines and do not write concurrently. Preserve durable records and historical verification evidence.",
+      "evidence": "This is an explicit owner authorization to redesign and implement the lock architecture without supporting simultaneous historical-version writers.",
+      "by": "owner",
+      "recorded_by": "codex",
+      "at": "2026-12-12T09:26:26Z"
+    }
+  ],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-11T17:51:16Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow D-049 Foundation Recovery: prepare one bundled specification and implementation plan for all remaining F2.6.3 corrections."
+    },
+    {
+      "at": "2026-12-11T17:51:26Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 6
+    },
+    {
+      "at": "2026-12-11T17:51:27Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-11T17:53:31Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-11T17:54:15Z",
+      "event": "depth-observations",
+      "agent": "codex",
+      "count": 1
+    },
+    {
+      "at": "2026-12-11T17:54:15Z",
+      "event": "depth-resolution",
+      "agent": "codex",
+      "level": "L3",
+      "reason": "Native ACL and shared approval/evidence paths warrant deep failure and security analysis."
+    },
+    {
+      "at": "2026-12-11T17:54:16Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "368a0c05"
+    },
+    {
+      "at": "2026-12-11T17:54:16Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-11T18:04:42Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "368a0c05",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-11T18:04:42Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-11T18:04:42Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-11T18:04:43Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "58b0d37c",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-11T18:04:43Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-11T18:04:44Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-11T18:30:26Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T18:30:27Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T18:30:28Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T18:30:28Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-11T18:30:29Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-11T18:46:06Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-12-11T18:46:24Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-11T18:46:47Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-11T19:16:53Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "blocked"
+    },
+    {
+      "at": "2026-12-11T19:18:33Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S5",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-12T03:21:25Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-12-12T04:04:16Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-12T05:33:48Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T05:57:43Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T07:38:00Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-12-12T08:03:06Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T08:03:07Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T09:26:26Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-12-12T09:40:47Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-12T09:51:31Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T09:51:33Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T10:59:31Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-12T11:08:47Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T11:08:49Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T18:48:56Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-12T18:48:59Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-13T03:15:46Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-13T03:25:02Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-13T03:25:10Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-13T17:54:56Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-13T17:56:07Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "privacy",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-13T18:03:10Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-13T18:09:40Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-14T06:54:07Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-14T06:54:09Z",
+      "event": "check",
+      "agent": "unknown-agent",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-14T07:16:13Z",
+      "event": "resumed",
+      "agent": "codex",
+      "previous": "active"
+    },
+    {
+      "at": "2026-12-14T07:16:13Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "c3a383222979877ae3d9fe0f8b435f43e66e139d",
+      "dirty": {},
+      "captured_at": "2026-12-11T17:51:16Z"
+    },
+    "implementation": {
+      "head": "c3a383222979877ae3d9fe0f8b435f43e66e139d",
+      "dirty": {},
+      "captured_at": "2026-12-11T18:04:43Z"
+    }
+  },
+  "updated_at": "2026-12-14T07:16:13Z",
+  "depth": {
+    "observations": [
+      {
+        "signal": "critical",
+        "evidence": "Production Windows log ACL and approval, task state and evidence boundaries"
+      }
+    ],
+    "resolved": "L3",
+    "reason": "Native ACL and shared approval/evidence paths warrant deep failure and security analysis."
+  },
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "368a0c05725a3a12b1faa1bbc4da43767d5a6e5166ed29ec28549863a16f14a3",
+      "58b0d37cb70311e99159f21a3ef6c86461448159f1ba8f910bc35017d89d84d5"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-14T07:16:13Z",
+    "fingerprint": "20d0460af23c26ab8429e6054af5c89bf64bdb38ca060f3fd7cb843c39d0eded",
+    "changes": {
+      ".githooks/pre-commit": "100755:4452f0c76483d22d6d0a8b1f98ca1ba568f52836:3a406cbbb0adaff517ea167bcb09d3641cb40bccbcec0511bcc69b1a318b37a9",
+      ".github/workflows/tests.yml": "100644:f72780a074040e2ff3a5a7686c2f8140ffb402b1:c087745229642ff0aff8cbccee59c88317ebc3dade2906b1d3d6e292b57f650b",
+      "docs/roadmap/PROGRESS.md": "100644:feb108c4ba614b4bd178dc44e4a55370d5b1a965:f9f329d10df6a14e1f009d3d0c31e3471ddb5cb5958e5309aee3857b4f054b8e",
+      "docs/security.md": "100644:f3972526f5e591e0ee23a94a0a62911b4f8c03aa:04fb542e2ae0e9a9aac429c8e36a7e8db985885e0645562052f1212d801f335d",
+      "docs/usage.md": "100644:6839c5230b7c81b442da8f68af95dbef1a2d8d3c:e954c2e34e12f8f382dccd47c3869103e0692d7d7fde98d5ec3f66c76ad625cd",
+      "skills/ai-dev-workflow/references/testing-and-fixing.md": "100644:b4f252038e20b55f56e77778bf693e795e976b32:9d74ea331c3609112a21784fd6524781b11a323e811f111b932a7125294dadf7",
+      "skills/ai-dev-workflow/scripts/aidw/api.py": "100644:0e23f184c33a4448befd4cd13d766fd518765381:118f9e633199708a4176f282a4a15f7dbdc840bdfb01d2bdbb0ecf1eb9ebeabf",
+      "skills/ai-dev-workflow/scripts/aidw/cli/commands.py": "100644:c53903a617e4db07151316f7f8fc99399682e4a2:b8dde1b2bed613eda465827f884dd0c6531f6ae27407b703789961925ced5f36",
+      "skills/ai-dev-workflow/scripts/aidw/cli/decisions.py": "100644:d63c3665394af12390684777b888969196bdfdf5:1d733223c297d1da76e7422768e7fa74ee2a5b15b96ab51b61e9cd5b3174df3d",
+      "skills/ai-dev-workflow/scripts/aidw/cli/generic_approvals.py": "100644:d4c6d1fd2f49b904ba629bfec12d090431a4367a:40013bb2ee51f2c73a98e6bea5ec0cf412355bab2e65bcfb48c76fd100787060",
+      "skills/ai-dev-workflow/scripts/aidw/cli/helpers.py": "100644:276eb6d935cbfe2039e1b173ef6f1e80d98f8367:d9941b329a1b96c1b84d09bec1178e6589e13ca35d6fd219a094adab52b1c71f",
+      "skills/ai-dev-workflow/scripts/aidw/cli/main.py": "100644:9a0fb3b6ef61bb9856bc950068cf7e483bba75a2:be7fba2c8ca4e48a729b753ee369ae31eb31a110c21e684f3fe8c7730a55d678",
+      "skills/ai-dev-workflow/scripts/aidw/cli/requirements.py": "100644:189c2c22e76c2e230c7ea0f00fa84c5073b0bcb4:c97bae37955618a17a18f6daee8adec783bdc89572399fa8818e39e56b108199",
+      "skills/ai-dev-workflow/scripts/aidw/core/approval_review.py": "100644:fa29612b65c074025e7a7fc5a471d469e7666500:6be598e504bd3cd529953eed3b190ee8cdb27f3ae40dbeaabe74fb204fe26121",
+      "skills/ai-dev-workflow/scripts/aidw/core/baseline.py": "100644:fb1bd6942f3e6ec8e9ed1d5a53e4677f29558808:763fbfcad3685df4c2bcaabc0d0aee7ec8b53e7c51efb9c62a4dad7b1effaa21",
+      "skills/ai-dev-workflow/scripts/aidw/core/checks.py": "100644:de63275163b64f6ea564d4dc0ad522d532c09e93:2c14fc7e5016838888cb5a9310f28d4546cbe13636897044694c4086a82dd0e3",
+      "skills/ai-dev-workflow/scripts/aidw/core/decision.py": "100644:302c99b3c94f39024cb2b4d44e2d5e8ba7b90ba7:9297fb87245a917fe0d016f54f2a72273d4d52ef65676afe7542dffc44654a9d",
+      "skills/ai-dev-workflow/scripts/aidw/core/decisions.py": "100644:9522b476914b6181ad85e712b4df5750fc4faefd:67d18b8b0959c5971aaa9f6b7a2b40fcc1d890279d6deb765c5f235b6435ab20",
+      "skills/ai-dev-workflow/scripts/aidw/core/depth_policy.py": "100644:6164a991b8a33aa3bad659627f4de5851d6ebd43:2c332bdc64adcd26a6db6245b9c09623deb3203daef0a835d988110052677ce7",
+      "skills/ai-dev-workflow/scripts/aidw/core/environment_observe.py": "100644:ddc0ccfa9f8c5abf6b51e24ecae2031eda81e9d0:206a16c439f9330877f704d0219cc02c063f9cb74f3bbc822cef048adb84cc3a",
+      "skills/ai-dev-workflow/scripts/aidw/core/evidence.py": "100644:58a0c91dd283578512313f3c0eaf682307588bfc:2ece9e4da65b9ff859a9e011a206ad03146a7e100e5c0132c376fbddb45264da",
+      "skills/ai-dev-workflow/scripts/aidw/core/gates.py": "100644:79ac3f110d9a889cfb7bae4493f2087a9f4b1ca5:7a82321ee9a93aa318fc6b4715a52da81187c5691212865c406198f3258c4992",
+      "skills/ai-dev-workflow/scripts/aidw/core/generic_approvals.py": "100644:a51f5ffb058b3382f52d0c07451033d19bbcd8b3:b1e60b77de7a4c26e300f1f9852a54bb9a4bfccc7dc7cecf6ce1c46f4dedec2f",
+      "skills/ai-dev-workflow/scripts/aidw/core/guidance.py": "100644:d9ab348011b6a4475785e71b300dd1ad35f5fe4f:5cc0a42da64012c498a1b94d6afefe87676d45e6d38446e8dfc94655dc7e614e",
+      "skills/ai-dev-workflow/scripts/aidw/core/minimum_depth.py": "100644:1ffe88f8ea37a732d23761cdb47452760318d6b2:96ac39c84e790060100dbad0efd47361d033e011783fdc52517c000c37cf754a",
+      "skills/ai-dev-workflow/scripts/aidw/core/outcome.py": "100644:2456cceff55a45cafa8baf24ed1e70a26f7fdc16:bdd0f494575c7d206219a537874117fcef32cd06f259ee95a2a0d1987203925e",
+      "skills/ai-dev-workflow/scripts/aidw/core/profile_activation.py": "100644:2e676b0ee53ecf81d3a89e7bf4b909e7c9c7add3:368346a7fb8221b081c2a2818e9d45af0d03ccb24a9bd06e3d733ad048331477",
+      "skills/ai-dev-workflow/scripts/aidw/core/requirements.py": "100644:a722b5b226323f06f214d8c509abac76e9cf2465:61c755d1a9e0772205eec2f27a7c490dbb5d620340ecbaecae0d7249895bd4d2",
+      "skills/ai-dev-workflow/scripts/aidw/core/scope.py": "100644:392c4a628945496dba887d2f5465bd95be27090e:c28f7b8ca23efa0c7b97b60e57fc57ed12e45e1f7f7c6a2a7c6b369a7080b29d",
+      "skills/ai-dev-workflow/scripts/aidw/core/setup.py": "100644:742edad6dcd033bf3e9ee5b6bd4893499e78a634:c87dff78f80bc5a850cdbb850228f32fb252f54ff84e4ae3ea61be35edf5ddd1",
+      "skills/ai-dev-workflow/scripts/aidw/core/spec.py": "100644:dc081e88da88e8a000b34ff6fb23707b2efd8c95:285d3b61319dcbf4b6be68669b0a60f81ab7f8a1a5105e515974ea9f58c84bb9",
+      "skills/ai-dev-workflow/scripts/aidw/core/staleness.py": "100644:5f44dc695bfc8ee4d587cd3ae87e8da110ebb110:c091991437e47ca9147b9b125c22648bd611fdb3dca5b200935c9f3a088438e8",
+      "skills/ai-dev-workflow/scripts/aidw/core/topics.py": "100644:867776444bae2263a5e7a68cb6be8bc0be6d498c:329237423aa7f418cb00c1c8df245361bebebe70efb11dced6fa6a7e86107178",
+      "skills/ai-dev-workflow/scripts/aidw/core/trace.py": "100644:924b1d1f7321595a8bfacb4f054fca7c4cc8b07c:dd92d3298339397d6f91a9db2b49d327617a33a0b44fdaf21d7f30ec11cf8b36",
+      "skills/ai-dev-workflow/scripts/aidw/infra/evalmemo.py": "100644:9d3fa4f930f9307be82d6faaa92404bc02f98b5b:71bb89079a9238937f53650af55d14503c2c3c875570cabc7c298d07bc3f3731",
+      "skills/ai-dev-workflow/scripts/aidw/infra/git_process.py": "100644:467de5274299df509a235fe16ee1af4121d11e51:7a023864c1b53ff931ebd0b1cbd8ffc75927c40965815d7cdffebe90db984362",
+      "skills/ai-dev-workflow/scripts/aidw/infra/gitutil.py": "100644:b6c5c8279018b645724231f2cfac6d5cfc40d906:53664fdf0598c7a72a60c9c655b99fd66904a36e6cedbb8fcfc77921c52ca207",
+      "skills/ai-dev-workflow/scripts/aidw/infra/process.py": "100644:07968425a403c613ff81da5bc02f897f7e5236cf:0209349036c47aae8499d6857340b044172d3860cea456b5b7865c9290375cb4",
+      "skills/ai-dev-workflow/scripts/aidw/infra/rooted.py": "100644:f26423702f6f1782a7c1ef2f9b387f3b862eb35f:aee9a1c91e7872b6bd1ebf052660eb9959b58e1a6719259183d79b4425ba9ac2",
+      "skills/ai-dev-workflow/scripts/aidw/infra/secrets.py": "100644:95d9df1ea7d7ed6966c3b0b85e0b7ce9df6cbd11:161492a7b9e8963a5abe49bff1d9578ff699b59bceb1e40e5a45cb96a1781afb",
+      "skills/ai-dev-workflow/scripts/aidw/infra/text.py": "100644:c0261800db82a2f1157738b350e3b9767da57b62:7f143fece7dbfbf7ad3002cce0937077cceae036e18b5830c44596ccedbca3fc",
+      "skills/ai-dev-workflow/scripts/aidw/infra/visibility.py": "100644:b749ed3d6115f658c7d6290f70820e3b48683b12:fa0cdc9055ac2f784019b7fdf600757960857f31c5c73d180ba10f53076f94af",
+      "skills/ai-dev-workflow/scripts/aidw/infra/windows_paths.py": "100644:935ee05f395409abd163dd92acc2c604fba26b5a:8a8a9f7c1b64a27bf182ad25905a0f0590ada9f67be4d1f9e1ac1e076a104fa0",
+      "skills/ai-dev-workflow/scripts/aidw/infra/workspace.py": "100644:14b3caf5ca26eeadf473c3c858cbada0c5b65963:e0bc460747f146b55f8723ed59f2296ffbcd25b6d812a46ef6882fd8d42f4086",
+      "skills/ai-dev-workflow/scripts/aidw/records/depth.py": "100644:712ed4aacdaf7947bfc77faf4e712774ae5c3249:5a2e1b187c38436afa59af80e6861aa9ff676eb0a0ab0b9563facabe7d71d92f",
+      "skills/ai-dev-workflow/scripts/aidw/records/engineering.py": "100644:b809ff7497ab948828164ce99786c2f76ce998f2:59663a8469ed8418ed215d3266d421194a62eaf73b58ef48e214cc6c9432a80b",
+      "skills/ai-dev-workflow/scripts/aidw/records/parsers.py": "100644:ff95aad41b814d7fe5d08eab85224fd71a802fc8:84edd051e9b549b3c8b25121f5fd22e7a6b8b83634b83d2247cb70df16be8a73",
+      "skills/ai-dev-workflow/scripts/aidw/store/config.py": "100644:704e3fb1909bdf9a30305dcc09348ba6bcd65630:fd0e24febcdcf842782c6a0f1c338266d322c65a2dea2e0220098a2f1574efee",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering.py": "100644:e9d3c25d841dc506af780dc963d7450422fcfdae:3751390c3d88364e5ce6aaf854c85c2194ccd6b7693b0684e9b17be8278ab591",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering_io.py": "100644:5e655cebff363431d9b91341916d8b3fb04493f4:a5642e858ac77f84b99180fc400439f546307586d0da83fbd09e62ab2a8d9bac",
+      "skills/ai-dev-workflow/scripts/aidw/store/engineering_migrate.py": "100644:5400d6015d713b34d8f693c7983cc81b0d1fbdb7:48c75f5436fefc25422386f4313bc8cfae7ca4da173baf6817afa750aaf6bd02",
+      "skills/ai-dev-workflow/scripts/aidw/store/lock.py": "100644:b7d6c2b4c0048a8429bfc67c1161f2d6bc513ffd:d35096a2e2f5cc8e2a0b4085f8b17b46f18f81f3e4df78bc808a3bb7962e84d9",
+      "skills/ai-dev-workflow/scripts/aidw/store/logs.py": "100644:3813c40bbaf0c27c1c26371e7a54046ec8bede6a:64f5a140981dfce9610ec403af4528bbb30801a82b8715eec9fc9ea8aa88f7b3",
+      "skills/ai-dev-workflow/scripts/aidw/store/migrate.py": "100644:e1b52a66d4c60dc105b2537bebd2a06f48ab0c1b:40a353ba91e70d52df42c6c40b0794832c18fd71c90d6fe405bdb3f0854e9d8b",
+      "skills/ai-dev-workflow/scripts/aidw/store/state.py": "100644:48559af67a78d9e3755745cd0b1eef3b13b30e53:656b38946414eeaab968d49ab1476da27b9eca14a110bbe5dbb38f166ab9a7be",
+      "skills/ai-dev-workflow/scripts/aidw/store/trust.py": "100644:719c72a9d59ec5607f0ec83205fcd0d9d75a86d3:521e2b2d246d157acad517eaf6ecc692af6c1c78ee9d2473311330858c86c1ae",
+      "skills/ai-dev-workflow/scripts/aidw/store/windows_logs.py": "100644:14e308ee42560db6a769444c8bf73c20dac8911c:3642a957037c108e8d229d3250d34a45fccd4d3b0035c8c1c9eef0ad1e102e36",
+      "tests/git_attribution.py": "100644:65bd15e5389daa6d81761679b9a7c5da11469014:b721662d03b1980128ea5c6d71f1eaad4f0710d8aadef825b95bb7f704126580",
+      "tests/golden/refusals.json": "100644:11dff1adba07ef416bae52d25ed3d9d54c1da3fa:58ad0f52162065acdc2941476d9b4d0f9faedc5feddeaec80dfeadc50a5f2f10",
+      "tests/golden/workflow-help.txt": "100644:d5419be63ed016244230af317e3757563f60d1e2:4376ae49f5d37d0d492e50273c12b66b67459a0216f7ac7db279262e03755b87",
+      "tests/helpers.py": "100644:d4b72fb6428d9419ec6ec4677c25687664a149ac:afa65576959ff94b41c7ac47bb18a251d4eb022590fafeb67811b29a03a960ef",
+      "tests/private_layout.py": "100644:010aff55bba14f87b42cd4fc7314d36fa66d689d:9efb99337a2a3cf8e4178a129190c4a102df3fb46f62baa259396ae96bc49e3e",
+      "tests/test_acceptance_corrections.py": "100644:bab0348a8999a818986a699aa4d7ef749a3b431d:3f9118de071fee776ac3d6bc46709ccb7476e3f9a78d55f8c43d11edfd33ca63",
+      "tests/test_api.py": "100644:2302103dd230a8fc7b623129eb6113d75b196a3b:22d4404f33ba969393d73bcef61506d65cc61d1678dd13c4aee18fedd5565f24",
+      "tests/test_approval_channel.py": "100644:fe01deddbb13b3f82965087897e69083b6188be9:d2e65dc7900ef6ad1b18ea08b14f4d74b2d495505e52c9b09af9607b7bf40323",
+      "tests/test_behaviour_pins.py": "100644:f4573501b3ea19aa82b9d9275f14ee015be60282:aeee56a1d5a295ace5c7154804731c904f5220b3f9d321fc2693737542fab755",
+      "tests/test_bundled_profiles.py": "100644:3ede01075b39d8a53eb2f9faa59a411b0e7625cd:716afedc21fdf9566199e4c63c462f3afdb4f10b6041f15e0d3f43c97bb7f4ab",
+      "tests/test_carry_over.py": "100644:c2e95836b61030c2c11ec3db31152527fcda4761:6c80e6b19ba4cd916bc2fa92c1b9c794838f0f2055247f33fdc6e6f2c27340c2",
+      "tests/test_contract_completion.py": "100644:8fdcc27ed4f06d4a9fdf9516c6b8343ed4f65c17:e0d28e24fabfd30f5bcd3de2bec68690340027922bd642bbfeec4d5604e0c78f",
+      "tests/test_decision_approvals.py": "100644:dc0853d74d752b5b2b862b34c82198fcf56e3b12:030adfa6c9fc3da710f21637fea2e87f87c878c435f0b73f88877a6ba150e530",
+      "tests/test_decisions.py": "100644:0b1495c63d5dce982e8cf651772c1006d1972972:b5b5ec2597e96e9bc897f5ac174d27a2391ef2eb0cba3f9d2e9e6e101295a5af",
+      "tests/test_delta_review.py": "100644:ed072eed7277259148a122d501a5b2becc19868b:ebc47e24b2ef412e27bec1efa024880a3208b6715825773a4b30fa0d9275bc40",
+      "tests/test_detection_report.py": "100644:8b811a478c979a4ecde908e202f0fc16772f1a85:9ef570929041ee862f648f77bd1f926839b06fb73b37691ab6417674da7f0092",
+      "tests/test_engineering_store.py": "100644:7d1edef632350d78122d74531063721b54c500ed:b1c5ab182c521e4974f301bf9fd24e158fd4e584397ca90813b486f24d178f81",
+      "tests/test_eval_context.py": "100644:1648a92e64017131a24762f13322ff00a45cdd25:a404785b57f9f852f5b329ac6a6a57a8d53bb96c0523eef7b662e695ece35d8e",
+      "tests/test_evidence_and_outcomes.py": "100644:139ab192fbef184bb3712d8cd64591f82e76cab8:a789cfc7360ea50a9c652a4761da4e787bd907bbb8a4e2d8c6af808400fedad8",
+      "tests/test_evidence_contexts.py": "100644:786ccf69ec1130d6c07c7748a54f914adeb4dad6:e74cea8ed8d2028cad009d5058b65d1806f376ce17e1f5061c73d06999f8fd4a",
+      "tests/test_evidence_counters.py": "100644:9c7c1b77c681d0c760d3e8a3dea2c79211b1d19c:451ceb591961347d494779a11d9c1b05561b6c9ee0543027771af302199be6fa",
+      "tests/test_evidence_mutations.py": "100644:1e488a9b3abc11f19a417dea8fa12f98334770db:20315f576a4df5724289101c5ae6322bbf13b022e0891845a8867511e43958eb",
+      "tests/test_evidence_references.py": "100644:d231dd99dd9d6dba490607142f8683de638c4873:8faedd3125742c6bf28dd1f856e4eda886c6dc628d26fa0474d0ff76659aa2a6",
+      "tests/test_evidence_v2.py": "100644:0926dede9a40e38ca52fa95b8161fcc6e9e396b3:7d8955a5e066a9bd65cc539051bc0c8937bc47664a2987e9078dee4d83ff274e",
+      "tests/test_foundation_boundaries.py": "100644:593100cdc35329c79f2a9e0396508f8286458e44:a6211300a0af5f0b7166dd7f62291f9dd71f59f6be6cc9c56356ce8463602ed6",
+      "tests/test_foundation_security.py": "100644:d53d71ea5bd88ae00f1d208ccc0df66a4ed3a888:0dad000387521f25334db4d233063d1907442ed1fb40a8dfe90d112937226015",
+      "tests/test_foundation_tools.py": "100644:3ed0563444bed0b730eb56c4908798c6bde58ae1:640a4cf1f480336892c6bf495baf47ff4a50906d65780a2b90ea961c2506500e",
+      "tests/test_gate_policy.py": "100644:b37331dc4e40a5e57d7cf5271ea4f5a6ff5f7802:720c780da6f8e5cc1c0d8e33d3f52edbbf0384f683ed77a3db786c24d85d2c68",
+      "tests/test_generic_approvals.py": "100644:075e18c9d8dd486d72d4516e8eab82dcc2cb8b8d:a72de0fbba3eaf6aa39580699e6051d267e15a705bfba176edb586633bbdc459",
+      "tests/test_golden.py": "100644:66a198ae9facc1efbfd2ce98c013f253e0949617:6d34573d6d5c1e26532498de81f2685c8a2d93994e2f1f2429dc6c00154e2e8f",
+      "tests/test_integrity.py": "100644:c4b5d6bf5f8af11f3e1b3088e0a7132a880be6a0:236c34bdf797ddd4d29e95605f81e53fe27b80a79b0c7eef1df9737b70e7526f",
+      "tests/test_integrity_runner.py": "100644:ecca38d03978c67027847684e6e934e1655b412d:25c9b633fe523c7e1af0c320e6f70baf6a34089c93a39707dc1667f96c7c64a1",
+      "tests/test_lifecycle.py": "100644:eed92b680aefddfc6ff98b652ba49b9fa3c5280f:2b557f9e58a770aaa94e7154f5fd5ca9938bad5fe660c54906b962fdbd3e0dba",
+      "tests/test_next_action_guidance.py": "100644:2e803fe7915d44112b83cf81c379df6d58fdbde1:cf737d62604ead013144c680dd91411c012228aaba9cdee4f42dd00d6a89eef0",
+      "tests/test_private_layout.py": "100644:6d4717c85905cdcb5f3b4f1b0bda186a7434d8a4:c17c4b53f60a612e8e751f54fd944fb0d17819a49c4750eddd168580dcf29db2",
+      "tests/test_process.py": "100644:68b2ac32ce09960d07a5650f21c8cfe0e96ef5e6:631e2b30cd9c9b1a823a99562454808b4d8da03a9c6279a3171c3497091ae492",
+      "tests/test_questions_engine.py": "100644:e552d34f18fec4969fa901c6ae5d7e8358f969c3:1418572f983aec588025f8580f34779f25216d8ff06ca7ce2e016fa0ad7e3d06",
+      "tests/test_records_safety.py": "100644:2941348448a88bc4f0943e4412a07bc8c1fc3b53:a96bfecfba37660a85e8b0175342fa4d827fcbb53368743ed9bd5ce64c371df2",
+      "tests/test_requirement_baseline.py": "100644:09e034a122afcd187e8cbaf2066ef34347bb22d4:c6df97dbf45ff182956b3aa95e5aea5218805e4227bc4b4ddafd6850273e44a6",
+      "tests/test_roadmap_data.py": "100644:021cb82d0c96b372d39e05b8464263576b395ad7:957bbde76c31bf35c50d49c1618a41ee889c6248a7f1a295c9b8a9aa0dfc3383",
+      "tests/test_scope.py": "100644:6c8014edcfc90ddd7d8ebe1423a949ca7bca3a78:7c9f4dcfebcce9f2b524fd374c53460346a439b4f59882ee70482bcd79f0eac7",
+      "tests/test_scoped_freshness.py": "100644:c36e187de40e19c74695e3586bb90417c1c4884a:e06fdba13038c26855b5b4bee57879975eafefe9075cc8ecfd2836c2bb7d2b88",
+      "tests/test_secret_identity.py": "100644:7e778942f1a8bcd5edc345f86a025e9499e323f2:259c0c9a51415f811606b31b649a34fbd907b0ccc480b0efc67c87bca5acafa6",
+      "tests/test_setup.py": "100644:6d6caae8b90c852517353d28241c4caf39162295:6c1bbf044c4dbe4eb333d25de5a312572e2acbf1c9bc764c6ec984d84bcc4983",
+      "tests/test_shared_run.py": "100644:77db2cc6d85e3d94c0ea11b2521d1903ba90a34b:64069316d9c4d7aad9d9a0ffc8db31b04355d8dab6a51b043399c9041e54fe82",
+      "tests/test_staleness.py": "100644:bfc8a18660e9c494e2b756753980460591e221c9:8fc247d207a29617f531d6ab88dce383585184211080398e2e5c8a2a3fff74e1",
+      "tests/test_state_store.py": "100644:497611f61b5e7c14f3644ca162c9331dbdc132fc:8545315be1e4de939129bbe35a59561941c4c7a3ffa3b894b6a1c8f19baedb12",
+      "tests/test_trace.py": "100644:c4940f96332df0a46d08d519b891a073ec154ae4:32c63ae78e8175f7d6460692778b60571ab7a888ed8a7b9d0ad8efdefa6c2cab",
+      "tests/test_trust.py": "100644:b3904c658d995a3e72709d3f71c68e27ac878323:aa72dd636d83586e73f15876948e5e6e95e37e336f74148bd7c45620b3d8d61d",
+      "tools/parallel-darwin-skips.json": "100644:7d742daafd0aeea3099d6cc714fd462627dd6b0c:f88c01b223cc1311472fafe76b0df7e1ac351214c4385cc00ca4d0cae9c73117",
+      "tools/parallel_suite.py": "100644:1f8ee23b91864742f5531f7b3e1f319f8c11c45c:ac27df7c1cb6884d4a9c8011b37064d1923e0ea64a4c01ed4fd2adc1cb3fb5af",
+      "tools/sync_roadmap_counts.py": "100644:8b37a117143ff376ca8943d33a727a173252956c:8dca6edc5ef24c0ff7d3267303ad473d8c85b74bc42de2faef6edf450950b25a"
+    }
+  }
+}

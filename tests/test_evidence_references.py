@@ -33,6 +33,13 @@ class ReferenceTokenTest(unittest.TestCase):
 
 class ReferenceGateTest(WorkflowTestCase):
     def to_testing(self, run_unit: bool = True, checks: list | None = None) -> None:
+        from helpers import use_seed
+        if checks is None:
+            use_seed(self, ("references", run_unit), lambda: self._setup_evidence(run_unit, checks))
+        else:
+            self._setup_evidence(run_unit, checks)
+
+    def _setup_evidence(self, run_unit, checks):
         self.init(checks=checks or CHECKS)
         self.new_task()
         self.to_specification()

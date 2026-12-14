@@ -186,12 +186,16 @@ class SnapshotTest(WorkflowTestCase):
         self.write("docs/x.md", "x\n")
         snapshot = gitutil.code_snapshot(self.repo)
         self.assertEqual({"app.py", "lib/a.dart", "docs/x.md"}, set(snapshot))
-        expected = hashlib.sha256("".join(f"{k}\t{snapshot[k]}\n" for k in sorted(snapshot)).encode()).hexdigest()
+        import json
+        expected = hashlib.sha256(json.dumps(["aidw-source-v3", sorted(snapshot.items())],
+                                             separators=(",", ":")).encode()).hexdigest()
         before = gitutil.code_fingerprint(self.repo)
         self.assertEqual(expected, before)
         subprocess.run(["git", "-C", str(self.repo), "add", "-A"], check=True)
+        staged = gitutil.code_fingerprint(self.repo)
+        self.assertNotEqual(before, staged)
         subprocess.run(["git", "-C", str(self.repo), "commit", "-q", "-m", "c"], check=True)
-        self.assertEqual(before, gitutil.code_fingerprint(self.repo))
+        self.assertEqual(staged, gitutil.code_fingerprint(self.repo))
 
     def test_renames_and_deletions_change_the_scoped_identity(self):
         self.write("lib/a.dart", "a\n")
@@ -218,6 +222,12 @@ class SnapshotTest(WorkflowTestCase):
     def test_an_unmerged_path_is_marked_conflict(self):
         snapshot = gitutil.code_snapshot(self.repo)
         self.assertNotIn("conflict", snapshot.values())
+        from aidw.errors import WorkflowError
+        oid = subprocess.check_output(["git", "rev-parse", "HEAD:app.py"], cwd=self.repo).strip()
+        subprocess.run(["git", "update-index", "--index-info"], cwd=self.repo, check=True,
+                       input=b"0 " + b"0" * len(oid) + b"\tapp.py\n100644 " + oid + b" 2\tapp.py\n")
+        with self.assertRaisesRegex(WorkflowError, "conflict"):
+            gitutil.code_snapshot(self.repo)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,9 @@
 
 The log of where the roadmap stands, updated only from recorded evidence (task reports, test runs, CI). Newest
 entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this file explains them.
+Regenerate current counts with `python3 tools/sync_roadmap_counts.py --write`. Enable the repository’s
+local staged count check with `git config core.hooksPath .githooks` if no other hook path is configured,
+or call `python3 tools/sync_roadmap_counts.py --staged` from the existing hook.
 
 ## Now
 
@@ -13,7 +16,7 @@ entries first. Feature statuses live in [roadmap-data.js](roadmap-data.js); this
 | Roadmap status | Final revised Master Roadmap approved by the owner on 2026-11-23; D-041–D-045 accepted with their recorded clarifications. Evaluation outcomes remain unproven |
 | Current release | v1.0.2 published and verified in the user-level installation. Early supervised use for owner-controlled Flutter and Python projects |
 | Phase 2 work under D-046 | F2.7.1 engineering record store · F2.1.1 declarative gate table · F2.6.1 threat model · F2.3.1 approval channel and identity (all Completed) |
-| MVP progress | **52 / 64** (Practical MVP, D-047; 84 before 2026-12-06) |
+| MVP progress | **52 / 62** (D-049 recalculation at the historical accepted **52 / 64** baseline) |
 | Release | v1.0.4 published 2026-12-08 (tag on `0f1e8aa`); installed managing engine v1.0.4. v1.0.3 was published 2026-12-06 |
 | Authorization boundary | Bundle 1 is authorized by the owner (2026-12-08); each feature still needs its own approved specification and plan. No release after v1.0.4 is authorized. See [HANDOVER.md](HANDOVER.md) |
 | Blockers | TD-19 remains open |
@@ -27,10 +30,10 @@ history in MASTER_ROADMAP §9.
 |---|---|---|---|
 | 0 | 15 / 15 | — | Done |
 | 1 | 12 / 29 | 12 / 15 | In progress |
-| 2 | 9 / 20 | 9 / 14 | In progress under D-046 |
+| 2 | 9 / 20 | 9 / 12 | In progress under D-046 |
 | 3 | 10 / 13 | 10 / 11 | In progress under D-046 |
 | 4 | 12 / 13 | 12 / 13 | In progress under D-046 |
-| 5 | 9 / 14 | 9 / 11 | Planned (MVP complete) |
+| 5 | 9 / 14 | 9 / 11 | In progress under D-049 |
 | 6 | 1 / 20 | — | Planned (ORE v1); F6.0.2 done early for D-037 |
 | 7 | 0 / 15 | — | Planned |
 | 8 | 0 / 8 | — | Planned |
@@ -47,6 +50,22 @@ history in MASTER_ROADMAP §9.
 | 19 | 0 / 8 | — | Planned (checklist from v1.1) |
 
 ## Log
+<!-- current-roadmap-count --> Current Practical MVP: 52 / 62.
+
+### Bundle 1 qualification
+
+On 2026-12-14 the tracker advances three features from planned to in progress. No new completion is counted. The local verification of source `138d3cf` is recorded in `a195885`. Keep that result bound to its original source.
+
+| Feature | Open task | Remaining acceptance work |
+|---|---|---|
+| F2.5.3 | [Evidence corrections](../../.ai-dev-workflow/tasks/evidence-validity-corrections-f2-5-3/verification.md) | Finish the correction matrix, hosted AC-11 and lifecycle. The earlier task remains closed with limitations. |
+| F2.2.2 | [Record CI](../../.ai-dev-workflow/tasks/recovery-b1-isolated-ci/verification.md) | Exercise the actual pull request event and record DW-2. |
+| F2.6.3 | [Security](../../.ai-dev-workflow/tasks/recovery-b1-f263/verification.md) | Verify native Windows access controls and hosted results, then finish S5, audit and closure. |
+
+### 2026-12-10 — Product Experience Recovery scope approved
+
+- D-049 removes F2.3.2 and F2.3.3 from the default scope. The historical accepted 52/64 recalculates to 52/62 without a new completion. Product Experience Recovery and minimum client-contract validation remain release acceptance conditions.
+- Remaining: F2.5.3, F2.6.3, F2.2.2, F1.6.1, F1.6.3, F1.7.4, F3.4.2, F4.5.1, F5.6.1 and F5.6.2. F2.3.2 stays Blocked and DEP-4 postponed. The advanced candidate remains isolated and unqualified for supported shipment.
 
 ### 2026-12-10 — F2.5.1 evidence v2 closed (MVP 52 / 64)
 

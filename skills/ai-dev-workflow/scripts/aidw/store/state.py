@@ -176,7 +176,8 @@ def save_active(repo: Path, data: Dict[str, Any]) -> None:
 def clear_active(repo: Path, slug: Optional[str] = None) -> None:
     current = read_active(repo)
     if current and (slug is None or current.get("task") == slug):
-        active_path(repo).unlink()
+        from aidw.infra.text import remove
+        remove(active_path(repo))
 
 
 def activate(repo: Path, state: Dict[str, Any], agent: str, session: Optional[str]) -> Optional[str]:
