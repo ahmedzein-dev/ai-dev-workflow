@@ -41,7 +41,10 @@ class EvidenceCase(WorkflowTestCase):
         # Temporary paths may use an 8.3 alias. Canonicalize only the synthetic home.
         self.home = self.tmp.resolve(strict=True) / "home"
         windows_logs.create_directory(self.home)
-        windows_logs.validate_path(self.home, directory=True)
+        # Keep the shared app parent private too. Windows Python 3.13 mkdir(0o700)
+        # can grant SYSTEM and Administrators rights absent on this user-only fixture.
+        with windows_logs.protected_path(self.home, directory=True) as (_, profile):
+            windows_logs.create_directory(self.home / ".ai-dev-workflow", profile)
 
     def to_testing(self, command: str | None = None) -> None:
         if command is None:
@@ -396,7 +399,7 @@ class RetentionTest(EvidenceCase):
     def test_twenty_five_runs_keep_the_newest_twenty_across_tasks_and_spare_foreign_entries(self) -> None:
         self.init()
         directory = self.log_directory()
-        directory.mkdir(parents=True, mode=0o700)
+        self.assertEqual(directory, logs.log_directory(self.repo))
         (directory / "notes.txt").write_text("mine", encoding="utf-8")
         (directory / "subdir.log").mkdir()
         names = [self.make(i) for i in range(25)]

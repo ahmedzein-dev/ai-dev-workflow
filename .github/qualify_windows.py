@@ -61,7 +61,7 @@ def explain(exc):
                 info = dict(function=code, line=tb.tb_lineno, category=type(exc).__name__)
                 path = loc.get("path")
                 if isinstance(path, Path):
-                    kind = "real" if path == profile or profile in path.parents else "fixture"
+                    kind = "real" if path == profile or profile in path.parents and "home" not in path.parts else "fixture"
                     part = "home"
                     if ".ai-dev-workflow" in path.parts:
                         level = len(path.parts) - path.parts.index(".ai-dev-workflow")
@@ -71,6 +71,11 @@ def explain(exc):
                     sid = loc["sid"]
                     category = {"S-1-1-0":"everyone", "S-1-5-32-545":"users", "S-1-5-11":"authenticated",
                                 "S-1-15-2-1":"app-packages", "S-1-15-2-2":"restricted-packages"}.get(sid, "other")
+                    for prefix, group in (("S-1-5-21-", "account"), ("S-1-5-80-", "service"),
+                                          ("S-1-15-3-", "capability"), ("S-1-15-2-", "package"),
+                                          ("S-1-5-32-", "builtin"), ("S-1-5-82-", "app-pool")):
+                        if sid.startswith(prefix):
+                            category = group
                     info.update(ace=loc["kind"], mask=hex(loc["mask"]), trustee=category,
                                 allowed=sid in loc["allowed"])
                 print("GUARD", json.dumps(info))
