@@ -129,9 +129,9 @@ def spec_map(store: EngineeringStore, repo: str, task: str) -> dict[str, Any]:
                     "task's mapped REQ differs from its bound baseline version (see `staleness`)."}
 
 
-def baseline_report(repo: Path, task: Optional[str] = None) -> dict[str, Any]:
+def baseline_report(store: EngineeringStore, task: Optional[str] = None) -> dict[str, Any]:
     """Read-only requirement-baseline report; records no approval."""
-    store = EngineeringStore(repo)
+    repo = store.repo
     status, problem = baseline.context(repo)
     info = baseline.usage(baseline.read_file(repo))
     records = store.list_records("REQ") if (repo / baseline.PATH).exists() else []

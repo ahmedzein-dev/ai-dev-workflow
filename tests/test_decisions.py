@@ -1,7 +1,8 @@
 """Typed ADR records: fields, lifecycle, classification, conflicts, eligibility, presentation and the CLI."""
 import json
+from unittest import mock
 
-from helpers import ELIGIBLE_ADR, WorkflowTestCase, eligible_adr
+from helpers import ELIGIBLE_ADR, WorkflowTestCase, WorkspaceTestCase, eligible_adr
 from aidw.core import decisions
 from aidw.errors import WorkflowError
 from aidw.store.engineering import ROOT, EngineeringStore
@@ -9,11 +10,11 @@ from aidw.store.engineering import ROOT, EngineeringStore
 MARKER = "Marker-value-7Q"
 
 
-class DecisionTestCase(WorkflowTestCase):
+class DecisionFixtures:
     def setUp(self):
         super().setUp()
         self.repo = self.repo.resolve()
-        self.store = EngineeringStore(self.repo)
+        self.store = EngineeringStore.for_workspace(self.repo)
 
     def requirement(self, priority=None, statement="Bookings never double-book a slot."):
         fields = {"statement": statement, "kind": "functional", "source": "owner interview"}
@@ -25,11 +26,25 @@ class DecisionTestCase(WorkflowTestCase):
         return decisions.write(self.store, {"slug": slug, "title": "Cache layer", "problem": "Where to cache?",
                                             **fields})
 
+    def approve_fixture_policy(self):
+        from aidw.core import generic_approvals as approvals
+        decisions.policy_init(self.store)
+        review = approvals.prepare(self.repo, decisions.POLICY_SCOPE)
+        approvals.confirm(self.repo, review, review.token, evidence="Fixture policy approval")
+
     def adrs(self):
         return self.store.list_records("ADR")
 
 
-class RecordTest(DecisionTestCase):
+class DecisionTestCase(DecisionFixtures, WorkflowTestCase):
+    """Exercise approval receipt operations and CLI entry points in an actual checkout."""
+
+
+class DecisionComponentTestCase(DecisionFixtures, WorkspaceTestCase):
+    """Exercise the decision core and its real store below workspace discovery."""
+
+
+class RecordTest(DecisionComponentTestCase):
     def test_create_stores_typed_fields_as_draft(self):
         req = self.requirement("must")
         record = decisions.write(self.store, {
@@ -114,7 +129,7 @@ class RecordTest(DecisionTestCase):
             decisions.write(self.store, {"notes": "y"}, record_id=legacy["id"], revision=legacy["revision"])
 
 
-class LifecycleTest(DecisionTestCase):
+class LifecycleTest(DecisionComponentTestCase):
     ALLOWED = {
         ("draft", "proposed"), ("draft", "under-discussion"), ("draft", "rejected"), ("draft", "deferred"),
         ("proposed", "under-discussion"), ("proposed", "rejected"), ("proposed", "deferred"),
@@ -179,7 +194,7 @@ class LifecycleTest(DecisionTestCase):
         self.assertEqual("draft", self.store.read(record["id"])["fields"]["status"])
 
 
-class ClassificationAndConflictTest(DecisionTestCase):
+class ClassificationPolicyIntegrationTest(DecisionTestCase):
     def test_classification_rules(self):
         current = {"exists": True, "status": "current"}
         plain = self.draft(slug="plain")
@@ -204,11 +219,14 @@ class ClassificationAndConflictTest(DecisionTestCase):
                                reason="Internal naming only.", policy=current)
         cleared = decisions.classify(self.store, record["id"], consequential["revision"], "consequential",
                                      reason="Owner review pending; no test applies.")
+        self.approve_fixture_policy()
         delegated = decisions.classify(self.store, record["id"], cleared["revision"], "delegated",
                                        reason="Internal naming only.", policy=current)
         self.assertEqual("delegated", delegated["fields"]["class"])
         self.assertEqual("draft", delegated["fields"]["status"])
 
+
+class ClassificationAndConflictTest(DecisionComponentTestCase):
     def test_conflicts_are_append_only_with_engine_revisions(self):
         must = self.requirement("must")
         record = self.draft()
@@ -315,12 +333,13 @@ class EligibilityTest(DecisionTestCase):
         self.assertNotIn(ok["id"] + ":", message)
         self.assertNotIn(MARKER, message)
         cleared = decisions.classify(self.store, ok["id"], ok["revision"], "consequential", reason="No test applies.")
+        self.approve_fixture_policy()
         delegated = decisions.classify(self.store, ok["id"], cleared["revision"], "delegated", reason="Naming only.",
                                        policy={"exists": True, "status": "current"})
         self.assertEqual(["classified delegated"], decisions.eligibility(self.store, [delegated["id"]])[ok["id"]])
 
 
-class PresentationTest(DecisionTestCase):
+class PresentationTest(DecisionComponentTestCase):
     def render(self, members, delegated=(), counts=None):
         problems = decisions.eligibility(self.store, [m["id"] for m in members])
         requirements = {r["id"]: r for r in self.store.list_records("REQ")}
@@ -476,6 +495,11 @@ class DelegationPolicyTest(DecisionTestCase):
 
 
 class CliTest(DecisionTestCase):
+    def present_at_gate(self, *args):
+        from aidw.cli import decisions as cli_decisions
+        with mock.patch.object(cli_decisions, "sys"), mock.patch("builtins.input", return_value="listed"):
+            return self.cli("present", *args, "--at-gate")
+
     def cli(self, *args, expect=0):
         return self.wf("decisions", *args, expect=expect)
 
@@ -538,6 +562,9 @@ class CliTest(DecisionTestCase):
         lines = text.rstrip("\n").splitlines()
         self.assertTrue(len(lines) <= 40 and all(len(line) <= 100 for line in lines))
         self.assertIn("Delegated decisions awaiting veto", text)
+        self.assertIsNone(json.loads(self.cli("show", naming["id"]))["fields"].get("listed_at_gate"))
+        self.cli("present", "set:storage", *targets, "--at-gate", expect=1)
+        self.present_at_gate("set:storage", *targets)
         self.assertEqual("set:storage", json.loads(self.cli("show", naming["id"]))["fields"]["listed_at_gate"]["scope"])
         self.assertNotIn("Delegated decisions awaiting veto", self.cli("present", "set:storage", *targets))
         hidden = []
@@ -547,10 +574,12 @@ class CliTest(DecisionTestCase):
             self.cli("delegate", extra["id"], "--revision", extra["revision"], "--reason", "Naming only.")
             hidden.append(extra["id"])
         shown = json.loads(self.cli("--json", "present", "set:storage", *targets))
-        self.assertEqual(hidden[:4], shown["listed_for_veto"])
+        self.assertEqual([], shown["listed_for_veto"])
         self.assertIn("2 more, use decisions list", shown["presentation"])
-        again = json.loads(self.cli("--json", "present", "set:storage", *targets))
-        self.assertEqual(hidden[4:], again["listed_for_veto"])
+        self.present_at_gate("set:storage", *targets)
+        self.assertEqual(hidden[4:], [row["id"] for row in decisions.awaiting_veto(self.adrs())])
+        self.present_at_gate("set:storage", *targets)
+        self.assertEqual([], decisions.awaiting_veto(self.adrs()))
         # Listing the delegated decision changed only that ADR, so the reviewed set is still confirmable.
         self.wf("engineering-approvals", "approve", "set:storage", *targets, "--confirm", review["confirmation"],
                 "--evidence", "Owner: approve both")

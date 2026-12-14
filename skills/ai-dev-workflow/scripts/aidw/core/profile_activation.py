@@ -124,7 +124,9 @@ def proposal(repo: Path, ids: Sequence[str] = ()) -> dict[str, Any]:
                                 "The generic fallback is unavailable. Resolve the registry issues or review an explicit selection."
                                 if not suggested else None),
             "issues": [{"id": issue.id, "origin": issue.origin, "reason": issue.reason} for issue in registry.issues]}
-    return {**data, "confirmation": _fingerprint(data)}
+    from aidw.infra.workspace import Workspace
+    proposal = ["profile-selection", Workspace.capture(repo.resolve()).generation, data]
+    return {**data, "confirmation": _fingerprint(proposal)}
 
 
 def confirm(repo: Path, ids: Sequence[str], confirmation: str) -> dict[str, Any]:

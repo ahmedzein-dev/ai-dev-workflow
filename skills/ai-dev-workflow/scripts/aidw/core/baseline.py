@@ -84,9 +84,11 @@ def write_guard(data: bytes, prior: Optional[bytes]) -> None:
         "`requirements baseline` lists the largest records.")
 
 
-def scope_status(repo: Path) -> dict[str, Any]:
+def scope_status(repo: Path, *, bound: bool = False) -> dict[str, Any]:
     """The existing engineering-approvals status of the requirement-baseline scope (fails closed)."""
     try:
+        if bound:
+            return generic_approvals.status_for_workspace(repo, SCOPE)
         return generic_approvals.status(repo, SCOPE)
     except (WorkflowError, OSError, UnicodeError):
         return {"scope": SCOPE, "status": "unavailable", "coverage": [], "reason": "Receipt could not be verified."}
@@ -140,7 +142,7 @@ def annotate(record: dict[str, Any], status: dict[str, Any], problem: Optional[s
 def context(repo: Path) -> tuple[dict[str, Any], Optional[str]]:
     """Scope status and why the approval review would refuse requirements.md (then the scope is unavailable)."""
     raw = read_file(repo)
-    status = scope_status(repo)
+    status = scope_status(repo, bound=True)
     problem = issue(raw)
     if problem == "size":
         status = {**status, "status": "unavailable",
@@ -231,7 +233,7 @@ def _locked_status(store: EngineeringStore) -> dict[str, Any]:
 def hold(repo: Path, expected: Optional[dict[str, Any]]) -> Iterator[Optional[dict[str, Any]]]:
     """Hold the engineering lock while a spec approval is written, after re-verifying that the baseline
     is exactly the one readiness validated. Callers hold the task lock first; never the reverse."""
-    store = EngineeringStore(repo)
+    store = EngineeringStore.for_workspace(repo)
     with store._locked():
         status = _locked_status(store)
         if issue(read_file(repo)):

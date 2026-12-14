@@ -1,0 +1,682 @@
+{
+  "schema": 1,
+  "id": "recovery-b1-isolated-ci",
+  "title": "Recovery Bundle 1 isolated CI and validation",
+  "type": "feature",
+  "created_at": "2026-12-10T16:46:29Z",
+  "created_by": "codex",
+  "invocation": "AIDevWorkflow OWNER APPROVAL — Product Experience Recovery. Begin Bundle 1: F2.2.2 baseline CI and TD-42, plus isolated F2.6.3 corrections.",
+  "stage": "FINAL_REPORT",
+  "status": "paused",
+  "outcome": null,
+  "template": {
+    "path": ".ai-dev-workflow/templates/spec-kit.md",
+    "sha256": "fb24138f2a8cbe58b98c185ce4c30d9f227a6d6c4668ee7bc66b83fc0ac5c4b3",
+    "rules": ".ai-dev-workflow/templates/spec-kit.rules.json"
+  },
+  "discovery": {
+    "inspected": [
+      ".ai-dev-workflow/PROJECT.md",
+      "docs/roadmap/phases/PHASE_02.md",
+      "skills/ai-dev-workflow/scripts/aidw/core/spec.py",
+      "skills/ai-dev-workflow/scripts/aidw/records/markdown.py",
+      ".github/workflows/tests.yml"
+    ],
+    "summary": "Reuse owner-approved F2.2.2 and F2.6.3 preparation. Build read-only baseline CI and TD-42 reconciliation detection, and isolate TD-40 specification and plan ID validation. Reserve all shared paths and integration until the F2.5.3 handover."
+  },
+  "approvals": {
+    "spec": {
+      "version": 1,
+      "sha256": "919bba427a4bfe485aa693498f819bf686d52fff31bf1aa6acb16f05f685cd3b",
+      "snapshot": "approved/spec.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve both the specification and implementation plan for Recovery Bundle 1 — Isolated CI and Item Validation.",
+      "channel": "A0",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-10T16:54:42Z"
+    },
+    "plan": {
+      "version": 1,
+      "sha256": "a8f01d6fcceff129e26d305727c1bb8000d1fdad9d28fd54610b9b91880498eb",
+      "snapshot": "approved/plan.v1.md",
+      "approved_by": "user",
+      "evidence": "I approve both the specification and implementation plan for Recovery Bundle 1 — Isolated CI and Item Validation.",
+      "channel": "A0",
+      "recorded_by": "codex",
+      "recorded_at": "2026-12-10T16:54:43Z",
+      "spec_sha256": "919bba427a4bfe485aa693498f819bf686d52fff31bf1aa6acb16f05f685cd3b",
+      "spec_version": 1
+    }
+  },
+  "spec_review": {
+    "spec_sha256": "919bba427a4bfe485aa693498f819bf686d52fff31bf1aa6acb16f05f685cd3b",
+    "rules": {
+      "J1": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-10T16:47:53Z"
+      },
+      "J2": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-10T16:47:53Z"
+      },
+      "J3": {
+        "status": "pass",
+        "note": "Uses the existing check and outcome interface and core/spec.py validation, with a separate read-only CI recipe.",
+        "agent": "codex",
+        "at": "2026-12-10T16:47:53Z"
+      },
+      "J4": {
+        "status": "pass",
+        "note": "",
+        "agent": "codex",
+        "at": "2026-12-10T16:47:53Z"
+      }
+    },
+    "map": {
+      "FR-1": [
+        "AC-1",
+        "EC-6"
+      ],
+      "FR-2": [
+        "AC-2",
+        "EC-1",
+        "EC-2",
+        "EC-3",
+        "EC-4"
+      ],
+      "FR-3": [
+        "AC-3",
+        "EC-5"
+      ],
+      "FR-4": [
+        "AC-4"
+      ]
+    },
+    "questions": {
+      "double-tap": "n/a:read-only checks can repeat without changing records",
+      "offline": "EC-4",
+      "server-error": "EC-4",
+      "empty-result": "EC-4",
+      "app-killed": "n/a:checks write no task state",
+      "concurrent-change": "EC-2",
+      "stale-data": "EC-1",
+      "lost-response": "n/a:checks write no task state"
+    },
+    "dismissed": {}
+  },
+  "progress": {
+    "S1": {
+      "status": "done",
+      "files": [
+        "tests/test_record_provenance.py",
+        "tools/check_record_provenance.py"
+      ],
+      "note": "",
+      "agent": "codex",
+      "at": "2026-12-10T16:57:55Z",
+      "generation": 1
+    },
+    "S2": {
+      "status": "done",
+      "files": [
+        ".github/workflows/records.yml",
+        "docs/usage.md",
+        "tools/check_record_provenance.py"
+      ],
+      "note": "",
+      "agent": "codex",
+      "at": "2026-12-10T16:58:26Z",
+      "generation": 1
+    },
+    "S3": {
+      "status": "done",
+      "files": [
+        "skills/ai-dev-workflow/scripts/aidw/core/spec.py",
+        "tests/test_record_provenance.py",
+        "tests/test_spec_rules.py",
+        "tools/check_record_provenance.py"
+      ],
+      "note": "",
+      "agent": "codex",
+      "at": "2026-12-10T17:02:17Z",
+      "generation": 1
+    },
+    "S4": {
+      "status": "done",
+      "files": [
+        "tools/check_record_provenance.py"
+      ],
+      "note": "",
+      "agent": "codex",
+      "at": "2026-12-10T17:15:41Z",
+      "generation": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T17:03:09Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "e10062a58b1039f66657df7e957af9f636fa1a11b777b28072fce68df37c86ab",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.2,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 780 files: no findings.",
+      "fingerprint": "02c8f0b77f7be5a2e5613b2f34d09194652171540074aefcd7f7bf81fc48c89f"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T17:03:10Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "6c6f637836b62e09d660241478a4ca4b55fc942187d0c45ffc18f2b4e2dd9b8a",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 706.5,
+      "exit_code": 1,
+      "status": "failed",
+      "summary": "exit 1: FAILED (failures=1, skipped=10)",
+      "failure_kind": "exit-nonzero",
+      "fingerprint": "02c8f0b77f7be5a2e5613b2f34d09194652171540074aefcd7f7bf81fc48c89f"
+    },
+    {
+      "id": "privacy",
+      "name": "Pre-publish secret and privacy scan",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T17:15:47Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "b2ead2d3868bc1892ad4463e2c9b4e15b5a7d71119a43c25689d1889ed9803dc",
+      "invocation": "e10062a58b1039f66657df7e957af9f636fa1a11b777b28072fce68df37c86ab",
+      "supplemental": false,
+      "command": "python3 tools/prepublish_check.py",
+      "duration_s": 1.1,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "Scanned 781 files: no findings.",
+      "fingerprint": "31e22ac05679fe64d44d4de5049e75925fc838073af58417e713784e85e3a14b"
+    },
+    {
+      "id": "unit",
+      "name": "Unit, scenario and doc tests",
+      "kind": "result",
+      "agent": "codex",
+      "at": "2026-12-10T17:15:48Z",
+      "counts": null,
+      "reason": null,
+      "generation": 1,
+      "definition": "565f068991a500cd52496fc7e1bd3529beb1908e3ec1d2bfa6bef8565f6726e8",
+      "invocation": "6c6f637836b62e09d660241478a4ca4b55fc942187d0c45ffc18f2b4e2dd9b8a",
+      "supplemental": false,
+      "command": "python3 -m unittest discover -s tests",
+      "duration_s": 733.8,
+      "exit_code": 0,
+      "status": "passed",
+      "summary": "OK (skipped=10)",
+      "fingerprint": "31e22ac05679fe64d44d4de5049e75925fc838073af58417e713784e85e3a14b"
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": "2026-12-10T16:54:43Z",
+      "kind": "implementation-start",
+      "agent": "codex",
+      "fingerprint": "4925c508d965095545e11231dfc20d675878f946af0d5609ed76e2abcc568bfe",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-10T16:54:43Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "4925c508d965095545e11231dfc20d675878f946af0d5609ed76e2abcc568bfe",
+      "valid": true,
+      "changed_files": 0
+    },
+    {
+      "at": "2026-12-10T16:56:52Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "07e4e6ad8b7925ab2c9df632159d8766334a5d436652166e5a9b2b9a8b5a21e1",
+      "valid": true,
+      "changed_files": 1,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-10T16:57:55Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "e9633b843a40d50fd1947cd0dab83e8490c9a9779faf79be1fca88ccfb275678",
+      "valid": true,
+      "changed_files": 2,
+      "step": "S1"
+    },
+    {
+      "at": "2026-12-10T16:57:55Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "e9633b843a40d50fd1947cd0dab83e8490c9a9779faf79be1fca88ccfb275678",
+      "valid": true,
+      "changed_files": 2,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-10T16:58:26Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "b5abacc9d1c2581a25da230f2ce75e91f93e0e25c73274cd20f8d4dd70090962",
+      "valid": true,
+      "changed_files": 4,
+      "step": "S2"
+    },
+    {
+      "at": "2026-12-10T16:58:27Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "b5abacc9d1c2581a25da230f2ce75e91f93e0e25c73274cd20f8d4dd70090962",
+      "valid": true,
+      "changed_files": 4,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-10T17:02:17Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "88199255b2859e8e7e45661a99c395dcf4e1a6d7585dc2c79e3da208e9098711",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S3"
+    },
+    {
+      "at": "2026-12-10T17:02:18Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "88199255b2859e8e7e45661a99c395dcf4e1a6d7585dc2c79e3da208e9098711",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-10T17:03:09Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "02c8f0b77f7be5a2e5613b2f34d09194652171540074aefcd7f7bf81fc48c89f",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S4"
+    },
+    {
+      "at": "2026-12-10T17:15:15Z",
+      "kind": "preflight",
+      "agent": "codex",
+      "fingerprint": "02c8f0b77f7be5a2e5613b2f34d09194652171540074aefcd7f7bf81fc48c89f",
+      "valid": true,
+      "changed_files": 6
+    },
+    {
+      "at": "2026-12-10T17:15:41Z",
+      "kind": "step",
+      "agent": "codex",
+      "fingerprint": "31e22ac05679fe64d44d4de5049e75925fc838073af58417e713784e85e3a14b",
+      "valid": true,
+      "changed_files": 6,
+      "step": "S4"
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Owner approves deferring standalone hosted CI to the consolidated Foundation Recovery candidate. Record this decision against DW-2. Preserve the verified isolated candidate and valid local evidence. Hosted verification remains pending until consolidated integration. Do not close this task prematurely.",
+      "evidence": "Owner authorization in conversation on 2026-12-11; DW-2 in verification.md; locally verified candidate fingerprint 31e22ac05679fe64d44d4de5049e75925fc838073af58417e713784e85e3a14b and existing local test/privacy/static-analysis records.",
+      "by": "owner",
+      "recorded_by": "codex",
+      "at": "2026-12-11T05:38:25Z"
+    }
+  ],
+  "excluded": [],
+  "history": [
+    {
+      "at": "2026-12-10T16:46:29Z",
+      "event": "created",
+      "agent": "codex",
+      "invocation": "AIDevWorkflow OWNER APPROVAL — Product Experience Recovery. Begin Bundle 1: F2.2.2 baseline CI and TD-42, plus isolated F2.6.3 corrections."
+    },
+    {
+      "at": "2026-12-10T16:46:29Z",
+      "event": "discovery",
+      "agent": "codex",
+      "inspected": 5
+    },
+    {
+      "at": "2026-12-10T16:46:29Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DISCOVERY",
+      "to": "DEPENDENCIES"
+    },
+    {
+      "at": "2026-12-10T16:47:13Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "DEPENDENCIES",
+      "to": "SPECIFICATION"
+    },
+    {
+      "at": "2026-12-10T16:47:53Z",
+      "event": "spec-review",
+      "agent": "codex",
+      "spec_sha256": "919bba42"
+    },
+    {
+      "at": "2026-12-10T16:48:14Z",
+      "event": "depth-observations",
+      "agent": "codex",
+      "count": 1
+    },
+    {
+      "at": "2026-12-10T16:48:14Z",
+      "event": "depth-scope",
+      "agent": "codex",
+      "paths": 2,
+      "topics": 0
+    },
+    {
+      "at": "2026-12-10T16:48:22Z",
+      "event": "depth-resolution",
+      "agent": "codex",
+      "level": "L2",
+      "reason": "The isolated slice changes a CI validation contract and declaration checks. Its retained records are read-only and shared gate and evidence ownership is unchanged."
+    },
+    {
+      "at": "2026-12-10T16:48:23Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPECIFICATION",
+      "to": "SPEC_APPROVAL"
+    },
+    {
+      "at": "2026-12-10T16:54:42Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "spec",
+      "version": 1,
+      "sha256": "919bba42",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-10T16:54:42Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "SPEC_APPROVAL",
+      "to": "PLANNING",
+      "reason": "spec approved"
+    },
+    {
+      "at": "2026-12-10T16:54:43Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLANNING",
+      "to": "PLAN_APPROVAL"
+    },
+    {
+      "at": "2026-12-10T16:54:43Z",
+      "event": "approved",
+      "agent": "codex",
+      "document": "plan",
+      "version": 1,
+      "sha256": "a8f01d6f",
+      "channel": "A0"
+    },
+    {
+      "at": "2026-12-10T16:54:43Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "PLAN_APPROVAL",
+      "to": "IMPLEMENTATION",
+      "reason": "plan approved"
+    },
+    {
+      "at": "2026-12-10T16:54:43Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-10T16:56:52Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-10T16:57:55Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S1",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T16:57:55Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-10T16:58:26Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S2",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T16:58:27Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-10T17:02:17Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S3",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:02:18Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "in-progress"
+    },
+    {
+      "at": "2026-12-10T17:03:09Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:03:09Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "IMPLEMENTATION",
+      "to": "TESTING"
+    },
+    {
+      "at": "2026-12-10T17:03:10Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T17:14:57Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "failed"
+    },
+    {
+      "at": "2026-12-10T17:15:14Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "FIXING",
+      "reason": "Full suite exposed bytecode creation during a standalone import of the candidate report parser."
+    },
+    {
+      "at": "2026-12-10T17:15:15Z",
+      "event": "preflight",
+      "agent": "codex",
+      "valid": true
+    },
+    {
+      "at": "2026-12-10T17:15:41Z",
+      "event": "step",
+      "agent": "codex",
+      "step": "S4",
+      "status": "done"
+    },
+    {
+      "at": "2026-12-10T17:15:46Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "FIXING",
+      "to": "TESTING",
+      "reason": "Verified the standalone parser import is read-only. Rerun required checks on the corrected candidate."
+    },
+    {
+      "at": "2026-12-10T17:15:48Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "privacy",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-10T17:28:02Z",
+      "event": "check",
+      "agent": "codex",
+      "check": "unit",
+      "status": "passed"
+    },
+    {
+      "at": "2026-12-11T04:31:13Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "TESTING",
+      "to": "AUDIT",
+      "reason": "Current local checks passed and the hosted verification blocker is recorded in the acceptance matrix."
+    },
+    {
+      "at": "2026-12-11T04:31:13Z",
+      "event": "stage",
+      "agent": "codex",
+      "from": "AUDIT",
+      "to": "FINAL_REPORT",
+      "reason": "Independent review and local verification complete. Hosted cross-platform verification remains pending."
+    },
+    {
+      "at": "2026-12-11T05:38:25Z",
+      "event": "decision",
+      "agent": "codex"
+    },
+    {
+      "at": "2026-12-14T07:16:12Z",
+      "event": "paused",
+      "agent": "codex",
+      "reason": "Reconcile imported active tasks for one shared verification on the closure candidate"
+    }
+  ],
+  "baseline": {
+    "start": {
+      "head": "f98221eccd29e950b63cfffb3f52d53bc4afef76",
+      "dirty": {
+        "docs/roadmap/DECISIONS.md": "ffb38bd061f3bacbf5313af917bdafaf3b300381",
+        "docs/roadmap/ENGINEERING_INTELLIGENCE.md": "e6008000df1730fb1dd50faf6e4ba212fff8f1a3",
+        "docs/roadmap/HANDOVER.md": "c3a321e1c1a97479ee2d5d9e34438004a498b5dc",
+        "docs/roadmap/MASTER_ROADMAP.md": "5f444f9158265577eb741bf71a49af0c6b7c9138",
+        "docs/roadmap/PRODUCT_EXPERIENCE.md": "0e4ae18c6936f1a5d78943d5020215895fe574fc",
+        "docs/roadmap/PROGRESS.md": "b27d6fcfbf90d33c7317056a64002f8fe35d475a",
+        "docs/roadmap/phases/PHASE_02.md": "a4e42f60e26f14f2999de3e91274429af8ceb558",
+        "docs/roadmap/phases/PHASE_05.md": "af43f3efcd6dd24205e1efa06598ad20637f644a",
+        "docs/roadmap/roadmap-data.js": "d51cd3c9adb15c6eeb1ddfcdb63e3bf0be16f160",
+        "tests/test_roadmap_data.py": "c436629b67cd36f147b335d5583527e5a34b634b"
+      },
+      "captured_at": "2026-12-10T16:46:29Z"
+    },
+    "implementation": {
+      "head": "f98221eccd29e950b63cfffb3f52d53bc4afef76",
+      "dirty": {
+        "docs/roadmap/DECISIONS.md": "ffb38bd061f3bacbf5313af917bdafaf3b300381",
+        "docs/roadmap/ENGINEERING_INTELLIGENCE.md": "e6008000df1730fb1dd50faf6e4ba212fff8f1a3",
+        "docs/roadmap/HANDOVER.md": "c4d388dff6d7323c8132dfdfbd094349ca8e123a",
+        "docs/roadmap/MASTER_ROADMAP.md": "5f444f9158265577eb741bf71a49af0c6b7c9138",
+        "docs/roadmap/PRODUCT_EXPERIENCE.md": "c253a0e0f6faeb6b6f5e66f228212c60c993baef",
+        "docs/roadmap/PROGRESS.md": "b27d6fcfbf90d33c7317056a64002f8fe35d475a",
+        "docs/roadmap/phases/PHASE_02.md": "a4e42f60e26f14f2999de3e91274429af8ceb558",
+        "docs/roadmap/phases/PHASE_05.md": "af43f3efcd6dd24205e1efa06598ad20637f644a",
+        "docs/roadmap/roadmap-data.js": "d51cd3c9adb15c6eeb1ddfcdb63e3bf0be16f160",
+        "tests/test_roadmap_data.py": "c436629b67cd36f147b335d5583527e5a34b634b"
+      },
+      "captured_at": "2026-12-10T16:54:43Z"
+    }
+  },
+  "updated_at": "2026-12-14T07:16:12Z",
+  "depth": {
+    "observations": [
+      {
+        "signal": "contract",
+        "evidence": "Changes CI acceptance and required record ID validation without altering the state format or evidence semantics."
+      }
+    ],
+    "affected_paths": [
+      ".github/workflows/records.yml",
+      "skills/ai-dev-workflow/scripts/aidw/core/spec.py"
+    ],
+    "resolved": "L2",
+    "reason": "The isolated slice changes a CI validation contract and declaration checks. Its retained records are read-only and shared gate and evidence ownership is unchanged."
+  },
+  "evidence_revision": {
+    "number": 1,
+    "pair": [
+      "919bba427a4bfe485aa693498f819bf686d52fff31bf1aa6acb16f05f685cd3b",
+      "a8f01d6fcceff129e26d305727c1bb8000d1fdad9d28fd54610b9b91880498eb"
+    ]
+  },
+  "last_checkpoint": {
+    "at": "2026-12-10T17:15:41Z",
+    "fingerprint": "31e22ac05679fe64d44d4de5049e75925fc838073af58417e713784e85e3a14b",
+    "changes": {
+      ".github/workflows/records.yml": "5150baa4e8f9e8d9e268efabd332181039a6157b",
+      "docs/usage.md": "d8c6f26a728bd59e8e826d251c6bd030ee4c1437",
+      "skills/ai-dev-workflow/scripts/aidw/core/spec.py": "a2d7cb8d7636eb1338c1a37a630ea1d3cda790b9",
+      "tests/test_record_provenance.py": "26214d388904fe9fc11fb60cd8f2c0baf6aac730",
+      "tests/test_spec_rules.py": "04a68a7c1354ab7c4c13ecafe8921e11416bc692",
+      "tools/check_record_provenance.py": "bd1a1f95644944b2163a039d667521bba66bba01"
+    }
+  },
+  "matrix_context": "783f53ee3b72a0265ec44de44d7af7ff00d2232d40aace6a2e7ff004a313e373",
+  "unresolved_evidence_findings": {},
+  "audit_context": "3e20c710686430389e2168e36a19cf9d9768fd773b334078b83c57e1cf924160",
+  "report_context": "ace0928253430a9983010d4e71614886b2ef99d957b6c59b2dc259a0c294a589"
+}

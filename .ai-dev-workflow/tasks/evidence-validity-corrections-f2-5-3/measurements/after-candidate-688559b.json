@@ -1,0 +1,207 @@
+{
+  "engine_commit": "688559b5a7fc48a222ec0cad5e4ba9b12d565d06",
+  "engine_version": "1.0.4",
+  "machine": "macOS-26.3-arm64-arm-64bit-Mach-O",
+  "python": "3.13.2",
+  "estimate_basis": "projected seconds multiply executions by the F2.5.1 incident duration recorded in the original task state and are given only for the unit check; the estimate is unavailable if the source record is absent",
+  "scenarios": {
+    "SC-1": {
+      "scenario": "SC-1",
+      "name": "F2.5.1 incident replay",
+      "executions": {
+        "unit": 3,
+        "privacy": 3
+      },
+      "unit_executions": 3,
+      "stage_cycles": 0,
+      "rows_reauthored": 1,
+      "check_table_rows_after": 2,
+      "reached_audit": true,
+      "first_refusal": "  - DW-1: this judgment-based Passed row was written against earlier code (2 changed file(s): app.py, tests_extra.py). Reconfirm it against the current code, then add `confirmed-at:04742d6a2b` to its evidence; the token never replaces a check or an independent review. Alternatively move through FIXI",
+      "elapsed_seconds": 8.61,
+      "projected_seconds_estimate": 2193.9
+    },
+    "SC-2": {
+      "scenario": "SC-2",
+      "name": "FlutterOps five scoped checks",
+      "scopes_declared": true,
+      "initial_executions": 5,
+      "after_documentation_edit": {
+        "stale": [
+          "docs"
+        ],
+        "executions": 1
+      },
+      "after_source_edit": {
+        "stale": [
+          "analyze",
+          "unit",
+          "build"
+        ],
+        "executions": 3
+      },
+      "stage_cycles": 0,
+      "elapsed_seconds": 8.88
+    },
+    "SC-3": {
+      "scenario": "SC-3",
+      "name": "three tasks at one fingerprint",
+      "shared_run_available": true,
+      "tasks": 3,
+      "executions": {
+        "unit": 1
+      },
+      "unit_executions": 1,
+      "tasks_fresh": {
+        "alpha": true,
+        "beta": true,
+        "gamma": true
+      },
+      "elapsed_seconds": 13.15,
+      "projected_seconds_estimate": 731.3
+    },
+    "SC-4": {
+      "scenario": "SC-4",
+      "name": "merged task and worktree move",
+      "context_before": {
+        "combined": "a194c9e6e9",
+        "components": {
+          "binding": "f51eec4d3b",
+          "definitions": "1a896c8589",
+          "code": "2dc142b4fb"
+        }
+      },
+      "context_after_merge": {
+        "combined": "74eea97e06",
+        "components": {
+          "binding": "f51eec4d3b",
+          "definitions": "1a896c8589",
+          "code": "faf4630227"
+        }
+      },
+      "worktree_move_changes_code_identity": false,
+      "merge_changes_context": true,
+      "first_refusal": "  - DW-1: this judgment-based Passed row was written against earlier code (1 changed file(s): README.md). Reconfirm it against the current code, then add `confirmed-at:faf4630227` to its evidence; the token never replaces a check or an independent review. Alternatively move through FIXING and re-ent",
+      "executions_after_merge": 2,
+      "stage_cycles": 0,
+      "rows_reauthored": 1,
+      "reached_audit": true,
+      "elapsed_seconds": 8.99
+    },
+    "SC-5": {
+      "scenario": "SC-5",
+      "name": "64-ADR evaluation benchmark",
+      "adrs": 64,
+      "configurations": {
+        "4 set scopes": {
+          "approval_status_cold_seconds": 0.166,
+          "approval_status_warm_median_seconds": 0.168,
+          "status_cold_seconds": 0.215,
+          "status_warm_median_seconds": 0.218
+        },
+        "64 single scopes": {
+          "approval_status_cold_seconds": 0.213,
+          "approval_status_warm_median_seconds": 0.217,
+          "status_cold_seconds": 0.253,
+          "status_warm_median_seconds": 0.265
+        }
+      },
+      "objective_warm_seconds": 1.0,
+      "elapsed_seconds": 105.17
+    },
+    "SC-6": {
+      "scenario": "SC-6",
+      "name": "cost-ordered verification of the F2.5.1 incident replay",
+      "synthetic_scenario": {
+        "label": "SYNTHETIC: stub-check executions counted by markers in throw-away repositories; not project runs",
+        "procedures": {
+          "full_every_change": {
+            "unit_full": 3,
+            "privacy_full": 3,
+            "unit_targeted": 0,
+            "full_total": 6,
+            "targeted_total": 0,
+            "reached_audit": true,
+            "rows_reauthored": 1,
+            "elapsed_seconds": 8.46
+          },
+          "ordered": {
+            "required_checks_outstanding_after_targeted": [
+              "unit",
+              "privacy"
+            ],
+            "unit_full": 1,
+            "privacy_full": 1,
+            "unit_targeted": 3,
+            "full_total": 2,
+            "targeted_total": 3,
+            "reached_audit": true,
+            "rows_reauthored": 1,
+            "required_checks_fresh_at_audit": true,
+            "elapsed_seconds": 7.85
+          }
+        },
+        "full_execution_reduction_percent": 66.7
+      },
+      "projected_estimate": {
+        "label": "ESTIMATE, not a measurement: avoided full unit executions times the F2.5.1 incident duration",
+        "avoided_full_unit_executions": 2,
+        "seconds_per_unit_run": 731.3,
+        "estimated_seconds_saved": 1462.6,
+        "note": "targeted run durations are unknown and are not subtracted"
+      },
+      "actual_project": {
+        "label": "ACTUAL: recorded results in state.json of real tasks; independent of the synthetic part",
+        "tasks": {
+          "recovery-b1-f263": {
+            "available": true,
+            "full_executions": 3,
+            "targeted_executions": 0,
+            "full_durations_s": [
+              1.8,
+              1.9,
+              1800.0
+            ],
+            "targeted_durations_s": [],
+            "full_seconds_total": 1803.7,
+            "elapsed_verification_seconds": 30.0,
+            "first_result_at": "2026-12-11T18:46:22Z",
+            "last_result_at": "2026-12-11T18:46:52Z",
+            "note": "recorded in state.json; this window includes review and correction time between runs"
+          },
+          "evidence-validity-corrections-f2-5-3": {
+            "available": true,
+            "full_executions": 0,
+            "targeted_executions": 0,
+            "full_durations_s": [],
+            "targeted_durations_s": [],
+            "full_seconds_total": 0,
+            "elapsed_verification_seconds": 0.0,
+            "first_result_at": null,
+            "last_result_at": null,
+            "note": "recorded in state.json; this window includes review and correction time between runs"
+          },
+          "evidence-validity-f2-5-3": {
+            "available": true,
+            "full_executions": 3,
+            "targeted_executions": 0,
+            "full_durations_s": [
+              1.1,
+              900.0,
+              987.6
+            ],
+            "targeted_durations_s": [],
+            "full_seconds_total": 1888.7,
+            "elapsed_verification_seconds": 925.0,
+            "first_result_at": "2026-12-10T23:59:19Z",
+            "last_result_at": "2026-12-11T00:14:44Z",
+            "note": "recorded in state.json; this window includes review and correction time between runs"
+          }
+        }
+      },
+      "ai_consumption": "not measured: the engine does not measure model usage",
+      "elapsed_seconds": 17.19
+    }
+  },
+  "engine_provenance": "git archive of the named commit, including the engine and its example template and rules"
+}

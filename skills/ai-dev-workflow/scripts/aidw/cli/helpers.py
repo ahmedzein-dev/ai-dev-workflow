@@ -13,9 +13,12 @@ from aidw.store.state import load_state
 
 def require_task(args: argparse.Namespace) -> Tuple[Path, Dict[str, Any], Dict[str, Any]]:
     repo = find_repo(args.repo)
-    cfg = load_config(repo)
-    state = load_state(repo, args.task)
+    cfg, state = load_task_view(repo, args.task)
     return repo, cfg, state
+
+
+def load_task_view(repo: Path, task: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    return load_config(repo), load_state(repo, task)
 
 
 def print_summary(info: Dict[str, Any]) -> None:
@@ -67,6 +70,10 @@ def print_depth(data: Dict[str, Any], *, details: bool = False) -> None:
     if data["resolved"]:
         resolved = data["resolved"]
         print(f"Resolved depth {resolved} ({EXPERIENCES[resolved]}). {data['resolution_reason']}")
+    for message in data.get("warnings", []):
+        print(f"Warning: {message}")
+    for topic, why in data.get("topics_na", {}).items():
+        print(f"Topic {topic}: not applicable — {why}")
     for unknown in data["uncertainty"]:
         print(f"Uncertainty: {unknown}")
     for problem in data.get("depth_blockers", []):

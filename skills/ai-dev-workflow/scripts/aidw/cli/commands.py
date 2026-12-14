@@ -12,11 +12,11 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from aidw import api
-from aidw.cli.helpers import print_depth, print_task_view, require_task
+from aidw.cli.helpers import load_task_view, print_depth, print_task_view, require_task
 from aidw.core.eval_context import read_only
 from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
 from aidw.constants import RECORDS
-from aidw.infra.gitutil import find_repo
+from aidw.infra.gitutil import find_repo, worktree_operation
 from aidw.infra.text import agent_name, bullet_list, short
 from aidw.store.config import load_config
 
@@ -138,7 +138,8 @@ def cmd_init(args: argparse.Namespace) -> int:
             print_discovery(report)
         return 0
     if args.update:
-        return update_setup(find_repo(repo_arg(args)), args)
+        with worktree_operation(repo_arg(args)) as root:
+            return update_setup(root, args)
     result = api.init_project(repo=repo_arg(args), template=args.template, commit=args.commit, agent=agent_name(args),
                               rules=args.rules, no_rules=args.no_rules, standards=args.standards, config=args.config,
                               project=args.project, project_notes=args.project_notes,
@@ -174,6 +175,10 @@ def update_setup(repo: Path, args: argparse.Namespace) -> int:
         print("Declared scope recorded for: " + ", ".join(result["declared"]) + ". The owner's words are stored as an "
               "A0 attestation (agent-recorded; not cryptographic proof). Results of these checks are stale until the "
               "checks run again, and files outside the declaration are not verified.")
+    if result.get("removed"):
+        print("Scope declaration removed for: " + ", ".join(result["removed"]) + ". The whole-repository scope now applies; "
+              "earlier results of these checks are stale and are never revived, so run them again. Audit and report "
+              "currency are unaffected (they always use the whole-repository fingerprint).")
     if "checks" in result["changed"]:
         print("Changed or added check commands are unconfirmed until the owner reviews them: `workflow.py trust`.")
     return 0
@@ -226,6 +231,13 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_discover(args: argparse.Namespace) -> int:
+    if args.repair_index or args.replacement:
+        if args.inspected is not None or args.summary is not None:
+            raise WorkflowError("Discovery repair cannot be combined with new inspection or summary fields.")
+        result = api.repair_discovery(repo=repo_arg(args), task=args.task, agent=agent_name(args),
+                                      indexes=args.repair_index or (), replacements=args.replacement or ())
+        print(f"Discovery repaired: {result['removed']} removed, {result['replaced']} replaced.")
+        return 0
     result = api.record_discovery(repo=repo_arg(args), task=args.task, agent=agent_name(args),
                                   inspected=args.inspected or (), summary=args.summary)
     print(f"Recorded {result['inspected']} inspected path(s); summary {'set' if result['summary_set'] else 'not set'}.")
@@ -265,11 +277,6 @@ def print_spec_check(result: Dict[str, Any]) -> None:
     print("Ready for approval: " + ("yes" if result["ready"] else "no"))
 
 
-def task_id(args: argparse.Namespace) -> str:
-    """The id recorded in the task's state (printed by some commands), read without writing anything."""
-    return require_task(args)[2]["id"]
-
-
 def cmd_spec_check(args: argparse.Namespace) -> int:
     result = api.spec_check(repo=repo_arg(args), task=args.task)
     if args.json:
@@ -284,7 +291,7 @@ def cmd_plan_check(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0 if result["ready"] else 1
-    print(f"Plan check for '{task_id(args)}' — plan {short(result['plan_sha256'])}, steps: {', '.join(result['steps']) or 'none'}")
+    print(f"Plan check for '{args.task}' — plan {short(result['plan_sha256'])}, steps: {', '.join(result['steps']) or 'none'}")
     print(f"Mandatory: {len(result['mandatory'])}")
     for item in result["mandatory"]:
         print(f"  - [{item['rule']}]{' line ' + str(item['line']) if item['line'] else ''}: {item['message']}")
@@ -326,7 +333,21 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_readiness(result: Dict[str, Any], syntax: str) -> int:
+    print(f"Stage: {result['stage']}. Ready: {'yes' if result['ready'] else 'no'}.")
+    for problem in result["problems"]:
+        print(problem)
+    print(syntax)
+    return 0 if result["ready"] else 1
+
+
 def cmd_approve(args: argparse.Namespace) -> int:
+    if args.check:
+        if args.by:
+            raise WorkflowError("--by applies only when recording approval.")
+        result = api.approval_readiness(repo=repo_arg(args), task=args.task, document=args.document)
+        return _print_readiness(result, f"Use approve {args.task} {args.document} with --evidence containing the "
+                                "owner's exact words, or use --interactive for A1.")
     if args.interactive:
         if args.by or not (sys.stdin.isatty() and sys.stdout.isatty()):
             raise WorkflowError("Interactive approval requires local terminal input and output and no --by.")
@@ -417,8 +438,9 @@ def cmd_stage(args: argparse.Namespace) -> int:
 
 
 def cmd_resume(args: argparse.Namespace) -> int:
-    result = api.resume(repo=repo_arg(args), task=args.task, agent=agent_name(args), session=args.session)
-    repo, cfg, state = require_task(args)
+    result, repo = api._resume_in_workspace(repo=repo_arg(args), task=args.task, agent=agent_name(args),
+                                            session=args.session)
+    cfg, state = load_task_view(repo, args.task)
     print_task_view(repo, cfg, state, result["summary"])
     if result["paused"]:
         print(f"Task '{result['paused']}' was active and is now paused.")
@@ -506,7 +528,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     try:
         result = api.run_check(repo=repo_arg(args), task=args.task, check=args.check, agent=agent_name(args),
                                extra=args.extra or (), baseline=args.baseline, force=args.force, blocked=args.blocked,
-                               not_applicable=args.not_applicable, keep_log=args.keep_log)
+                               not_applicable=args.not_applicable, keep_log=args.keep_log,
+                               on_timeout_advice=lambda message: print(message, flush=True))
     except BaseException as exc:
         tail = getattr(exc, "output_tail", None)
         if tail:
@@ -530,7 +553,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     if entry.get("failure_kind"):
         print(f"Failure kind: {entry['failure_kind']}" + (f" ({entry['hint']})" if entry.get("hint") else ""))
     log = entry.get("log")
-    if log:
+    if log and log.get("pending"):
+        print("Log publication did not finish.")
+    elif log:
         print("Log kept (redacted" + (", incomplete" if log.get("incomplete") else "") + f"): {log['file']}"
               if log.get("file") else f"No log was kept: {log.get('unavailable')}.")
     return 0 if result["recorded_on_purpose"] or entry["status"] in ("passed", "preexisting", "baseline") else 1
@@ -542,7 +567,7 @@ def cmd_scope(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result, indent=2))
         return 0
-    print(f"Scope of task '{task_id(args)}' since the {result['baseline']} baseline:")
+    print(f"Scope of task '{args.task}' since the {result['baseline']} baseline:")
     print(f"Task changes ({len(result['task_changes'])}):" + ("\n" + bullet_list(result["task_changes"]) if result["task_changes"] else " none"))
     if result["baseline"] == "implementation":
         print(f"Not attributed to any step ({len(result['unattributed'])}):" +
@@ -560,6 +585,12 @@ def cmd_scope(args: argparse.Namespace) -> int:
 
 
 def cmd_decision(args: argparse.Namespace) -> int:
+    if args.check:
+        if args.text is not None or args.evidence is not None or args.by:
+            raise WorkflowError("--check does not accept decision recording fields.")
+        result = api.decision_readiness(repo=repo_arg(args), task=args.task)
+        return _print_readiness(result, f"Use decision {args.task} with --text and --evidence. "
+                                "Evidence must be the owner's exact words.")
     result = api.decision(repo=repo_arg(args), task=args.task, text=args.text, evidence=args.evidence,
                           agent=agent_name(args), by=args.by)
     print(f"Decision recorded ({result['count']} in total).")
@@ -598,9 +629,9 @@ def cmd_outcome(args: argparse.Namespace) -> int:
 
 
 def cmd_close(args: argparse.Namespace) -> int:
-    result = api.close(repo=repo_arg(args), task=args.task, agent=agent_name(args))
+    result, metrics = api._close_with_metrics(repo=repo_arg(args), task=args.task, agent=agent_name(args))
     print(f"Task '{result['task']}' closed as {result['outcome']}. AIDevWorkflow gates no longer apply to your edits.")
-    for line in api.status(repo=repo_arg(args), task=args.task).get("metrics", []):
+    for line in metrics:
         print(f"Evidence measurement — {line}")
     return 0
 

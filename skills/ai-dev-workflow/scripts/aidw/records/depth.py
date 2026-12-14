@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 from aidw.errors import WorkflowError
-from aidw.infra.secrets import assert_no_secrets
+from aidw.infra.secrets import assert_record_privacy
 
 LEVELS = ("L0", "L1", "L2", "L3")
 SIGNALS = {
@@ -53,5 +53,5 @@ def valid_metadata(value: Any) -> bool:
 def checked_text(value: Any, field: str) -> str:
     if not _text(value):
         raise WorkflowError(f"{field} must contain 1–240 printable characters.")
-    assert_no_secrets(value, field)
+    assert_record_privacy(value, field)
     return str(value)

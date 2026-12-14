@@ -9,7 +9,7 @@ from typing import Optional
 
 from aidw.adapters.safe_manifest import read_manifest
 from aidw.errors import WorkflowError
-from aidw.infra.secrets import assert_no_secrets
+from aidw.infra.secrets import assert_record_privacy
 from aidw.infra.text import norm, sha256_text
 
 
@@ -22,7 +22,7 @@ def read_review_text(repo: Path, path: Path) -> str:
         raise WorkflowError("Review refused unsafe control characters.")
     if len(content.splitlines()) > 1000:
         raise WorkflowError("Review exceeds the 1000-line limit.")
-    assert_no_secrets(raw, "the review content")
+    assert_record_privacy(raw, "the review content")
     return raw
 
 
@@ -42,7 +42,9 @@ class ApprovalReview:
 
     @property
     def confirmation(self) -> str:
-        return f"approve {self.task} {self.document} {self.digest[:12]}"
+        challenge = hashlib.sha256((self.context + self.task + self.document + str(self.version) +
+                                  hashlib.sha256(self.raw.encode()).hexdigest()).encode()).hexdigest()
+        return f"approve {self.task} {self.document} {challenge[:12]}"
 
     def render(self) -> str:
         header = [f"Review {self.task} / {self.document} v{self.version}",

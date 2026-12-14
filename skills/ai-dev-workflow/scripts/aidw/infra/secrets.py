@@ -46,6 +46,18 @@ def find_secrets(text: str) -> List[Tuple[str, int]]:
     return findings
 
 
+_HOME_PATH = re.compile(r"(?:/Users/|/home/|[a-z]:[\\/]+Users[\\/]+)([\w.-]+)", re.IGNORECASE)
+_HOME_EXAMPLES = {"you", "user", "username", "me", "runner", "name", "your-name", "example", "shared"}
+
+
+def assert_record_privacy(text: str, where: str) -> None:
+    """Check text before persistence or presentation. Report the class and line only."""
+    assert_no_secrets(text, where)
+    for number, line in enumerate(text.splitlines(), 1):
+        if any(match[1].casefold() not in _HOME_EXAMPLES for match in _HOME_PATH.finditer(line)):
+            raise WorkflowError(f"Refusing to save {where}: private home path (line {number}). Use repository-relative text.")
+
+
 def redact(text: str) -> str:
     for _, pattern in SECRET_PATTERNS:
         text = pattern.sub("[REDACTED]", text)
@@ -66,3 +78,9 @@ def assert_no_secrets(text: str, where: str) -> None:
             f"Refusing to save {where}: it looks like it contains a secret — {listed}. "
             "Task records must never hold credentials, tokens, keys or passwords; refer to them by name instead."
         )
+
+
+def redact_record_privacy(text: str) -> str:
+    """Redact retained legacy private values at presentation time without changing records."""
+    return _HOME_PATH.sub(lambda match: match[0] if match[1].casefold() in _HOME_EXAMPLES else "[private path]",
+                          redact(text))

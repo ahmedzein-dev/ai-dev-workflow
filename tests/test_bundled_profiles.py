@@ -1,5 +1,7 @@
 """Every shipped profile validates, activates for matching repositories and carries its required guidance."""
 import json
+import tempfile
+import unittest
 from pathlib import Path
 
 from helpers import WorkflowTestCase
@@ -16,9 +18,10 @@ def load(ident):
     return json.loads((BUNDLED / ident / "profile.json").read_text(encoding="utf-8"))
 
 
-class ShippedProfilesTest(WorkflowTestCase):
+class ShippedProfilesTest(unittest.TestCase):
     def registry(self):
-        return profiles.inspect_profiles(self.repo)
+        with tempfile.TemporaryDirectory() as workspace:
+            return profiles.inspect_profiles(Path(workspace))
 
     def test_every_shipped_profile_is_valid_and_has_folder_identity(self):
         report = self.registry()
@@ -58,7 +61,7 @@ class ShippedProfilesTest(WorkflowTestCase):
         self.assertEqual([], load("generic")["applicability"])
 
 
-class DesignProfilesTest(WorkflowTestCase):
+class DesignProfilesTest(unittest.TestCase):
     def test_frontend_and_mobile_carry_the_design_topics_and_rules(self):
         for ident in ("frontend", "mobile"):
             data = load(ident)

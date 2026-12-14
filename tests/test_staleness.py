@@ -365,9 +365,18 @@ class PlanApprovalBindingTest(StalenessCase):
             decisions.write(self.store, {"impact": "Raced."}, record_id=record["id"], revision=current["revision"])
             return bound
 
+        before = self.state()
         with mock.patch.object(staleness, "plan_binding", side_effect=racing):
-            result = self.approve_plan()
-        self.assertEqual(record["revision"], result["decisions"][0]["revision"])
+            with self.assertRaisesRegex(WorkflowError, "Approval inputs changed"):
+                self.approve_plan()
+        self.assertEqual(before, self.state())
+        self.assertFalse(list((self.task / "approved").glob("plan.v*.md")))
+        self.approve_scope("single:decision:" + record["id"])
+        current = self.store.read(record["id"])
+        result = self.approve_plan()
+        self.assertEqual(current["revision"], result["decisions"][0]["revision"])
+        self.assertTrue(self.plan_status()[0])
+        decisions.write(self.store, {"impact": "Changed again."}, record_id=record["id"], revision=current["revision"])
         ok, message = self.plan_status()
         self.assertFalse(ok)
         self.assertIn("ADR-0001 (changed since plan approval; changed since approval)", message)
@@ -700,8 +709,14 @@ class AuditRegressionTest(StalenessCase):
             plan.write_text(plan_citing(record["id"], unapproved["id"]), encoding="utf-8")
             return bound
 
+        before = self.state()
         with mock.patch.object(staleness, "plan_binding", side_effect=racing):
-            result = self.approve_plan()
+            with self.assertRaisesRegex(WorkflowError, "Approval inputs changed"):
+                self.approve_plan()
+        self.assertEqual(before, self.state())
+        self.assertFalse(list((self.task / "approved").glob("plan.v*.md")))
+        plan.write_text(plan_citing(record["id"]), encoding="utf-8")
+        result = self.approve_plan()
         snapshot = (self.task / result["snapshot"]).read_text(encoding="utf-8")
         self.assertNotIn(unapproved["id"], snapshot)
         self.assertEqual(staleness.citations(snapshot)[0], [e["id"] for e in result["decisions"]])

@@ -8,8 +8,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from aidw.core.command import split_command
 from aidw.infra.secrets import find_secrets, redact
 
 MAX_PATTERNS = 32
@@ -33,26 +34,81 @@ def digest(value: Any) -> str:
                                      separators=(",", ":")).encode()).hexdigest()
 
 
-def glob_regex(pattern: str) -> "re.Pattern[str]":
-    out, i = "", 0
-    pattern = re.sub(r"(?:\*\*/)+", "**/", pattern)  # consecutive `**/` mean one: keeps matching linear
-    while i < len(pattern):
-        if pattern.startswith("**/", i):
-            out += "(?:.*/)?"
-            i += 3
-        elif pattern.startswith("**", i):
-            out += ".*"
-            i += 2
-        elif pattern[i] == "*":
-            out += "[^/]*"
-            i += 1
-        elif pattern[i] == "?":
-            out += "[^/]"
-            i += 1
-        else:
-            out += re.escape(pattern[i])
-            i += 1
-    return re.compile("^" + out + r"\Z", re.DOTALL)
+class GlobMatcher:
+    """A project glob compiled to tokens and matched by a state-set simulation: time is linear in the path length times
+    the pattern length for any pattern, never exponential or high-degree polynomial as a backtracking regex can be.
+    `*` is any run without `/`, `**` any run, `**/` zero or more whole directories, `?` one character but `/`."""
+
+    def __init__(self, pattern: str) -> None:
+        tokens: List[Tuple[str, str]] = []
+        pattern = re.sub(r"(?:\*\*/)+", "**/", pattern)  # consecutive `**/` mean one
+        i = 0
+        while i < len(pattern):
+            if pattern.startswith("**/", i):
+                tokens.append(("dslash", ""))
+                i += 3
+            elif pattern.startswith("**", i):
+                tokens.append(("dstar", ""))
+                i += 2
+            elif pattern[i] == "*":
+                tokens.append(("star", ""))
+                i += 1
+            elif pattern[i] == "?":
+                tokens.append(("any", ""))
+                i += 1
+            else:
+                tokens.append(("lit", pattern[i]))
+                i += 1
+        self._tokens = tokens
+
+    def _close(self, states: Set[int]) -> Set[int]:
+        """Add the positions reachable without consuming a character (a wildcard may match nothing). A state above
+        `len(tokens)` is the inside of a `**/` run (it can only be left after a `/`) and is never skipped."""
+        n = len(self._tokens)
+        for k in sorted(states):
+            while k < n and self._tokens[k][0] in ("star", "dstar", "dslash"):
+                k += 1
+                states.add(k)
+        return states
+
+    def match(self, path: str) -> bool:
+        tokens, n = self._tokens, len(self._tokens)
+        current = self._close({0})
+        for ch in path:
+            following: Set[int] = set()
+            for k in current:
+                if k == n:
+                    continue
+                if k > n:  # inside a `**/` run: any character stays, a `/` may close it
+                    following.add(k)
+                    if ch == "/":
+                        following.add(k - n)
+                    continue
+                kind, literal = tokens[k]
+                if kind == "lit":
+                    if ch == literal:
+                        following.add(k + 1)
+                elif kind == "any":
+                    if ch != "/":
+                        following.add(k + 1)
+                elif kind == "star":
+                    if ch != "/":
+                        following.add(k)
+                elif kind == "dstar":
+                    following.add(k)
+                else:  # dslash: enter the directory run (or close an empty one with this `/`)
+                    following.add(k + n + 1)
+                    if ch == "/":
+                        following.add(k + 1)
+            current = self._close(following)
+            if not current:
+                return False
+        return n in current
+
+
+def glob_regex(pattern: str) -> GlobMatcher:
+    """Kept under its earlier name: the returned object answers `.match(path)` like the compiled expression did."""
+    return GlobMatcher(pattern)
 
 
 def safe_pattern(pattern: Any) -> bool:
@@ -68,7 +124,7 @@ def safe_pattern(pattern: Any) -> bool:
 
 
 def matches(pattern: str, path: str) -> bool:
-    return bool(glob_regex(pattern).match(path))
+    return glob_regex(pattern).match(path)
 
 
 def secret_like(value: str) -> bool:
@@ -85,6 +141,23 @@ def has_declaration(check: Mapping[str, Any]) -> bool:
 
 def declaration_digest(check_id: str, declaration: Mapping[str, Sequence[str]]) -> str:
     return digest([check_id, {key: list(declaration.get(key) or []) for key in ("depends_on", "toolchain", "env")}])
+
+
+def command_digest(check: Mapping[str, Any]) -> str:
+    """Bind the command under both supported tokenizers so an approval travels safely between platforms.
+    This intentionally invalidates POSIX-only bindings. Execution trust still binds the resolved executable separately.
+    """
+    command = check.get("command")
+    if isinstance(command, str):
+        identities: Dict[str, Any] = {}
+        for platform, windows in (("posix", False), ("windows", True)):
+            try:
+                identities[platform] = split_command(command, windows=windows)
+            except ValueError:
+                # A command valid on only one platform can still be approved there.
+                identities[platform] = {"invalid": command}
+        return digest({"command": identities})
+    return digest({"builtin": str(check.get("builtin") or ""), "parser": str(check.get("parser") or "")})
 
 
 def guarded_name(check: Mapping[str, Any]) -> bool:
@@ -173,7 +246,7 @@ def scoped_scope(check_id: str, declaration: Mapping[str, Sequence[str]], snapsh
         else:
             states.append([name, state, environment.get(name) if state == "set" else None])
     decl = declaration_digest(check_id, declaration)
-    identity = digest([sorted(matched.items()), definition, states, decl, sorted(unavailable)])
+    identity = digest(["aidw-source-v3", sorted(matched.items()), definition, states, decl, sorted(unavailable)])
     return {"mode": SCOPED, "identity": identity, "declaration": decl, "established": not unavailable,
             "unavailable": sorted(unavailable), "reason": None, "matched": len(matched)}
 

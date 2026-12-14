@@ -9,6 +9,14 @@ The principle, D-041–D-045 and the complete Master Roadmap were owner-approved
 evaluation framework, not measured improvement or product-market fit. None of these decisions authorizes software
 implementation.
 
+## Approved recovery direction (D-049)
+
+One continuous journey goes from request to verified result. The agent investigates the project, explains the consequential engineering choices, and presents a concise proposal with optional full detail. Quick and Standard normally use one explicit natural-language A0 approval. The engine retains exact version binding and honest provenance. Additional human intervention requires a material scope change, consequential decision, new authorization or genuine blocker.
+
+Simplify internal work: run deterministic progression and readiness in the engine, reuse eligible evidence, derive progress and reports from records, and remove duplicate controls where approved. While compatibility gates remain, one explicit authorization covering the presented spec and plan may supply both records. Evaluate a single short proposal for Quick, a consolidated package for Standard and separate Deep decision points when necessary. This replaces older fixed document and gate language below where it conflicts.
+
+D-049 requires a versioned local client contract for project, workspace, task, live agent session, approval, command, query, event and evidence. GUI, CLI and Skill share one engine. Durable task state stays separate from live session state. MVP Gate A compares A (native agent), B (current workflow), and C (simplified workflow), assessing outcomes, evidence, human and internal effort, elapsed time and AI usage where measurable.
+
 ## 0. The principle (D-041, owner-approved)
 
 > **Powerful Inside. Simple Outside.** The system absorbs complexity instead of passing it to the user.
@@ -20,9 +28,7 @@ interaction complexity is a **product defect**. A confirmed material complexity 
 it is fixed or explicitly accepted by the owner with recorded rationale, risks and follow-up. Acceptance cannot
 waive mandatory security, approvals, verification or other non-negotiable guarantees (D-042).
 
-The principle never weakens INV-01–INV-22. Gates, hash-bound approvals, security checks, honest evidence, honest
-optimality classes, agent independence, local-first operation and manual invocation stay exactly as they are. Only
-the effort to satisfy them may shrink.
+The principle never weakens INV-01–INV-22. Required authorization, hash-bound approvals, security checks, honest evidence and optimality claims, agent independence, local-first operation and manual invocation remain enforced. D-049 permits simplifying how these are implemented.
 
 ## 1. Ownership and review (D-042, owner-approved)
 
@@ -74,11 +80,11 @@ that would evade security, approval or required checks, is refused with an expla
 
 | Experience | Depth levels | Typical work | What the user sees | Never removed |
 |---|---|---|---|---|
-| **Quick** | L0, only when permitted by the applicable minimum | bug fix, small improvement, limited refactor | Inspect first, only essential questions, short spec and plan, no extra documents or diagrams | spec and plan approval, secret and safety checks, verification evidence, audit, outcome caps |
-| **Standard** | L1 or L2, resolved and recorded by the existing policy | new feature, integration, moderately complex change | Relevant discovery, requirements and alternatives, consequential ADRs, artifacts at reasonable depth; exact level and reason available on demand | the same, plus traceability |
+| **Quick** | L0, only when permitted by the applicable minimum | bug fix, small improvement, limited refactor | Inspect first, only essential questions, one short execution proposal | explicit version-bound authorization, secret and safety checks, verification evidence, applicable review and outcome caps |
+| **Standard** | L1 or L2, resolved and recorded by the existing policy | new feature, integration, moderately complex change | Relevant discovery, requirements and alternatives, consequential ADRs, scope and plan in a single package; exact level and reason available on demand | the same, plus traceability |
 | **Deep** | L3 | distributed systems, architectural redesign, critical security, complex business rules | Thorough business and technical discovery, HLD/LLD and diagrams where useful, failure analysis, ORE only when the fit gate holds, stronger verification and review | the same, plus stronger review requirements |
 
-L0–L3 stay the recorded and enforced levels. Quick, Standard and Deep are presentation choices, never a route around
+L0–L3 stay the recorded and enforced levels. Quick, Standard and Deep also determine interaction and record effort under D-049, subject to
 mandatory policy. An impermissible depth request is refused, not silently accepted or called a completed stage.
 
 ## 5. Preventing feature overload: the complexity budget (D-045, owner-approved)

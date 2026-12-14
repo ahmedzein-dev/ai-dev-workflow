@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import re
+from aidw.infra.workspace import Workspace
+from aidw.store.lock import exclude_resource
+from aidw.infra.visibility import effectively_ignored
+from aidw.infra.text import write_bytes
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 from aidw.adapters.detect import _read, _tool_found, ci_commands, detect_checks, project_files
 from aidw.constants import COMMIT_MODES, INSTRUCTION_CANDIDATES, RECORDS
 from aidw.errors import WorkflowError
@@ -95,13 +99,17 @@ def template_proposal(default: Optional[Dict[str, Any]], candidates: List[str],
 
 
 def recommend_commit(repo: Path) -> Dict[str, str]:
+    return _recommend(repo, True)
+
+
+def _recommend(repo: Path, explain: bool) -> Dict[str, str]:
     licence = next((f for f in ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING") if (repo / f).is_file()), None)
     if licence and OSS_LICENSE_RE.search(_read(repo, licence)):
         return {"mode": "config-only",
                 "reason": f"{licence} looks like an open-source licence, so the repository is probably public. Keeping "
                           "task records local avoids publishing specs, plans and audit findings; the trade-off is that "
                           "tasks cannot be resumed on another computer."}
-    if run_git(repo, ["remote"]).split():
+    if explain and run_git(repo, ["remote"]).split():
         return {"mode": "all",
                 "reason": "The repository has a remote and no open-source licence, so it is probably shared with a "
                           "team. Saving task records lets other developers, computers and AI agents resume tasks; the "
@@ -191,30 +199,104 @@ just records; agents are not bound by them. `state.json` and `approved/` are wri
 
 
 def apply_commit_mode(repo: Path, mode: str) -> Path:
-    write_text(records_dir(repo) / ".gitignore",
-               "# Local workflow files; never commit locks or migration backups\n"
-               "ACTIVE\n*.local.json\n.locks/\ntasks/*/.migrate-backup/\n")
-    exclude_rel = run_git(repo, ["rev-parse", "--git-path", "info/exclude"]).strip()
-    exclude = Path(exclude_rel)
-    if not exclude.is_absolute():
-        exclude = repo / exclude
-    text = read_text(exclude) if exclude.exists() else ""
-    text = re.sub(r"\n?# >>> ai-dev-workflow.*?# <<< ai-dev-workflow\n?", "\n", text, flags=re.S).rstrip("\n")
-    lines = {"config-only": [f"/{RECORDS}/tasks/"], "none": [f"/{RECORDS}/"]}.get(mode, [])
-    if lines:
-        text += f"\n# >>> ai-dev-workflow (records.commit={mode})\n" + "\n".join(lines) + "\n# <<< ai-dev-workflow\n"
-    else:
-        text += "\n"
-    write_text(exclude, text.lstrip("\n") if text.strip() else "")
-    return exclude
+    return publish_policy(repo, mode)
+
+
+def publish_policy(repo: Path, mode: str, commit: Optional[Callable[[], None]] = None) -> Path:
+    """The stronger exclusion spans config replacement, including interruption.
+
+    A failed second phase retains over-protection. Retrying the explicit update
+    reconciles the marker without rolling back a committed config file.
+    """
+    if mode not in COMMIT_MODES:
+        raise WorkflowError("Unknown records commit policy.")
+    with exclude_resource(repo) as (ws, path, fd, data):
+        marker = re.compile(rb"(?m)^# >>> ai-dev-workflow \(records.commit=(none|config-only)\)\r?\n"
+                            rb"/\.ai-dev-workflow/(?:tasks/)?\r?\n# <<< ai-dev-workflow(?:\r?\n|$)")
+        existing = marker.search(data)
+        previous = existing[1].decode() if existing else "all"
+        if len(marker.findall(data)) > 1:
+            raise WorkflowError("Reconcile duplicate shared exclude markers before changing settings.")
+        if (ws.common / "worktrees").exists() and mode != previous:
+            # Absence of a marker can also mean an initialized all-mode sibling.
+            raise WorkflowError("Use a compatible shared records policy for linked worktrees.")
+        if b"# >>> ai-dev-workflow" in marker.sub(b"", data):
+            raise WorkflowError("Inspect the incomplete shared records exclusion before changing settings.")
+        updated = marker.sub(b"", data)
+        if mode != "all":
+            if updated and not updated.endswith(b"\n"):
+                updated += b"\n"
+            suffix = "tasks/" if mode == "config-only" else ""
+            updated += (f"# >>> ai-dev-workflow (records.commit={mode})\n/{RECORDS}/{suffix}\n"
+                        "# <<< ai-dev-workflow\n").encode()
+        from aidw.infra.rooted import _read as read_exclude
+        def unchanged(expected: bytes) -> None:
+            ws.validate()
+            try:
+                actual = read_exclude(path, fd)
+            except FileNotFoundError:
+                actual = b""
+            if actual != expected:
+                raise WorkflowError("Shared exclusions changed. Reconcile before retrying.")
+        order = ("all", "config-only", "none")
+        relax = order.index(mode) < order.index(previous)
+        _write_records_ignore(repo)
+        unchanged(data)
+        if relax:
+            if commit is None and config_path(repo).exists() and load_config(repo)["records"]["commit"] != mode:
+                raise WorkflowError("A weaker records policy needs an explicit project update.")
+            if commit:
+                commit()
+                unchanged(data)
+        if updated != data:
+            write_bytes(path, updated, parent_fd=fd)
+        if not commit_mode_applied(repo, mode):
+            raise WorkflowError("Records are tracked or not effectively ignored. Reconcile the index and ignore rules.")
+        unchanged(updated)
+        if not relax and commit:
+            commit()
+            unchanged(updated)
+        return path
+
+
+def _write_records_ignore(repo: Path) -> None:
+    path = records_dir(repo) / ".gitignore"
+    old = read_text(path) if path.exists() else ""
+    rules = ("ACTIVE", "*.local.json", ".locks/", "tasks/*/.migrate-backup/")
+    missing = [line for line in rules if line not in old.splitlines()]
+    if missing:
+        write_text(path, old + ("\n" if old and not old.endswith("\n") else "") +
+                   "# Local workflow files; never commit locks or migration backups\n" + "\n".join(missing) + "\n")
+
+
+def _exclude_path(repo: Path) -> Path:
+    return Workspace.capture(repo.resolve()).common / "info" / "exclude"
 
 
 def commit_mode_applied(repo: Path, mode: str) -> bool:
+    exclude = _exclude_path(repo)
     if mode == "all":
-        return True
-    exclude_rel = run_git(repo, ["rev-parse", "--git-path", "info/exclude"]).strip()
-    exclude = Path(exclude_rel) if Path(exclude_rel).is_absolute() else repo / exclude_rel
-    return exclude.exists() and f"records.commit={mode})" in read_text(exclude)
+        return not any(_exclude_applied(exclude, m) for m in ("config-only", "none"))
+    if not _exclude_applied(exclude, mode):
+        return False
+    private = RECORDS + ("/tasks" if mode == "config-only" else "")
+    if run_git(repo, ["ls-files", "-co", "--exclude-standard", "-z", "--", private]):
+        return False
+    paths = [f"{RECORDS}/tasks/probe/state.json", f"{RECORDS}/tasks/probe/spec.md"]
+    if mode == "none":
+        paths.append(f"{RECORDS}/config.json")
+    return effectively_ignored(repo, paths)
+
+
+def _exclude_applied(exclude: Path, mode: str) -> bool:
+    from aidw.infra.rooted import parent, _read as rooted_read
+    try:
+        with parent(exclude.parent.parent, "info/exclude") as (path, fd):
+            return f"records.commit={mode})".encode() in rooted_read(path, fd)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        raise WorkflowError("Cannot verify the shared exclusion resource.") from None
 
 
 def apply_commit_mode_in_clone(repo: Path, cfg: Dict[str, Any]) -> Optional[str]:
@@ -223,7 +305,8 @@ def apply_commit_mode_in_clone(repo: Path, cfg: Dict[str, Any]) -> Optional[str]
     Returns the message for the user when something was applied, otherwise None; it prints nothing.
     """
     mode = (cfg.get("records") or {}).get("commit")
-    if mode in ("config-only", "none") and not commit_mode_applied(repo, mode):
-        apply_commit_mode(repo, mode)
-        return f"Applied records.commit={mode} in this clone (local git exclude only)."
+    if mode in ("config-only", "none"):
+        if not commit_mode_applied(repo, mode):
+            apply_commit_mode(repo, mode)
+            return f"Applied records.commit={mode} in this clone (local git exclude only)."
     return None

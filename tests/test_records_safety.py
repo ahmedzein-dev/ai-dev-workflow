@@ -56,10 +56,6 @@ class SecretsTest(WorkflowTestCase):
         self.write(".ai-dev-workflow/tasks/favorites/spec.md", FILLED_SPEC + "\nAWS key " + "AKIA" + "ABCDEFGHIJKLMNOP" + "\n")
         self.assertIn("AWS access key", self.wf("check", expect=1))
 
-    def test_placeholders_are_not_mistaken_for_secrets(self) -> None:
-        from workflow import find_secrets
-        self.assertEqual(find_secrets("api_key: <your key>\npassword=${DB_PASSWORD}\ntoken: xxxxxxxx"), [])
-
 
 class CommitModeTest(WorkflowTestCase):
     def exclude(self) -> str:
@@ -136,6 +132,13 @@ class PreexistingWorkTest(WorkflowTestCase):
         self.wf("scope", "favorites", "--exclude", "other.txt", "--reason", "user said it is theirs")
         scope = json.loads(self.wf("scope", "favorites", "--json"))
         self.assertEqual((scope["task_changes"], scope["excluded"]), ([], ["other.txt"]))
+
+
+
+class SecretPlaceholderTest(unittest.TestCase):
+    def test_placeholders_are_not_mistaken_for_secrets(self) -> None:
+        from workflow import find_secrets
+        self.assertEqual(find_secrets("api_key: <your key>\npassword=${DB_PASSWORD}\ntoken: xxxxxxxx"), [])
 
 
 if __name__ == "__main__":

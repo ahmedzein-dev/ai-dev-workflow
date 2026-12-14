@@ -333,13 +333,21 @@ class TimeoutAndContainmentTest(RunnerTestCase):
 
     def test_interruption_while_waiting_stops_the_tree_and_propagates(self) -> None:
         code = SPAWN_SLEEPER + "import time; time.sleep(120)"
+        real_wait = subprocess.Popen.wait
+        calls = []
+
         def interrupted(proc, timeout=None):  # type: ignore[no-untyped-def]
-            self.wait_for_pid_file()
-            raise KeyboardInterrupt
+            calls.append(proc)
+            if len(calls) <= 2:
+                self.wait_for_pid_file()
+                raise KeyboardInterrupt
+            return real_wait(proc, timeout=timeout)
 
         with mock.patch.object(subprocess.Popen, "wait", interrupted):
             with self.assertRaises(KeyboardInterrupt):
                 self.run_py(code, self.pid_file(), timeout=60)
+        self.assertEqual(3, len(calls))
+        self.assertIsNotNone(calls[0].returncode, "the interrupted leader was not reaped")
         self.assertTrue(wait_gone(self.read_pid()), "the grandchild survived the interruption")
 
     @POSIX_ONLY

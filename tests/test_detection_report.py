@@ -159,13 +159,6 @@ class DetectionReportTests(WorkflowTestCase):
         systems = {i["name"] for i in report["items"] if i["category"] == "ci" and "line" not in i["evidence"]}
         self.assertEqual(systems, {"GitHub Actions", "GitLab CI", "CircleCI", "Azure Pipelines"})
 
-    def test_scan_commands_edge_shapes(self):
-        text = "  script:\n  - make lint\n  - make verify\n    cont\nother: x\nrun: make debug # c\nrun: \"make release # d\"\n"
-        got = scan_commands(text, ("script", "run"))
-        self.assertEqual([(n, c, w) for n, _, c, w in got],
-                         [(2, "make lint", False), (3, "make verify cont", True), (6, "make debug", False),
-                          (7, "make release # d", True)])
-
     def test_empty_repository(self):  # EC-1
         empty = Path(tempfile.mkdtemp(prefix="aidw-empty-", dir=self.tmp))
         subprocess.run(["git", "init", "-q"], cwd=str(empty), check=True)
@@ -300,30 +293,6 @@ class DetectionReportTests(WorkflowTestCase):
         for output in (text, as_json):
             self.assertNotIn(S, output)
         self.assertIn("docker", {i.get("tool") for i in commands})
-
-    def test_each_shape_rule_is_load_bearing(self):
-        for command in ("npm run deploy ./ghp_abcdefghijk", "make x/akiaabcdefgh", "make a/b.sk_xyz", "make y/xoxbabcde"):
-            self.assertFalse(command_is_safe(command), command)
-        self.assertFalse(command_is_safe("cd Summer2024 && npm test"))  # cd takes a fixed word or path only
-        self.assertFalse(command_is_safe("cd -x && npm test"))
-        self.assertFalse(command_is_safe("make --jobs=4"))  # a flag never carries a value
-        # a closed vocabulary: a token that only resembles a safe word, flag or path is never printed
-        for command in ("pytest correcthorsebatterystaple", "pytest hunter", "make mypw", "git diff mypassphrase",
-                        "make k3j9x8v2qpz", "pytest k3j9x8v2qpz", "npm run hunter2", "git diff 3f2a9c1b",
-                        "pytest 4b4c", "npm i zzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "npm run build -- --pw hunter",
-                        "pytest -p hunter2", "pytest --hunter2", "pytest tests\u00a0hunter2", "python -c x",
-                        "terraform plan -out plan", "kubectl get pods -n prod", "docker build -t reg/img",
-                        "make a1234", "make /abs/path", "make Makefile"):
-            self.assertFalse(command_is_safe(command), command)
-        for command in ("make build", "make lint test", "cd tests && npm ci", "./gradlew build", "go test",
-                        "pytest -q tests", "npm run build", "docker build ."):
-            self.assertTrue(command_is_safe(command), command)
-        # a continuation joined into one command is withheld even when the joined text would pass
-        self.assertEqual([w for _, _, _, w in scan_commands("  run: |\n    make build \\\n      test\n", ("run",))],
-                         [True])
-        for header in (">", ">-", "|-", "|+"):
-            text = f"  run: {header}\n    make build\n    make Summer2024\n    make test\n"
-            self.assertEqual([w for _, _, _, w in scan_commands(text, ("run",))], [True, True, True], header)
 
     def test_secret_like_paths_are_not_printed(self):
         name = ".github/workflows/ci-ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789" + ".yml"
@@ -460,6 +429,40 @@ class DetectionReportTests(WorkflowTestCase):
         self.assertTrue(data["read_only"])
         self.assertEqual(data["summary"]["docker"], 2)
         self.assertIn("Docker (2)", self.wf("detect"))
+
+
+
+class CommandShapeTest(unittest.TestCase):
+    def test_scan_commands_edge_shapes(self):
+        text = "  script:\n  - make lint\n  - make verify\n    cont\nother: x\nrun: make debug # c\nrun: \"make release # d\"\n"
+        got = scan_commands(text, ("script", "run"))
+        self.assertEqual([(n, c, w) for n, _, c, w in got],
+                         [(2, "make lint", False), (3, "make verify cont", True), (6, "make debug", False),
+                          (7, "make release # d", True)])
+
+    def test_each_shape_rule_is_load_bearing(self):
+        for command in ("npm run deploy ./ghp_abcdefghijk", "make x/akiaabcdefgh", "make a/b.sk_xyz", "make y/xoxbabcde"):
+            self.assertFalse(command_is_safe(command), command)
+        self.assertFalse(command_is_safe("cd Summer2024 && npm test"))  # cd takes a fixed word or path only
+        self.assertFalse(command_is_safe("cd -x && npm test"))
+        self.assertFalse(command_is_safe("make --jobs=4"))  # a flag never carries a value
+        # a closed vocabulary: a token that only resembles a safe word, flag or path is never printed
+        for command in ("pytest correcthorsebatterystaple", "pytest hunter", "make mypw", "git diff mypassphrase",
+                        "make k3j9x8v2qpz", "pytest k3j9x8v2qpz", "npm run hunter2", "git diff 3f2a9c1b",
+                        "pytest 4b4c", "npm i zzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "npm run build -- --pw hunter",
+                        "pytest -p hunter2", "pytest --hunter2", "pytest tests\u00a0hunter2", "python -c x",
+                        "terraform plan -out plan", "kubectl get pods -n prod", "docker build -t reg/img",
+                        "make a1234", "make /abs/path", "make Makefile"):
+            self.assertFalse(command_is_safe(command), command)
+        for command in ("make build", "make lint test", "cd tests && npm ci", "./gradlew build", "go test",
+                        "pytest -q tests", "npm run build", "docker build ."):
+            self.assertTrue(command_is_safe(command), command)
+        # a continuation joined into one command is withheld even when the joined text would pass
+        self.assertEqual([w for _, _, _, w in scan_commands("  run: |\n    make build \\\n      test\n", ("run",))],
+                         [True])
+        for header in (">", ">-", "|-", "|+"):
+            text = f"  run: {header}\n    make build\n    make Summer2024\n    make test\n"
+            self.assertEqual([w for _, _, _, w in scan_commands(text, ("run",))], [True, True, True], header)
 
 
 if __name__ == "__main__":

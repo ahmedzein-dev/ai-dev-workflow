@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+from datetime import datetime, timezone
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -154,7 +155,7 @@ def scan_receipts(repo: Path, wanted: Optional[set[str]] = None) -> tuple[list[d
             continue
         if _lists_none_of(value, scope, wanted):
             continue
-        status = approvals.status(repo, scope, history=True)
+        status = approvals.status_for_workspace(repo, scope, history=True)
         if status["status"] == "unavailable":
             unavailable.append({"scope": scope, "file": name, "verified": "history" in status})
         results.append(status)
@@ -163,31 +164,22 @@ def scan_receipts(repo: Path, wanted: Optional[set[str]] = None) -> tuple[list[d
 
 class Context:
     """Lazy, cached reads shared by every check of one call: ADRs, receipts, the delegation policy and the records
-    an ADR basis names. Building it reads nothing."""
+    an ADR basis names. The caller has already resolved the workspace. Building it reads nothing."""
 
     def __init__(self, repo: Path, ids: Optional[Sequence[str]] = None) -> None:
         self.repo = repo
         # The ADRs this call asks about; None reads every receipt (the staleness report).
         self.wanted = None if ids is None else {"decision:" + adr for adr in ids}
-        self._store: Any = None
+        self.store = EngineeringStore.for_workspace(repo)
         self._adrs: Any = None
         self._receipts: Any = None
         self._index: Any = None
 
-    def store(self) -> Optional[EngineeringStore]:
-        if self._store is None:
-            try:
-                self._store = EngineeringStore(self.repo)
-            except (WorkflowError, OSError):
-                self._store = False
-        return self._store or None
-
     def adrs(self) -> Optional[dict[str, dict[str, Any]]]:
         """ADRs by ID, or None when the ADR family cannot be read."""
         if self._adrs is None:
-            store = self.store()
             try:
-                self._adrs = {r["id"]: r for r in store.list_records("ADR")} if store else False
+                self._adrs = {r["id"]: r for r in self.store.list_records("ADR")}
             except (WorkflowError, OSError, UnicodeError):
                 self._adrs = False
         return None if self._adrs is False else self._adrs
@@ -202,8 +194,7 @@ class Context:
 
     def index(self) -> tuple[dict[str, dict[str, Any]], list[str]]:
         if self._index is None:
-            store = self.store()
-            self._index = decisions.basis_index(store) if store else ({}, list(decisions.REQUIREMENT_FAMILIES))
+            self._index = decisions.basis_index(self.store)
         return self._index
 
     def policy_status(self) -> str:
@@ -243,8 +234,18 @@ def _covering(record: Mapping[str, Any], results: Sequence[Mapping[str, Any]]) -
         history = item.get("history") or []
         if history and any(m["target"] == target and m["revision"] == record["revision"]
                            for m in history[-1]["members"]):
-            found.append((str(item["scope"]), int(history[-1]["version"])))
-    return min(found) if found else None
+            latest = history[-1]
+            try:
+                recorded = datetime.fromisoformat(str(latest["at"]).replace("Z", "+00:00"))
+                if recorded.tzinfo is None:
+                    continue
+            except (TypeError, ValueError):
+                continue
+            found.append((recorded.astimezone(timezone.utc), int(latest["version"]), str(item["scope"])))
+    if not found:
+        return None
+    _, version, scope = max(found)
+    return scope, version
 
 
 def _delegation_holds(fields: Mapping[str, Any]) -> bool:
@@ -276,7 +277,7 @@ def validity(ctx: Context, adr_id: str) -> dict[str, Any]:
     stale = "needs re-evaluation: " + decisions.describe_changes(changes) if changes else None
     if fields.get("class") == "delegated" and _delegation_holds(fields):
         result["class"] = "delegated"
-        if not fields.get("listed_at_gate"):
+        if not decisions.listing_current(record):
             result["reason"] = "delegated decision not listed at a gate"
         elif not ctx.policy_exists() or ctx.policy_status() != "current":
             result["reason"] = "delegation policy not current"
@@ -308,7 +309,7 @@ def validity(ctx: Context, adr_id: str) -> dict[str, Any]:
 
 
 def adr_validity(repo: Path, adr_id: str) -> dict[str, Any]:
-    return validity(Context(repo, [adr_id]), adr_id)
+    return validity(Context(EngineeringStore(repo).repo, [adr_id]), adr_id)
 
 
 def binding(entry: Mapping[str, Any]) -> dict[str, Any]:
@@ -326,7 +327,7 @@ def next_step(entry: Mapping[str, Any]) -> str:
     review = f"`engineering-approvals review single:decision:{adr}` and approve it with the owner's words"
     if entry.get("class") == "delegated" and reason.startswith("needs re-evaluation"):
         return (f"`decisions reevaluate {adr} --expect-revision {entry['revision']} --reason \"<why it still "
-                f"holds>\"`, then `decisions present single:decision:{adr}` at the next gate so the owner can veto it")
+                f"holds>\"`, then `decisions present single:decision:{adr} --at-gate` at the next gate so the owner can veto it")
     if reason.startswith("needs re-evaluation"):
         return (f"`decisions reevaluate {adr} --expect-revision {entry['revision']} --reason \"<why it still "
                 f"holds>\"`, then {review}")
@@ -337,7 +338,7 @@ def next_step(entry: Mapping[str, Any]) -> str:
     if reason.startswith("status "):
         return "remove the citation or cite the decision that replaces it"
     if reason == "delegated decision not listed at a gate":
-        return f"`decisions present single:decision:{adr}` at the next gate so the owner can veto it"
+        return f"`decisions present single:decision:{adr} --at-gate` at the next gate so the owner can veto it"
     if reason == "delegation policy not current":
         return f"`engineering-approvals review {decisions.POLICY_SCOPE}` and the owner's approval"
     if reason == "receipt could not be verified":
@@ -460,7 +461,7 @@ def spec_recheck(repo: Path, task: str, record: Mapping[str, Any]) -> Optional[d
     result: dict[str, Any] = {"valid": False, "changes": [], "bound": version, "latest": None,
                               "scope": record["baseline_scope"]}
     try:
-        status = approvals.status(repo, str(record["baseline_scope"]), history=True)
+        status = approvals.status_for_workspace(repo, str(record["baseline_scope"]), history=True)
         history = status.get("history")
         if status.get("scope") != requirement_baseline.SCOPE or not history or type(version) is not int:
             raise WorkflowError(UNVERIFIABLE)
@@ -475,7 +476,7 @@ def spec_recheck(repo: Path, task: str, record: Mapping[str, Any]) -> Optional[d
         result["reason"] = UNVERIFIABLE
         return result
     try:
-        current = _mapped(EngineeringStore(repo).list_records("REQ"), task)
+        current = _mapped(EngineeringStore.for_workspace(repo).list_records("REQ"), task)
     except (WorkflowError, OSError, UnicodeError):
         result["reason"] = "requirement records cannot be read"
         return result
@@ -529,7 +530,7 @@ def _decision_entries(ctx: Context, unavailable: list[dict[str, Any]]) -> list[d
             continue
         if referenced is None:
             try:
-                referenced = {row["id"]: row["incoming"] for row in trace.index(ctx.repo)["records"]}
+                referenced = {row["id"]: row["incoming"] for row in trace.index_for_store(ctx.store)["records"]}
             except (WorkflowError, OSError, UnicodeError):
                 referenced = {}
         others = {ref: [edge["id"] for edge in referenced.get(ref, [])
@@ -538,7 +539,7 @@ def _decision_entries(ctx: Context, unavailable: list[dict[str, Any]]) -> list[d
         commands = ([decisions.reevaluate_command(record)] if changes else
                     [f"decisions status {adr_id} proposed --revision {record['revision']}"])
         if record["fields"].get("class") == "delegated" and _delegation_holds(record["fields"]):
-            commands.append(f"decisions present single:decision:{adr_id} (at the next gate, for the owner's veto)")
+            commands.append(f"decisions present single:decision:{adr_id} --at-gate (at the next gate, for the owner's veto)")
         else:
             commands.append(f"engineering-approvals review single:decision:{adr_id}")
         rows.append({"id": adr_id, "changed": [{"id": ref, "state": what} for ref, what in changes],

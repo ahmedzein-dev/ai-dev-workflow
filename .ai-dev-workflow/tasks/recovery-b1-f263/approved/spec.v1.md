@@ -1,0 +1,76 @@
+# Feature Spec: Foundation Recovery F2.6.3 remaining security corrections
+
+## 1. Requirements
+
+**Goal (one sentence):** Complete baseline security and evidence hardening on the accepted Foundation Recovery checkpoint, with clear refusals, safe Windows logs and one consolidated verification pass.
+
+**User story:** As a developer, I want the engine to refuse unsafe records and commands with clear recovery guidance, so that I can protect evidence and finish work without guesswork or repeated checks.
+
+**Interaction and effort:** Present these two artifacts in one owner approval. Provide read-only readiness before asking for approval, one corrective action per refusal when established, and a single verification pass on the finished candidate. Any changed CLI golden still needs its existing distinct approval.
+
+**Affected requirements:** D-048 and D-049, phase 2 F2.6.3, SD-1/SD-4/SD-7 Option A, the F2.6.3 addendum, findings register and inventory at 57bf076, and the existing F2.5.3 and F2.2.2 evidence contracts. TD-40 is already implemented and carried forward. TD-37 belongs to F2.5.3 and is carried forward as a refusal coverage obligation.
+
+**Impact notes:** The accepted baseline is c3a383222979877ae3d9fe0f8b435f43e66e139d. Original commits 9e0e7a83b41a5a72e6b5a49158aa47539648b410 and ed8ec7ac40e3c59bffce91dc5310bea76339c4a6 and their immutable records remain available. The remaining work touches input and approval guards, evidence and log handling, read-only guidance, governance robustness and roadmap count tooling.
+
+**Relevant questions:** Which writes may change on refusal or interruption? Only explicitly recorded failures or the approved discovery repair may change their own records. What makes a Windows grant safe? The local Windows security API must establish the actual trustee, rights and object protection. What evidence is reusable? Evidence whose original revision and meaning still satisfy the current contract.
+
+**Applicable NFRs:** Python 3.9+ standard library; local, least-privilege and bounded validation; safe errors without private input; durable records under the existing locks; Windows, macOS and Linux compatibility.
+
+**Failure cases:** Refuse before unsafe writes or execution; retain the previous state on refused setup or record updates; fail closed on ambiguous ACLs, corrupt approvals or stale evidence; distinguish missing follow-up evidence from a demonstrated pass.
+
+**Functional requirements:**
+
+- **FR-1:** TD-34 and CF-18 through CF-20: Validate persisted input at the task and engineering record entry points. Normalize safe in-workspace path inputs to relative form or refuse them. Refuse outside paths, unsafe absolute paths, leaked home-directory identifiers and secret-like values without echoing them. Cover discovery, checkpoints, decisions, steps and topic dispositions; surface unknown topic IDs safely. Refuse unsafe exact approval or decision evidence with resubmission guidance, leaving the supplied words and existing records intact. Provide a locked repair for named invalid discovery entries on open tasks only, using validated replacements or removal and a counts-only history event. Preserve valid metadata, approvals, snapshots, check results, fingerprints, evidence and closed tasks.
+- **FR-2:** TD-27, TD-28, TD-41, TD-48 and CF-11: Scan the exact bytes to be approved before any snapshot or approval write, across the existing approval paths. Validate check IDs and table-sensitive names at config load, setup edits and run entry, and refuse malformed or sensitive values using field names and safe locations. Add read-only approval and decision readiness and syntax guidance without placeholder evidence. Reuse the stage gate's mandatory depth checks in spec and plan readiness, including code-span placeholder cases. Close the listed refusal gaps for baseline guidance, compact next action, and invalid optional-check inputs. Verify the carried-forward TD-37 remedy without redoing it. Give one supported corrective action or identify who must resolve the blocker.
+- **FR-3:** Inventory groups R-1 through R-4: Fix the registered open defects with a focused check per item. R-1 includes requirement-baseline locking in the empty-store case, allocation only after validation, bounded corrupt-spec and question-disposition handling, and privacy-safe requirement diagnostics. R-2 includes A0/A1 channel visibility and validation within existing semantics, genuine gate listing, consistent review snapshots, policy reads within the established lock, an unrelated corrupt ADR that cannot hide valid entries, and redaction of compact depth warnings. R-3 includes deterministic selection of a newer eligible covering receipt and binding delegated validity to the actual revision presented at the gate. R-4 includes evidence-based UI detection, visible topics marked not applicable, and TD-26 refusal leaving commit-mode config, exclude rules and records ignore files unchanged. Reuse existing coverage for any item proved resolved.
+- **FR-4:** Baseline assurance cases keep supported approval provenance, check trust, evidence freshness, path containment and bounded parsing enforced. Cover inconsistent approval data or state, replayed or wrong-channel records, unconfirmed commands, unsupported shell syntax, unexplained analyzer exit codes, invalid check references, traversal and expensive pattern handling. Document and test accepted limits, including the direct internal writer boundary and Git filter boundary. Preserve known open detection gaps as such. Include the TD-32/TD-33 permanent cases using existing fixtures where valid. D-048 is unchanged. A0 remains an attestation and A1 remains interactive confirmation; neither is claimed as cryptographic proof or protection from arbitrary same-account rewrites.
+- **FR-5:** AI-7 and AI-8: Flag proxy language in Passed rows as advisory without changing their outcome. In references/testing-and-fixing.md, state that proxy evidence calls for Not Verified and that semantic sufficiency remains reviewer judgment. Keep mechanical check references independently fail closed for unknown, failed or stale results. A requirement declaring a count must map to at least that many distinct eligible item IDs; each counted ID must have a matrix row with a recorded result. Repeated IDs, prose counts and missing rows do not satisfy the rule. Existing F5.6.1 practical scenarios remain a later obligation.
+- **FR-6:** Audit dispositions retain the four canonical meanings Open, Fixed, Accepted and Deferred. A decorated or unknown status is refused with guidance and a separate notes location. Case, surrounding whitespace or moving an unambiguous trailing parenthetical into Notes can be corrected without regenerating evidence or changing the semantic context. Any real finding, disposition or evidence change still follows the existing validated invalidation path. A mixed edit is substantive.
+- **FR-7:** TD-49: Derive current roadmap counts from roadmap-data.js and use one deterministic derivation for synchronization and read-only drift detection. Cover current displayed data, progress summaries and phase rows, handover and generated current log counts; preserve immutable historical totals including 52/64 and the recalculated 52/62 starting baseline. Wire the targeted check into the repository check, local pre-commit or pre-push path, and CI.
+- **FR-8:** TD-50: Before output bytes are written, use the native Windows security API in production to validate the log directory, ancestors through the account profile and the opened log file. Verify the final named file and path before returning a log reference. Evaluate trustees and access rights, including inherited grants, using SID identity. Allow only the current user, SYSTEM, Administrators and validated owner or creator-owner principals. Unknown grants, unresolved identities, unreadable or unsupported descriptors, reparse paths, or any access that cannot be established must prevent a usable log from being published. Create directories with a protected owner-only DACL where possible; fallback is allowed only after independently establishing equivalent safety. Record a path-free unavailability reason without discarding the check verdict. Preserve existing POSIX protections.
+- **FR-9:** R-5, TD-52 to TD-54: A real run path with a stub analyzer must show a baseline contains none of the F2.5.1 environment, output-digest, or kept-log fields. Refuse keep-log for built-in, explicitly blocked, not-applicable and baseline invocations before execution or writes, with bounded help text. Publish logs only when the result can be accepted, or discard them on refusal or interruption; preserve redaction, bounded size, historical references and retention. Prove the baseline guard and required ACL guards with paired guard-removal fixture tests.
+
+**Out of scope (do NOT build):**
+- [ ] F2.3.2 and F2.3.3 integration, DEP-4 rehearsal for signed receipts, physical A3, event-chain verification, generalized recovery, GUI and Bundle 2 workflow implementation.
+- [ ] Reopening established corrections or accepted historical findings without new evidence, and F2.5.3 R-16 cosmetics.
+- [ ] Development-branch integration, push, release, tag, installed-engine replacement or changes to unrelated projects.
+
+## 2. Edge Cases
+
+| ID | Scenario | Expected Behavior |
+|----|----------|-------------------|
+| EC-1 | Absolute in-workspace path, outside path, sensitive input, or closed discovery record | Safe input becomes relative. Unsafe input is refused without echo. Open repair affects only named invalid entries and counts. Closed repair is refused without writes. |
+| EC-2 | Unsafe document, changed approval bytes, invalid check name or missing required depth record | Refuse before a snapshot or state change; readiness and actual gate report the same missing record. |
+| EC-3 | Empty or corrupt engineering store, competing writes, revised delegation or covering receipt | Locks protect one consistent view. Invalid records are reported safely. The newer eligible approval is selected and an unpresented revision does not inherit delegation. |
+| EC-4 | Matrix uses proxy wording, cites stale or failed checks, repeats IDs or lacks rows | Proxy wording warns. Invalid check references block. Missing distinct IDs or results fail the count. A row without a check reference follows its existing evidence rules. |
+| EC-5 | Audit formatting-only, substantive or mixed edit | Formatting-only corrections leave the approval and evidence context current. Substantive edits follow normal validation and invalidation. |
+| EC-6 | Windows descriptor contains inherited outside grants, unavailable API, unreadable ACL, unknown trustee or replaced path | Fail closed and report unavailable without paths or output. Native Windows fixtures also verify the allowed path. |
+| EC-7 | Baseline, prohibited keep-log variant, changed run inputs/state or interrupted publication | Baseline has no v2 fields. Unsupported variants refuse with no changes. Refusal or interruption leaves no usable orphan log. |
+| EC-8 | One current roadmap count drifts or setup refuses after proposed commit-mode change | Name the count mismatch and let synchronization repair it. A refused setup leaves persisted mode and ignore rules unchanged. |
+
+## 3. Constraints (must NOT change)
+
+- **Protected files / modules:** Frozen approvals, historical closures, both original candidate commits and their evidence, installed engine, and unrelated worktrees.
+- **Public contracts:** Preserve supported A0/A1 claims, authorization and freshness decisions, result provenance and current schema. Keep compatibility unless an explicitly described refusal, read-only operation or help delta is required here.
+- **Allowed packages:** Existing Python standard library and repository tooling. Native Windows checks use existing OS libraries without a subprocess or new package.
+- **Architecture:** Reuse the existing engine, locks, parsers, stores and check pathways. Keep a single derivation of each readiness or roadmap decision.
+- **Scope:** Remaining Bundle 1 F2.6.3 only, with evidence carried forward by provenance.
+- **If anything is unclear:** Fail closed where validation is inconclusive. Escalate only a material contract, authorization or scope issue.
+
+## 4. Acceptance Criteria
+
+- **AC-1:** Given valid and unsafe input and an open or closed task, when ingestion and discovery repair run, then EC-1 holds and the state diff shows only the permitted repair, timestamps and counts.
+- **AC-2:** Given each approval type, depth L0 through L3, and the refusal catalogue, when readiness and validation run, then unsafe bytes cannot be approved, readiness matches the real depth gate, and diagnostics expose one safe action or a specific blocker without writing state.
+- **AC-3:** Given the R-1 through R-4 inventory cases, when supported operations and fault fixtures run, then each open defect is closed by its paired regression, and lock, provenance, redaction and no-write guarantees hold.
+- **AC-4:** Given the baseline security fixtures, when the supported boundaries receive malformed, stale or untrusted inputs, then they refuse or report the documented limit without passing the unsupported result.
+- **AC-5:** Given proxy wording and incomplete, repeated or complete itemized conditions, when the matrix is checked, then proxy warnings stay advisory and the distinct verified-row requirement and check references enforce their independent policies.
+- **AC-6:** Given formatting, substantive and mixed audit edits, when the current context is evaluated, then only formatting corrections preserve currency and the engine explains malformed dispositions.
+- **AC-7:** Given individual count drift, when the targeted guard runs and synchronization is applied, then the changed surface is identified, current counts agree and historical baselines remain intact.
+- **AC-8:** Given supported Windows paths and security fault fixtures, when optional logs are kept, then only established protected paths publish a reference; each protection guard has a discriminating test, and native Windows coverage confirms the platform behavior.
+- **AC-9:** Given baseline and unsupported keep-log paths and change or interruption fixtures, when checks attempt to record results, then baseline omits evidence v2 fields, invalid combinations do not run, and refused logs cannot remain usable.
+- **AC-10:** Given the fixed consolidated candidate, when the pinned engine runs the authorized verification, then the lifecycle, required checks, golden compatibility, privacy, native Windows and consolidated hosted results support the recorded outcome.
+
+**Done when:**
+- [ ] Focused regression tests account for every AC, EC and assigned finding grouped by the plan, with source-bound evidence reused where valid.
+- [ ] Independent review covers the new security delta, with material findings resolved and any CLI golden delta separately approved.
+- [ ] One final verification on the consolidated candidate records the mandatory lifecycle, privacy and full suite, reconciles SC-1 through SC-6 for F2.5.3 and records exact-candidate hosted results including native Windows and DW-2.

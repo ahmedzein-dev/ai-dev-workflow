@@ -1,6 +1,7 @@
 """Shared fixtures for the AIDevWorkflow tests: a throwaway git repository and a CLI runner."""
 from __future__ import annotations
 
+import atexit
 import contextlib
 import io
 import json
@@ -11,8 +12,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from functools import cached_property
 from pathlib import Path
 from unittest import mock
+
+if os.environ.get("AIDW_GIT_ATTRIBUTION"):
+    from git_attribution import install
+    install(os.environ["AIDW_GIT_ATTRIBUTION"])
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills" / "ai-dev-workflow"
@@ -221,26 +227,83 @@ def _force_remove(func, path, exc):
         pass  # it disappeared after the callback started
 
 
-class WorkflowTestCase(unittest.TestCase):
-    """Each test gets a fresh git repository and an isolated AIDevWorkflow home."""
+_git_seed = None
+
+
+def _clean_repository(destination: Path) -> None:
+    """Copy a private seed per test, including independent Git metadata and objects."""
+    global _git_seed
+    if _git_seed is None:
+        seed = tempfile.TemporaryDirectory(prefix="aidw-git-seed-")
+        path = Path(seed.name)
+        try:
+            git(path, "init", "-q")
+            git(path, "config", "user.email", "test@example.com")
+            git(path, "config", "user.name", "Test")
+            git(path, "config", "commit.gpgsign", "false")
+            (path / "app.py").write_text("print('hello')\n", encoding="utf-8")
+            git(path, "add", "-A")
+            git(path, "commit", "-q", "-m", "init")
+        except BaseException:
+            seed.cleanup()
+            raise
+        atexit.register(seed.cleanup)
+        _git_seed = seed
+    shutil.copytree(_git_seed.name, destination, symlinks=True)
+
+
+_workflow_seeds = {}
+
+
+def use_seed(case, key, build):
+    """Own immutable fixture bytes. Never share a mutable tree, account, handle or lock.
+    Only use on a pristine lazy fixture, and never cache a guard-removal execution."""
+    if "repo" in vars(case) or os.environ.get("AIDW_MUTATION_TEST") or not case.AUTO_TRUST:
+        build()
+        return
+    if key not in _workflow_seeds:
+        from aidw.infra.gitutil import WorkspaceSession
+        case._seed_workspace = WorkspaceSession.open(case.repo)
+        try:
+            build()
+        finally:
+            del case._seed_workspace
+        files = []
+        for path in case.repo.rglob("*"):
+            name = path.relative_to(case.repo)
+            if ".git" == name.parts[0] and "aidw-locks-v2" in name.parts:
+                continue
+            if path.is_symlink() or path.name.endswith((".lock", ".recovery")):
+                raise AssertionError("Unsafe workflow seed")
+            if path.is_file():
+                files.append((name, path.read_bytes(), stat.S_IMODE(path.stat().st_mode)))
+        _workflow_seeds[key] = tuple(files)
+        return
+    dest = case.tmp / "repo"
+    dest.mkdir()
+    for name, data, mode in _workflow_seeds[key]:
+        path = dest / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        path.chmod(mode)
+    for name in ("refs/heads", "refs/tags", "objects/pack", "objects/info"):
+        (dest / ".git" / name).mkdir(parents=True, exist_ok=True)
+    case.repo = dest
+
+
+class FilesystemTestCase(unittest.TestCase):
+    """An isolated home and a filesystem workspace, provisioned only if the test uses it."""
 
     # The trust gate (F2.6.2) is real in every test; this fixture only confirms each command through the real store
     # first, so tests about other behavior need no confirmation step. Trust tests set it to False.
     AUTO_TRUST = True
 
     def setUp(self) -> None:
+        # Some tests deliberately tear down and recreate the fixture on the same instance.
+        self.__dict__.pop("repo", None)
         self.tmp = Path(tempfile.mkdtemp(prefix="aidw-test-"))
-        self.repo = self.tmp / "repo"
-        self.repo.mkdir()
-        git(self.repo, "init", "-q")
-        git(self.repo, "config", "user.email", "test@example.com")
-        git(self.repo, "config", "user.name", "Test")
-        git(self.repo, "config", "commit.gpgsign", "false")
-        (self.repo / "app.py").write_text("print('hello')\n", encoding="utf-8")
-        git(self.repo, "add", "-A")
-        git(self.repo, "commit", "-q", "-m", "init")
         self.home = self.tmp / "home"
-        self.home.mkdir()
+        self._create_fixture_home()
         self._env = mock.patch.dict(os.environ, {
             "AI_DEV_WORKFLOW_HOME": str(self.home / ".ai-dev-workflow"),
             "AI_DEV_WORKFLOW_AGENT": "test-agent",
@@ -252,6 +315,18 @@ class WorkflowTestCase(unittest.TestCase):
         if self.AUTO_TRUST:
             self._gate = mock.patch.object(api, "_trust_gate", self._confirming_gate(api._trust_gate))
             self._gate.start()
+
+    def _create_fixture_home(self) -> None:
+        self.home.mkdir()
+
+    @cached_property
+    def repo(self) -> Path:
+        path = self.tmp / "repo"
+        self._prepare_workspace(path)
+        return path
+
+    def _prepare_workspace(self, path: Path) -> None:
+        path.mkdir()
 
     @staticmethod
     def _confirming_gate(real):
@@ -287,7 +362,9 @@ class WorkflowTestCase(unittest.TestCase):
     def wf(self, command: str, *args: str, expect: int | None = 0) -> str:
         out, err = io.StringIO(), io.StringIO()
         argv = [command, "--repo", str(self.repo), *args]
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        selected = getattr(self, "_seed_workspace", None)
+        request = selected.operation() if selected else contextlib.nullcontext()
+        with request, contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = workflow.main(argv)
         text = out.getvalue() + err.getvalue()
         if expect is not None:
@@ -318,6 +395,13 @@ class WorkflowTestCase(unittest.TestCase):
 
     def state(self) -> dict:
         return json.loads((self.task / "state.json").read_text(encoding="utf-8"))
+
+
+class WorkflowTestCase(FilesystemTestCase):
+    """Workflow integration fixture. Provision a real Git checkout when the test first needs it."""
+
+    def _prepare_workspace(self, path: Path) -> None:
+        _clean_repository(path)
 
     def init(self, checks: list | None = None, commit: str = "all") -> None:
         config = self.tmp / "config.json"
@@ -354,12 +438,24 @@ class WorkflowTestCase(unittest.TestCase):
         self.wf("stage", "favorites", "PLAN_APPROVAL")
         self.wf("approve", "favorites", "plan", "--evidence", "Plan approved, go ahead")
 
-    def implement_and_test(self) -> None:
+    def implement_and_test(self, *, stage_app: bool = False) -> None:
         self.wf("preflight", "favorites")
         self.write("app.py", "FAVORITES = set()\nprint('hello')\n")
+        if stage_app:
+            git(self.repo, "add", "app.py")
         self.wf("step", "favorites", "S1", "done")
         self.wf("stage", "favorites", "TESTING")
         self.wf("run", "favorites", "unit")
         text = (self.task / "verification.md").read_text(encoding="utf-8")
         text = text.replace("|------|--------|----------|\n", "|------|--------|----------|\n" + MATRIX_ROWS)
         self.write(".ai-dev-workflow/tasks/favorites/verification.md", text)
+
+
+class WorkspaceTestCase(FilesystemTestCase):
+    """Test real record locking below the engine's Git-binding entry point."""
+
+    def _prepare_workspace(self, path: Path) -> None:
+        super()._prepare_workspace(path)
+        admin = path / ".git"
+        admin.mkdir()
+        (admin / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")

@@ -51,4 +51,3 @@ def read_project_metadata(repo: Path, names: Sequence[str], limit: int) -> Dict[
         if kind != "absent":
             found[name] = (kind, payload)
     return found
-

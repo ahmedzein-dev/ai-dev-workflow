@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import FILLED_PLAN, FILLED_SPEC, PY, WorkflowTestCase
+from helpers import FilesystemTestCase, FILLED_PLAN, FILLED_SPEC, PY, WorkflowTestCase
 from aidw import api
 from aidw.core import checks as core_checks
 from aidw.core import environment as env
@@ -34,7 +34,26 @@ def sha(data: bytes) -> str:
 
 
 class EvidenceCase(WorkflowTestCase):
+    def _create_fixture_home(self) -> None:
+        if not NT:
+            return super()._create_fixture_home()
+        from aidw.store import windows_logs
+        # Temporary paths may use an 8.3 alias. Canonicalize only the synthetic home.
+        self.home = self.tmp.resolve(strict=True) / "home"
+        windows_logs.create_directory(self.home)
+        # Keep the shared app parent private too. Windows Python 3.13 mkdir(0o700)
+        # can grant SYSTEM and Administrators rights absent on this user-only fixture.
+        with windows_logs.protected_path(self.home, directory=True) as (_, profile):
+            windows_logs.create_directory(self.home / ".ai-dev-workflow", profile)
+
     def to_testing(self, command: str | None = None) -> None:
+        if command is None:
+            from helpers import use_seed
+            use_seed(self, "environment-testing", lambda: self._setup_evidence(command))
+        else:
+            self._setup_evidence(command)
+
+    def _setup_evidence(self, command):
         check = {"id": "unit", "name": "unit", "command": command or f'"{PY}" -c "print(\'hello\')"', "required": True}
         self.init(checks=[check])
         self.new_task()
@@ -96,7 +115,7 @@ class EnvironmentPureTest(unittest.TestCase):
         self.assertIsNone(env.environment_record(None, {})["head"])
 
 
-class MetadataReaderTest(WorkflowTestCase):
+class MetadataReaderTest(FilesystemTestCase):
     def read(self, name: str):
         return metadata.read_metadata_file(self.repo, name, env.MAX_FILE_BYTES)
 
@@ -380,7 +399,10 @@ class RetentionTest(EvidenceCase):
     def test_twenty_five_runs_keep_the_newest_twenty_across_tasks_and_spare_foreign_entries(self) -> None:
         self.init()
         directory = self.log_directory()
-        directory.mkdir(parents=True, mode=0o700)
+        if NT:
+            self.assertEqual(directory, logs.log_directory(self.repo))
+        else:
+            directory.mkdir(parents=True, mode=0o700)
         (directory / "notes.txt").write_text("mine", encoding="utf-8")
         (directory / "subdir.log").mkdir()
         names = [self.make(i) for i in range(25)]
@@ -514,11 +536,16 @@ class WindowsPermissionTest(EvidenceCase):
             return
         # Windows: use the real account home (the fixture's stand-in home is stopped for this test).
         self._account.stop()
+        written = None
         try:
+            from aidw.store import windows_logs
             profile = Path(os.path.realpath(str(trust_store.account_home())))
+            # Distinguish a profile ACL rejection from a later log-directory failure.
+            windows_logs.validate_path(profile, directory=True)
             record = logs.write_log(self.repo, "favorites", "unit", "hello\n", False, "0" * 64)
             directory = logs.log_directory(self.repo)
             path = directory / record["file"]
+            written = path
             allowed = self.rights(profile)
             self.assertTrue(str(directory).lower().startswith(str(profile).lower()))
             self.assert_no_broader(self.rights(directory), allowed, "log directory")
@@ -528,8 +555,8 @@ class WindowsPermissionTest(EvidenceCase):
                 self.assert_no_broader(self.rights(ancestor), allowed, "log ancestor " + ancestor.name)
         finally:
             self._account.start()
-            for leftover in list(logs.log_directory(self.repo).glob("*.log")) if NT else []:
-                leftover.unlink()
+            if written is not None:
+                written.unlink(missing_ok=True)
 
 
 class StepWarningTest(WorkflowTestCase):

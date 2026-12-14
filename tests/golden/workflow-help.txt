@@ -162,7 +162,7 @@ options:
   --rollback BACKUP_ID  Restore a verified backup if no later state edit occurred.
 
 === workflow.py discover --help ===
-usage: workflow.py discover [-h] [--repo REPO] [--agent AGENT] [--json] [--inspected [INSPECTED ...]] [--summary SUMMARY] task
+usage: workflow.py discover [-h] [--repo REPO] [--agent AGENT] [--json] [--inspected [INSPECTED ...]] [--summary SUMMARY] [--repair-index N] [--replacement PATH] task
 
 positional arguments:
   task
@@ -175,6 +175,10 @@ options:
   --inspected [INSPECTED ...]
                         Paths you inspected (code, standards, related features).
   --summary SUMMARY     Goal, scope, exclusions and affected areas, in a few sentences.
+  --repair-index N      Repair an invalid stored path at the given one-based position. Repeat for
+                        multiple paths.
+  --replacement PATH    Replacement for each selected position. Omit to remove the selected
+                        entries.
 
 === workflow.py detect --help ===
 usage: workflow.py detect [-h] [--repo REPO] [--agent AGENT] [--json]
@@ -228,7 +232,7 @@ options:
   --json         Machine-readable output where supported.
 
 === workflow.py approve --help ===
-usage: workflow.py approve [-h] [--repo REPO] [--agent AGENT] [--json] (--interactive | --evidence EVIDENCE) [--by BY] task {spec,plan}
+usage: workflow.py approve [-h] [--repo REPO] [--agent AGENT] [--json] (--interactive | --evidence EVIDENCE | --check) [--by BY] task {spec,plan}
 
 positional arguments:
   task
@@ -241,6 +245,7 @@ options:
   --json               Machine-readable output where supported.
   --interactive        Review and confirm locally (A1, unverified operator).
   --evidence EVIDENCE  The user's own words approving this version.
+  --check              Show approval readiness without recording anything.
   --by BY              Who approved, only if the user said so (default: user).
 
 === workflow.py amendment --help ===
@@ -353,8 +358,8 @@ options:
   --blocked REASON      Record that the check cannot run here, and why.
   --not-applicable REASON
                         Record that a conditional check does not apply, and why.
-  --keep-log            Also keep this run's redacted output in a log file outside the project
-                        (off by default).
+  --keep-log            Keep redacted output from a command result outside the project. Excludes
+                        built-in, baseline, blocked and not-applicable runs.
   --also TASKS          Run the check once and record the result in these tasks too (comma-
                         separated); each task is validated before and under its own lock before
                         its entry is recorded.
@@ -398,7 +403,7 @@ options:
   --reason REASON
 
 === workflow.py decision --help ===
-usage: workflow.py decision [-h] [--repo REPO] [--agent AGENT] [--json] --text TEXT --evidence EVIDENCE [--by BY] task
+usage: workflow.py decision [-h] [--repo REPO] [--agent AGENT] [--json] [--text TEXT] [--evidence EVIDENCE] [--check] [--by BY] task
 
 positional arguments:
   task
@@ -410,6 +415,7 @@ options:
   --json               Machine-readable output where supported.
   --text TEXT
   --evidence EVIDENCE
+  --check              Show decision recording syntax without writing anything.
   --by BY
 
 === workflow.py check --help ===
@@ -581,3 +587,14 @@ options:
   --repo REPO           Path inside the project's git repository (default: current directory).
   --agent AGENT         Your agent name: claude-code, codex, gemini-cli, antigravity or other.
   --json                Machine-readable output where supported.
+
+=== workflow.py decisions present --help ===
+usage: workflow.py decisions present [-h] [--target TARGET] [--at-gate] scope
+
+positional arguments:
+  scope            set:ID or single:decision:ADR-ID
+
+options:
+  -h, --help       show this help message and exit
+  --target TARGET  Repeat decision:ADR-ID set members.
+  --at-gate        Record a displayed veto list in an interactive terminal.

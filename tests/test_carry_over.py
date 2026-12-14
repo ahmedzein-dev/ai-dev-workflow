@@ -21,8 +21,8 @@ class CarryOverTest(WorkflowTestCase):
 
     def amended(self, mutate=None, plan=FILLED_PLAN):
         """A task with S1 done, then an amendment of the spec and a plan approval; `mutate(state)` runs first."""
-        self.to_implementation()
-        self.implement_and_test()
+        from helpers import use_seed
+        use_seed(self, "carry-over-done", lambda: (self.to_implementation(), self.implement_and_test()))
         if mutate:
             path = self.task / "state.json"
             state = json.loads(path.read_text())

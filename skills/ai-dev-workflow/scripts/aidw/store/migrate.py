@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+from aidw.infra.text import mkdir, read_bytes
 import json
 import re
 import uuid
@@ -29,7 +30,7 @@ def _digest(data: bytes) -> str:
 
 def _read_state(path: Path, task: str, expected_schema: Optional[int] = None) -> Tuple[bytes, Dict[str, Any]]:
     try:
-        raw = path.read_bytes()
+        raw = read_bytes(path)
         state = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         raise WorkflowError(f"{path} cannot be read for migration; restore or inspect it before retrying.") from exc
@@ -75,8 +76,8 @@ def migrate_task(repo: Path, task: str, *, apply: bool = False,
             try:
                 if (folder / "manifest.json").is_symlink() or (folder / "state.json").is_symlink():
                     raise WorkflowError("The selected migration backup contains a symlink; inspect it.")
-                meta = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-                backup = (folder / "state.json").read_bytes()
+                meta = json.loads(read_bytes(folder / "manifest.json").decode())
+                backup = read_bytes(folder / "state.json")
             except (OSError, ValueError) as exc:
                 raise WorkflowError("The selected migration backup is incomplete or unreadable.") from exc
             if (not isinstance(meta, dict)
@@ -121,19 +122,19 @@ def migrate_task(repo: Path, task: str, *, apply: bool = False,
                     "backup_location": backup_location, "available": True, "changed": False,
                     "validation": {"source": "passed", "proposed": "passed"},
                     "message": "A registered migration is available; --apply requires explicit confirmation."}
-        backup_root.mkdir(mode=0o700, exist_ok=True)
+        mkdir(backup_root, exist_ok=True)
         local_ignore = backup_root / ".gitignore"
         if local_ignore.exists():
-            if local_ignore.read_text(encoding="utf-8") != "*\n":
+            if read_bytes(local_ignore).decode() != "*\n":
                 raise WorkflowError("Migration backup ignore rule differs from the expected local rule; inspect it.")
         else:
             write_text(local_ignore, "*\n")
         backup_id = uuid.uuid4().hex
         folder = backup_root / backup_id
-        folder.mkdir(mode=0o700)
+        mkdir(folder)
         backup_path = folder / "state.json"
         write_bytes(backup_path, raw)
-        if _digest(backup_path.read_bytes()) != _digest(raw):
+        if _digest(read_bytes(backup_path)) != _digest(raw):
             raise WorkflowError("Migration backup failed its integrity check; task state was not changed.")
         save_json(folder / "manifest.json", {
             "source_schema": schema, "target_schema": target_schema,

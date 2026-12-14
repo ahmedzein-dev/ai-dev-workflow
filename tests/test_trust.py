@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import workflow
-from helpers import PY, WorkflowTestCase
+from helpers import FilesystemTestCase, PY, WorkflowTestCase
 from aidw import api
 from aidw.core import checks as core_checks
 from aidw.core.command import join_command
@@ -290,7 +290,7 @@ class ReinterpretationTest(TrustCase):
         self.assertFalse(self.store_file().exists())
 
 
-class ReviewFindingsTest(TrustCase):
+class ExecutableResolutionTest(FilesystemTestCase):
     def test_a_relative_program_is_resolved_against_the_project_not_the_current_directory(self) -> None:
         if os.name == "nt":
             self.skipTest("POSIX scripts")
@@ -331,6 +331,8 @@ class ReviewFindingsTest(TrustCase):
         finally:
             os.chdir(cwd)
 
+
+class ReviewFindingsTest(TrustCase):
     def test_arguments_after_the_delimiter_without_check_or_command_are_refused(self) -> None:
         self.setup_checks()
         self.wf("trust", "--confirm", "0" * 16, "--evidence", "Owner", "--", "foo", expect=1)
@@ -392,25 +394,7 @@ class LiteralDelimiterTest(TrustCase):
         self.assertEqual(["--", "z"], json.loads(out.read_text(encoding="utf-8")))
 
 
-class IdentityTest(TrustCase):
-    def test_review_confirm_gate_and_executor_use_the_same_effective_command(self) -> None:
-        self.setup_checks(accepts_args=True, command=f'"{PY}" -c "import sys; print(sys.argv[1:])"')
-        for form, extra in (((), ()), (("--check", "unit", "--", "a b"), ("a b",))):
-            self.confirm(*form)
-            effective = trust_core.effective_command(self.repo, f'"{PY}" -c "import sys; print(sys.argv[1:])"', extra)
-            self.assertIn(effective.identity, self.entries())
-            self.assertEqual(api._trust_gate(self.repo, "unit", f'"{PY}" -c "import sys; print(sys.argv[1:])"',
-                                             list(extra)).identity, effective.identity)
-            seen = {}
-            with mock.patch.object(core_checks, "run_process", side_effect=lambda argv, **kw: seen.update(argv=argv) or
-                                   mock.Mock(returncode=0, output="", duration_s=0.0, error=None, timed_out=False,
-                                             output_truncated=False, output_bytes=0, output_sha256="",
-                                             leftover_terminated=False, cleanup_failed=False)):
-                core_checks.execute_detailed(self.repo, f'"{PY}" -c "import sys; print(sys.argv[1:])"', list(extra), 5,
-                                             expected=effective)
-            self.assertEqual(seen["argv"], effective.start_args())
-            self.assertEqual(tuple(seen["argv"][1:]), effective.tokens[1:])
-
+class CommandIdentityFilesystemTest(FilesystemTestCase):
     def test_the_guard_refuses_when_one_argument_differs_even_with_the_same_program(self) -> None:
         command = f'"{PY}" -c "x=1"'
         confirmed = trust_core.effective_command(self.repo, command, ["one"])
@@ -439,17 +423,46 @@ class IdentityTest(TrustCase):
         runner.assert_not_called()
         self.assertIn("changed after it was confirmed", result.error)
 
+    def test_the_identity_covers_program_and_every_token(self) -> None:
+        a = trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', [])
+        self.assertEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}"  -c   "x=1"', []).identity)
+        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', ["x"]).identity)
+        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "x=2"', []).identity)
+
+
+class IdentityTest(TrustCase):
+    def test_review_confirm_gate_and_executor_use_the_same_effective_command(self) -> None:
+        self.setup_checks(accepts_args=True, command=f'"{PY}" -c "import sys; print(sys.argv[1:])"')
+        for form, extra in (((), ()), (("--check", "unit", "--", "a b"), ("a b",))):
+            self.confirm(*form)
+            effective = trust_core.effective_command(self.repo, f'"{PY}" -c "import sys; print(sys.argv[1:])"', extra)
+            self.assertIn(effective.identity, self.entries())
+            self.assertEqual(api._trust_gate(self.repo, "unit", f'"{PY}" -c "import sys; print(sys.argv[1:])"',
+                                             list(extra)).identity, effective.identity)
+            seen = {}
+            with mock.patch.object(core_checks, "run_process", side_effect=lambda argv, **kw: seen.update(argv=argv) or
+                                   mock.Mock(returncode=0, output="", duration_s=0.0, error=None, timed_out=False,
+                                             output_truncated=False, output_bytes=0, output_sha256="",
+                                             leftover_terminated=False, cleanup_failed=False)):
+                core_checks.execute_detailed(self.repo, f'"{PY}" -c "import sys; print(sys.argv[1:])"', list(extra), 5,
+                                             expected=effective)
+            self.assertEqual(seen["argv"], effective.start_args())
+            self.assertEqual(tuple(seen["argv"][1:]), effective.tokens[1:])
+
     def test_an_unresolvable_program_is_refused_and_not_confirmable(self) -> None:
         self.setup_checks(command="no-such-program-aidw --flag")
         self.run_check("unit", expect=1)
         self.assertIn("cannot be confirmed", self.review())
         self.wf("trust", "--check", "unit", "--confirm", "0" * 16, "--evidence", "Owner", expect=1)
 
-    def test_the_identity_covers_program_and_every_token(self) -> None:
-        a = trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', [])
-        self.assertEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}"  -c   "x=1"', []).identity)
-        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "x=1"', ["x"]).identity)
-        self.assertNotEqual(a.identity, trust_core.effective_command(self.repo, f'"{PY}" -c "x=2"', []).identity)
+
+class ProjectKeyFilesystemTest(WorkflowTestCase):
+    def test_a_symbolic_linked_checkout_maps_to_one_key(self) -> None:
+        if os.name == "nt":
+            self.skipTest("symbolic links need privileges on Windows")
+        link = self.tmp / "repo-link"
+        link.symlink_to(self.repo)
+        self.assertEqual(trust_store.project_key(link), trust_store.project_key(self.repo))
 
 
 class StoreLocationTest(TrustCase):
@@ -523,13 +536,6 @@ class StoreLocationTest(TrustCase):
         inside.mkdir()
         with mock.patch("aidw.store.trust.account_home", return_value=inside):
             self.run_check("unit", expect=1)
-
-    def test_a_symbolic_linked_checkout_maps_to_one_key(self) -> None:
-        if os.name == "nt":
-            self.skipTest("symbolic links need privileges on Windows")
-        link = self.tmp / "repo-link"
-        link.symlink_to(self.repo)
-        self.assertEqual(trust_store.project_key(link), trust_store.project_key(self.repo))
 
     def test_unsafe_permissions_and_ownership_fail_closed(self) -> None:
         if os.name == "nt":

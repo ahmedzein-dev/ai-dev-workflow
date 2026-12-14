@@ -10,7 +10,7 @@ from typing import Any, Optional, Sequence
 from aidw.core.profile_activation import confirmed_profiles
 from aidw.errors import WorkflowError
 from aidw.infra.gitutil import change_set
-from aidw.infra.secrets import find_secrets
+from aidw.infra.secrets import redact_record_privacy
 from aidw.store.config import config_path
 
 
@@ -32,7 +32,7 @@ def inspect(repo: Path, state: dict[str, Any], *, prospective_paths: Sequence[st
     for profile in sorted(profiles, key=lambda item: item.id):
         for index, rule in enumerate(profile.data["minimum_depth"], 1):
             if rule["kind"] == "path":
-                evidence = ["[redacted path]" if not path.isprintable() or find_secrets(path) else path
+                evidence = ["[redacted path]" if not path.isprintable() else redact_record_privacy(path)
                             for path in sorted(paths) if fnmatchcase(path, rule["value"])]
             else:
                 evidence = [topic for topic in scope.get("topics", []) if topic == rule["value"]]

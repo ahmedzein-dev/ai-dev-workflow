@@ -35,7 +35,7 @@ class CounterTest(ScopedCase):
         self.wf("stage", "favorites", "AUDIT")
         metrics = self.state()["metrics"]
         self.assertEqual(2, len(metrics["consumed"]))
-        self.assertEqual({}, metrics["eliminated"])
+        self.assertEqual({}, metrics["eliminated"])  # mutation-witness
 
     def test_a_scoped_result_consumed_while_the_whole_fingerprint_differs_is_one_elimination_written_once(self):
         self.setup_scoped()

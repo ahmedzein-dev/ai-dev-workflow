@@ -14,12 +14,6 @@ from aidw.store.engineering import EngineeringStore
 CITATION = re.compile(r"spec:([^\s#]+)#(FR-[0-9]+)(?![0-9])")
 
 
-def _printable(text: str) -> str:
-    """Record text shown in `check` output: control and formatting characters (terminal escapes) become '?'."""
-    shown = "".join(c if c.isprintable() else "?" for c in text)
-    return shown if len(shown) <= 64 else shown[:61] + "..."
-
-
 def _order(record_id: str) -> tuple[int, int]:
     family, number = identity(record_id)
     return FAMILIES.index(family), number
@@ -51,8 +45,7 @@ def _edges(record: dict[str, Any]) -> list[tuple[str, str]]:
     return sorted(unique, key=lambda edge: (_order(edge[0]), edge[1]))
 
 
-def _load(repo: Path) -> tuple[dict[str, dict[str, Any]], list[str]]:
-    store = EngineeringStore(repo)
+def _load(store: EngineeringStore) -> tuple[dict[str, dict[str, Any]], list[str]]:
     records: dict[str, dict[str, Any]] = {}
     unreadable = []
     for family in FAMILIES:
@@ -68,7 +61,11 @@ def _load(repo: Path) -> tuple[dict[str, dict[str, Any]], list[str]]:
 
 def index(repo: Path) -> dict[str, Any]:
     """Every record with outgoing and incoming references; edges to missing records are marked dangling."""
-    return _index(*_load(repo))
+    return index_for_store(EngineeringStore(repo))
+
+
+def index_for_store(store: EngineeringStore) -> dict[str, Any]:
+    return _index(*_load(store))
 
 
 def _index(records: dict[str, dict[str, Any]], unreadable: list[str]) -> dict[str, Any]:
@@ -103,9 +100,10 @@ def refs(repo: Path, record_id: str) -> dict[str, Any]:
     raise WorkflowError("Engineering record was not found.")
 
 
-def problems(repo: Path) -> list[str]:
+def problems(store: EngineeringStore) -> list[str]:
     """Consistency errors for `check`: dangling IDs, dangling spec citations, unreadable families."""
-    records, unreadable = _load(repo)
+    repo = store.repo
+    records, unreadable = _load(store)
     result = _index(records, unreadable)
     found = [f"engineering: {edge['from']} references {edge['to']} ({edge['via']}), which does not exist."
              for edge in result["dangling"]]
@@ -114,14 +112,17 @@ def problems(repo: Path) -> list[str]:
         source = records[rid]["fields"].get("source")
         for task, item in CITATION.findall(source if isinstance(source, str) else ""):
             if not SLUG_RE.fullmatch(task):
-                found.append(f"engineering: {rid} cites spec:{_printable(task)}#{item}, which is not a valid "
-                             "task name (lowercase letters, digits and hyphens).")
+                found.append(f"engineering: {rid} has an invalid task name in a spec source citation.")
                 continue
             if task not in specs:
-                specs[task] = spec_items(repo, task)
+                try:
+                    specs[task] = spec_items(repo, task)
+                except (OSError, ValueError, WorkflowError):
+                    specs[task] = ()
+                    found.append(f"engineering: a cited specification for {rid} could not be read.")
             if specs[task] is None:
                 found.append(f"engineering: {rid} cites spec:{task}#{item}, but task '{task}' has no spec.md.")
-            elif item not in specs[task]:
+            elif isinstance(specs[task], list) and item not in specs[task]:
                 found.append(f"engineering: {rid} cites spec:{task}#{item}, but that spec has no {item}.")
     found += [f"engineering: {family} records cannot be read; reference check incomplete."
               for family in result["unreadable"]]
