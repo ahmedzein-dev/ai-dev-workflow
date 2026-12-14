@@ -303,7 +303,7 @@ class FilesystemTestCase(unittest.TestCase):
         self.__dict__.pop("repo", None)
         self.tmp = Path(tempfile.mkdtemp(prefix="aidw-test-"))
         self.home = self.tmp / "home"
-        self.home.mkdir()
+        self._create_fixture_home()
         self._env = mock.patch.dict(os.environ, {
             "AI_DEV_WORKFLOW_HOME": str(self.home / ".ai-dev-workflow"),
             "AI_DEV_WORKFLOW_AGENT": "test-agent",
@@ -315,6 +315,9 @@ class FilesystemTestCase(unittest.TestCase):
         if self.AUTO_TRUST:
             self._gate = mock.patch.object(api, "_trust_gate", self._confirming_gate(api._trust_gate))
             self._gate.start()
+
+    def _create_fixture_home(self) -> None:
+        self.home.mkdir()
 
     @cached_property
     def repo(self) -> Path:

@@ -34,6 +34,15 @@ def sha(data: bytes) -> str:
 
 
 class EvidenceCase(WorkflowTestCase):
+    def _create_fixture_home(self) -> None:
+        if not NT:
+            return super()._create_fixture_home()
+        from aidw.store import windows_logs
+        # Temporary paths may use an 8.3 alias. Canonicalize only the synthetic home.
+        self.home = self.tmp.resolve(strict=True) / "home"
+        windows_logs.create_directory(self.home)
+        windows_logs.validate_path(self.home, directory=True)
+
     def to_testing(self, command: str | None = None) -> None:
         if command is None:
             from helpers import use_seed
@@ -521,11 +530,16 @@ class WindowsPermissionTest(EvidenceCase):
             return
         # Windows: use the real account home (the fixture's stand-in home is stopped for this test).
         self._account.stop()
+        written = None
         try:
+            from aidw.store import windows_logs
             profile = Path(os.path.realpath(str(trust_store.account_home())))
+            # Distinguish a profile ACL rejection from a later log-directory failure.
+            windows_logs.validate_path(profile, directory=True)
             record = logs.write_log(self.repo, "favorites", "unit", "hello\n", False, "0" * 64)
             directory = logs.log_directory(self.repo)
             path = directory / record["file"]
+            written = path
             allowed = self.rights(profile)
             self.assertTrue(str(directory).lower().startswith(str(profile).lower()))
             self.assert_no_broader(self.rights(directory), allowed, "log directory")
@@ -535,8 +549,8 @@ class WindowsPermissionTest(EvidenceCase):
                 self.assert_no_broader(self.rights(ancestor), allowed, "log ancestor " + ancestor.name)
         finally:
             self._account.start()
-            for leftover in list(logs.log_directory(self.repo).glob("*.log")) if NT else []:
-                leftover.unlink()
+            if written is not None:
+                written.unlink(missing_ok=True)
 
 
 class StepWarningTest(WorkflowTestCase):
