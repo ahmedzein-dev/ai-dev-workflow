@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 from unittest import mock
 
@@ -22,6 +23,8 @@ from helpers import FILLED_PLAN, FILLED_SPEC, SKILL, WorkflowTestCase
 # helpers puts the skill's scripts folder on sys.path, so these import the working copy's engine and installer.
 import install
 import workflow
+from aidw import api
+from aidw.cli import main as engine_cli
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 UPDATE_ENV = "AIDW_UPDATE_GOLDEN"
@@ -62,6 +65,31 @@ def normalize(text: str, tmp: Path | None = None) -> str:
     return text.replace("optional arguments:", "options:")  # Python 3.9 vs 3.10+
 
 
+class ParserReuseTest(unittest.TestCase):
+    def test_repeated_dispatch_isolates_defaults_and_preserves_fresh_parser_output(self) -> None:
+        selections = []
+
+        def collect(*, repo, ids):
+            selections.append(tuple(ids))
+            ids.append("handler-mutation")
+            return {"selection": selections[-1]}
+
+        forms = [
+            (["profiles"], 0),
+            (["profiles", "--profile", "first", "--profile", "second"], 0),
+            (["profiles"], 0),
+            (["profiles", "--unknown-option"], 2),
+            (["profiles", "--help"], 0),
+            (["--version"], 0),
+        ]
+        with mock.patch.object(api, "inspect_profile_selection", side_effect=collect):
+            reused = [capture(workflow.main, argv, code) for argv, code in forms]
+            with mock.patch.object(engine_cli, "_cli_parser", engine_cli.build_parser):
+                fresh = [capture(workflow.main, argv, code) for argv, code in forms]
+        self.assertEqual(fresh, reused)
+        self.assertEqual([(), ("first", "second"), ()] * 2, selections)
+
+
 class GoldenTestCase(WorkflowTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -99,6 +127,8 @@ class HelpGoldenTest(GoldenTestCase):
         parts = ["=== workflow.py --help ===\n" + capture(workflow.main, ["--help"])]
         for name in subcommands(workflow.build_parser()):
             parts.append(f"=== workflow.py {name} --help ===\n" + capture(workflow.main, [name, "--help"]))
+        parts.append("=== workflow.py decisions present --help ===\n" +
+                     capture(workflow.main, ["decisions", "present", "--help"]))
         self.assertGolden("workflow-help.txt", "\n".join(parts))
 
     def test_install_help(self) -> None:

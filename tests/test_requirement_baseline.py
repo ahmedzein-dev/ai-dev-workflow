@@ -1,12 +1,13 @@
 """Requirement baseline: size bound, derived target status, report and spec-approval binding."""
 from __future__ import annotations
 
+import unittest
 import argparse
 import contextlib
 import json
 from unittest.mock import patch
 
-from helpers import FILLED_SPEC, WorkflowTestCase
+from helpers import FILLED_SPEC, FilesystemTestCase, WorkflowTestCase, WorkspaceTestCase
 from aidw import api
 from aidw.cli.commands import cmd_approve
 from aidw.core import baseline
@@ -25,7 +26,7 @@ def requirement(statement: str = "Respond within the budget", kind: str = "non-f
     return {"statement": statement, "kind": kind, "source": "Owner request", "priority": "high"}
 
 
-class BaselineLimitTest(WorkflowTestCase):
+class BaselineLimitTest(WorkspaceTestCase):
     def test_limits_match_the_existing_review_limits(self):
         path = self.repo / "limit.md"
         for body, accepted in ((b"a" * baseline.MAX_BYTES, True), (b"a" * (baseline.MAX_BYTES + 1), False),
@@ -38,23 +39,8 @@ class BaselineLimitTest(WorkflowTestCase):
                     read_review_text(self.repo, path)
             self.assertEqual(accepted, baseline.usage(body)["within_limits"])
 
-    def test_usage_warns_from_eighty_percent(self):
-        self.assertFalse(baseline.usage(b"a\n" * 799)["warning"])
-        self.assertTrue(baseline.usage(b"a\n" * 800)["warning"])
-        self.assertEqual({"bytes": 0, "lines": 0}, {k: baseline.usage(None)[k] for k in ("bytes", "lines")})
-
-    def test_guard_refuses_only_enlarging_writes_past_the_limit(self):
-        big = b"a\n" * (baseline.MAX_LINES + 5)
-        baseline.write_guard(b"a\n" * 10, None)
-        with self.assertRaisesRegex(WorkflowError, "approval review limit"):
-            baseline.write_guard(big, b"a\n" * 10)
-        baseline.write_guard(big[:-2], big)
-        baseline.write_guard(big, big)
-        with self.assertRaisesRegex(WorkflowError, "requirements edit"):
-            baseline.write_guard(big + b"a", big)
-
     def test_store_guard_leaves_file_unchanged_and_allows_shrinking(self):
-        store = EngineeringStore(self.repo)
+        store = EngineeringStore.for_workspace(self.repo.resolve())
         first = store.create("REQ", requirement(WORDS * 1200))
         second = store.create("REQ", requirement(WORDS * 1200))
         path = self.repo / baseline.PATH
@@ -396,9 +382,7 @@ class SpecBindingTest(WorkflowTestCase):
                 pass
 
 
-class ReviewReadabilityTest(WorkflowTestCase):
-    """The write guard and the report apply the same character rule as read_review_text."""
-
+class ReviewTextFilesystemTest(FilesystemTestCase):
     SAMPLES = ("plain text", "café ≤ 200 ms", "tab\tand\nnewline", "non breaking", "zero​width",
                "line separator", "delete\x7f", "escape\x1b[2J", "bidi‮override")
 
@@ -414,6 +398,10 @@ class ReviewReadabilityTest(WorkflowTestCase):
                     accepted = False
                 self.assertEqual(accepted, baseline.offending(text) == 0)
                 self.assertEqual(accepted, baseline.issue(text.encode("utf-8")) is None)
+
+
+class ReviewReadabilityTest(WorkflowTestCase):
+    """The write guard and the report apply the same character rule as read_review_text."""
 
     def test_write_refused_before_storing_and_repair_allowed(self):
         self.wf("requirements", "create", "--statement", "Respond within 200 ms", "--kind", "functional",
@@ -454,7 +442,7 @@ class BindingCliAndScopeTest(WorkflowTestCase):
         self.review_spec()
         self.wf("stage", "favorites", "SPEC_APPROVAL")
         self.args = argparse.Namespace(task="favorites", document="spec", repo=str(self.repo), agent="codex",
-                                       interactive=True, by=None, evidence=None)
+                                       interactive=True, by=None, evidence=None, check=False)
 
     def interactive(self, respond):
         with patch("sys.stdin.isatty", return_value=True), patch("sys.stdout.isatty", return_value=True), \
@@ -477,7 +465,7 @@ class BindingCliAndScopeTest(WorkflowTestCase):
         self.interactive(lambda _: api._review_context(self.repo, "favorites", "spec").confirmation)
         self.assertEqual(1, self.state()["approvals"]["spec"]["baseline_version"])
 
-    def test_not_applicable_takes_no_engineering_lock(self):
+    def test_not_applicable_locks_empty_store_without_creating_records(self):
         labels = []
         real = lock._acquire
 
@@ -488,6 +476,23 @@ class BindingCliAndScopeTest(WorkflowTestCase):
                 yield
         with patch.object(lock, "_acquire", logged):
             self.wf("approve", "favorites", "spec", "--evidence", "Approve spec v1")
-        self.assertNotIn("task 'engineering/store'", labels)
+        self.assertEqual(["task 'favorites'", "task 'engineering/store'"], labels)
         self.assertFalse((self.repo / ".ai-dev-workflow/engineering").exists())
         self.assertNotIn("baseline_scope", self.state()["approvals"]["spec"])
+
+
+class BaselineUsageTest(unittest.TestCase):
+    def test_usage_warns_from_eighty_percent(self):
+        self.assertFalse(baseline.usage(b"a\n" * 799)["warning"])
+        self.assertTrue(baseline.usage(b"a\n" * 800)["warning"])
+        self.assertEqual({"bytes": 0, "lines": 0}, {k: baseline.usage(None)[k] for k in ("bytes", "lines")})
+
+    def test_guard_refuses_only_enlarging_writes_past_the_limit(self):
+        big = b"a\n" * (baseline.MAX_LINES + 5)
+        baseline.write_guard(b"a\n" * 10, None)
+        with self.assertRaisesRegex(WorkflowError, "approval review limit"):
+            baseline.write_guard(big, b"a\n" * 10)
+        baseline.write_guard(big[:-2], big)
+        baseline.write_guard(big, big)
+        with self.assertRaisesRegex(WorkflowError, "requirements edit"):
+            baseline.write_guard(big + b"a", big)

@@ -37,6 +37,8 @@ class EligibilityHookTest(DecisionApprovalTestCase):
         delegated = eligible_adr(self.store, "delegated")
         cleared = decisions.classify(self.store, delegated["id"], delegated["revision"], "consequential",
                                      reason="No D-023 test applies after review.")
+        decisions.policy_init(self.store)
+        self.approve(self.review(decisions.POLICY_SCOPE, ()))
         decisions.classify(self.store, delegated["id"], cleared["revision"], "delegated", reason="Naming only.",
                            policy={"exists": True, "status": "current"})
         conflicted = eligible_adr(self.store, "conflicted",

@@ -57,13 +57,13 @@ See [TARGET_ARCHITECTURE.md §4.4–4.6](../TARGET_ARCHITECTURE.md).
 | F2.1.2 | In-process event system (emit on stage, approval, check, step) feeding the event log and later analytics | P1 | S | F2.1.1 |  |
 | E2.2 | **Enforcement layers** | | | | |
 | F2.2.1 | Optional git pre-commit hook: `install-hook` / `uninstall-hook`; no-op without an active task; blocks commits of code changes made outside IMPLEMENTATION/FIXING | P1 | M | E1.0 |  |
-| F2.2.2 | CI recipe: GitHub Actions workflow running `check` and `outcome` on task records, failing on inconsistencies MVP recipe does not verify the event chain; that part moves to F2.4.1 (D-047, D-048). | P1 | S | F1.0.4 | ✔ |
+| F2.2.2 | Baseline GitHub Actions recipe runs `check` and `outcome` on task records, plus TD-42 divergence detection, provenance validation and actionable refusals. Event-chain verification remains F2.4.1. Protected signed verification is deferred under D-049. | P1 | S | F1.0.4 | ✔ |
 | F2.2.3 | Agent hooks review: native Windows Claude hook (TD-18); scoped hooks for other agents only where the vendor offers them, otherwise documented as not available | P1 | M | — |  |
 | F2.2.4 | Scope warning: changed files outside the plan's Affected Areas are listed for the audit | P2 | M | E1.4 |  |
 | E2.3 | **Approval channels** | | | | |
 | F2.3.1 | Approval `channel` and identity fields; A1 user CLI approval with version, hash and diff against the previous snapshot | P0 | M | E1.0 | ✔ |
-| F2.3.2 | A2/A3 signed approval receipts and verification in `check` and CI | P2 | M | F2.3.1 | ✔ |
-| F2.3.3 | Minimum trust level per gate in project policy | P2 | S | F2.3.1 | ✔ |
+| F2.3.2 | A2/A3 signed approval receipts and verification in `check` and CI. D-049: deferred from default MVP. Isolated candidate remains Blocked and DEP-4 postponed. | P2 | M | F2.3.1 | |
+| F2.3.3 | Minimum trust level per gate in project policy. D-049: deferred advanced capability. | P2 | S | F2.3.1 | |
 | E2.4 | **Checkpoint and recovery** | | | | |
 | F2.4.1 | `events.jsonl` append-only log with a hash chain; `check` verifies it; history migrated on next write Also: the CI recipe (F2.2.2) verifies the event chain, and the security suite (F2.6.3) includes the broken-chain case. Deferred by D-048; Phase 6 and Phase 9 keep depending on it. | P0 | M | F2.1.2 |  |
 | F2.4.2 | Corruption detection and guided recovery (from git history or migration backups) Also: the security suite includes guided recovery from a corrupted event log. Deferred by D-048. | P1 | M | F2.4.1 |  |
@@ -74,7 +74,7 @@ See [TARGET_ARCHITECTURE.md §4.4–4.6](../TARGET_ARCHITECTURE.md).
 | E2.6 | **Security** | | | | |
 | F2.6.1 | Threat model document (assets, actors, entry points, prevented vs detected) | P0 | M | — | ✔ |
 | F2.6.2 | Local trust store for check commands (confirm on first use and after any change) | P0 | M | E1.0 | ✔ |
-| F2.6.3 | Security test suite: forged approval, edited state, stale-evidence replay, unconfirmed command, path traversal, ReDoS limits The broken-chain case is not part of the MVP suite; it moves to F2.4.1 and guided recovery to F2.4.2 (D-048). Also: shell-syntax check commands (TD-32), analyzer output whose exit code its diagnostics do not explain (TD-33) and invalid `check:<id>` references are security cases. | P0 | M | F2.3.2, F2.3.3, F2.5.1, F2.5.2, F2.5.3, F2.6.1, F2.6.2 | ✔ |
+| F2.6.3 | Security test suite: forged approval, edited state, stale-evidence replay, unconfirmed command, path traversal, ReDoS limits The broken-chain case is not part of the MVP suite; it moves to F2.4.1 and guided recovery to F2.4.2 (D-048). Also: shell-syntax check commands (TD-32), analyzer output whose exit code its diagnostics do not explain (TD-33) and invalid `check:<id>` references are security cases. | P0 | M | F2.5.1, F2.5.2, F2.5.3, F2.6.1, F2.6.2 | ✔ |
 | E2.7 | **Engineering record store** (strategic integration) | | | | |
 | F2.7.1 | Project-level record store in `.ai-dev-workflow/engineering/`: typed records with IDs (`OBJ`, `REQ`, `CON`, `ASM`, `Q`, `ADR`, `CMP`, `DGM`, `EST`, `RES`, `MET`), `refs` links, schema, migration | P0 | M | E1.0 | ✔ |
 | F2.7.2 | Generic hash-bound approvals for any approvable document (decisions, requirement baselines, design packages) and **decision-set** approvals (one user approval covering a listed set, each item hashed) | P0 | M | F2.7.1, F2.3.1 | ✔ |

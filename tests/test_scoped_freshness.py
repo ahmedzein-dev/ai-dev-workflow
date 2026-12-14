@@ -15,6 +15,13 @@ WORDS = "Owner: unit depends on lib and pubspec only; docs on the docs folder"
 
 class ScopedCase(ContextCase):
     def setup_scoped(self, checks=None, declare=True, rows=None) -> None:
+        from helpers import use_seed
+        if checks is None and rows is None:
+            use_seed(self, ("scoped", declare), lambda: self._scoped(None, declare, None))
+        else:
+            self._scoped(checks, declare, rows)
+
+    def _scoped(self, checks, declare, rows):
         self.write("lib/a.dart", "a\n")
         self.write("docs/note.md", "n\n")
         self.write("pubspec.yaml", "name: demo\n")
@@ -91,7 +98,7 @@ class ScopedFreshnessTest(ScopedCase):
         self.setup_scoped()
         self.assertEqual({"unit": "fresh", "docs": "fresh"}, self.freshness())
         self.write("docs/note.md", "edited\n")                              # EC-3: unrelated to unit
-        self.assertEqual({"unit": "fresh", "docs": "stale"}, self.freshness())
+        self.assertEqual({"unit": "fresh", "docs": "stale"}, self.freshness())  # mutation-witness
         self.write("lib/a.dart", "edited\n")
         self.assertEqual({"unit": "stale", "docs": "stale"}, self.freshness())
 
@@ -134,7 +141,7 @@ class ScopedFreshnessTest(ScopedCase):
         self.write_config(data)
         self.wf("run", "favorites", "unit")
         self.write("docs/note.md", "edited\n")                              # outside the declaration, but it is not approved
-        self.assertEqual("stale", self.freshness()["unit"])
+        self.assertEqual("stale", self.freshness()["unit"])  # mutation-witness
         self.assertIn("no matching owner approval record", self.wf("status", "favorites"))
 
     def test_a_declaration_edited_after_approval_no_longer_matches_its_record(self):
@@ -146,6 +153,16 @@ class ScopedFreshnessTest(ScopedCase):
         self.write("docs/note.md", "edited\n")
         self.assertEqual("stale", self.freshness()["unit"])
 
+    def test_a_declaration_changed_to_another_scope_after_approval_is_not_used(self):  # AC-18: record digest guard
+        self.setup_scoped()
+        data = self.config()
+        data["checks"][0]["depends_on"] = ["docs/**"]         # not what the owner approved (lib/**,pubspec.yaml)
+        self.write_config(data)
+        self.wf("run", "favorites", "unit")
+        self.write("lib/a.dart", "edited\n")                   # outside the edited scope, inside the approved one
+        self.assertEqual("stale", self.freshness()["unit"])  # mutation-witness
+        self.assertIn("no matching owner approval record", self.wf("status", "favorites"))
+
     def test_a_self_consistent_edit_of_declaration_and_record_is_not_prevented(self):  # FR-10: stated limitation
         self.setup_scoped(declare=False)
         from aidw.core import scope
@@ -153,6 +170,7 @@ class ScopedFreshnessTest(ScopedCase):
         data["checks"][0]["depends_on"] = ["lib/**"]
         decl = scope.declaration_of(data["checks"][0])
         data["setup"]["scope_approvals"] = {"unit": {"digest": scope.declaration_digest("unit", decl), "words": "forged",
+                                                      "command_digest": scope.command_digest(data["checks"][0]),
                                                       "agent": "x", "at": "t", "channel": "A0"}}
         self.write_config(data)
         self.wf("run", "favorites", "unit")
@@ -260,7 +278,7 @@ class EnvironmentScopeTest(ScopedCase):
         self.write(".tool-versions", "python 3.11.4\nnode 20.0.0\n")
         self.assertEqual("fresh", self.freshness()["unit"])                 # node is not listed
         self.write(".tool-versions", "python 3.12.0\nnode 20.0.0\n")
-        self.assertEqual("stale", self.freshness()["unit"])                 # python is listed
+        self.assertEqual("stale", self.freshness()["unit"])                 # python is listed  # mutation-witness
 
     def test_a_tool_without_metadata_is_not_established_and_the_gate_says_a_rerun_cannot_help(self):  # EC-39
         self.write(".tool-versions", "python 3.11.4\n")

@@ -13,68 +13,96 @@ from pathlib import Path
 from typing import Dict, Iterator, Optional, Sequence, Tuple
 
 from aidw.errors import WorkflowError
-from aidw.infra.evalmemo import memoized
-from aidw.infra.gitutil import git_ok, run_git
+from aidw.infra.workspace import Workspace, bind, _held, _owner, _lock_bytes, _administrative_dir
+from aidw.infra.rooted import parent, _read as rooted_read
+from aidw.infra.evalmemo import computing, invalidate
 from aidw.store.config import records_dir
 from aidw.store.engineering_io import checked
 
 _HOST = socket.gethostname()
 _WAIT_SECONDS = 3.0
 _POLL_SECONDS = 0.05
-_IGNORE_RULE = b"/.ai-dev-workflow/.locks/\n"
-
-
-def _ensure_lock_ignored(repo: Path) -> None:
-    """Keep lock metadata out of Git even in projects created by an older engine. Inside a read-only evaluation the
-    probe runs once per repository."""
-    memoized("lock-ignored", str(repo), lambda: _ensure_lock_ignored_now(repo))
-
-
-def _ensure_lock_ignored_now(repo: Path) -> bool:
-    samples = (".ai-dev-workflow/.locks/active.lock",
-               ".ai-dev-workflow/.locks/task-" + "0" * 64 + ".lock")
-    if all(git_ok(repo, ["check-ignore", "-q", "--", sample]) for sample in samples):
-        return True
-    exclude_rel = run_git(repo, ["rev-parse", "--git-path", "info/exclude"]).strip()
-    exclude = Path(exclude_rel)
-    if not exclude.is_absolute():
-        exclude = repo / exclude
-    exclude.parent.mkdir(parents=True, exist_ok=True)
-    previous = exclude.read_bytes() if exclude.exists() else b""
-    if _IGNORE_RULE not in previous.splitlines(keepends=True):
-        with exclude.open("ab") as handle:
-            if previous and not previous.endswith(b"\n"):
-                handle.write(b"\n")
-            handle.write(_IGNORE_RULE)
-            handle.flush()
-            os.fsync(handle.fileno())
-    if not all(git_ok(repo, ["check-ignore", "-q", "--", sample]) for sample in samples):
-        raise WorkflowError("Task locks cannot be excluded from Git; inspect this repository before writing records.")
-    return True
+_RUNTIME = "aidw-locks-v2"
 
 
 def _lock_path(repo: Path, task: Optional[str]) -> Path:
+    return _administrative_dir(repo) / _RUNTIME / ".git" / _lock_name(task)
+
+
+def _lock_name(task: Optional[str]) -> str:
     name = "active" if task is None else "task-" + hashlib.sha256(task.encode("utf-8")).hexdigest()
-    return records_dir(repo) / ".locks" / (name + ".lock")
+    return name + ".lock"
 
 
-def _lock_bytes(path: Path) -> Optional[Tuple[os.stat_result, bytes]]:
-    """Read only small regular lock files; never wait on a FIFO or follow a symlink."""
+def _legacy_quiescent(repo: Path, admin: Path) -> None:
+    for name in ("aidw-config.lock", "aidw-config.lock.recovery"):
+        try:
+            (admin / name).lstat()
+        except FileNotFoundError:
+            continue
+        raise WorkflowError("Stop the previous engine and resolve its configuration lock before cutover.")
+    legacy = records_dir(repo) / ".locks"
     try:
-        if not stat.S_ISREG(path.lstat().st_mode):
-            return None
-        flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
-        fd = os.open(str(path), flags)
-        with os.fdopen(fd, "rb") as handle:
-            info = os.fstat(handle.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > 4096:
-                return None
-            data = handle.read(4097)
-            if len(data) > 4096:
-                return None
-            return info, data
-    except OSError:
-        return None
+        checked(legacy, directory=True)
+    except FileNotFoundError:
+        return
+    with os.scandir(legacy) as entries:
+        for index, item in enumerate(entries):
+            if index >= 4096 or item.name.endswith((".lock", ".recovery")):
+                raise WorkflowError("Stop the previous engine and resolve legacy locks before cutover.")
+
+
+@contextlib.contextmanager
+def _protected_lock_directory(repo: Path, *, shared: Optional[Path] = None) -> Iterator[Path]:
+    """Use one physical administrative namespace for this worktree.
+
+    The reserved .git component cannot be put in a Git tree even when the administrative
+    directory itself is inside a checkout. No tracked configuration chooses the namespace.
+    """
+    from aidw.store import windows_logs
+
+    with contextlib.ExitStack() as handles:
+        try:
+            try:
+                checked(records_dir(repo), directory=True)
+            except FileNotFoundError:
+                pass
+            admin = shared or _administrative_dir(repo)
+            runtime = admin / _RUNTIME
+            namespace = runtime / ".git"
+            parents = (*reversed(admin.parents), admin)
+            if os.name == "nt":
+                for parent_path in parents:
+                    handles.enter_context(windows_logs.hold_directory(parent_path))
+            else:
+                for parent_path in parents:
+                    info = parent_path.lstat()
+                    if (not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0, os.getuid())
+                            or (info.st_mode & 0o022 and not (info.st_uid == 0 and info.st_mode & stat.S_ISVTX))):
+                        raise WorkflowError("The workspace lock ancestry cannot be protected.")
+            try:
+                checked(namespace, directory=True)
+            except FileNotFoundError:
+                _legacy_quiescent(repo, admin)
+            for path in (runtime, namespace):
+                try:
+                    if os.name == "nt":
+                        if not path.exists():
+                            windows_logs.create_directory(path)
+                    else:
+                        path.mkdir(mode=0o700)
+                except FileExistsError:
+                    pass
+                checked(path, directory=True)
+                if os.name == "nt":
+                    handles.enter_context(windows_logs.protected_path(path, directory=True))
+                else:
+                    info = path.lstat()
+                    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+                        raise WorkflowError("The workspace lock directory is not private to its owner.")
+        except (OSError, ValueError, windows_logs.UnsafeLogAccess):
+            raise WorkflowError("The protected workspace lock directory could not be established.") from None
+        yield namespace
 
 
 def _identity(path: Path) -> Optional[Tuple[int, int, int, int, bytes]]:
@@ -83,19 +111,6 @@ def _identity(path: Path) -> Optional[Tuple[int, int, int, int, bytes]]:
         return None
     info, data = result
     return (info.st_dev, info.st_ino, info.st_mtime_ns, info.st_size, data)
-
-
-def _owner(path: Path) -> Optional[Dict[str, object]]:
-    result = _lock_bytes(path)
-    if result is None:
-        return None
-    try:
-        data = json.loads(result[1].decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
-        return None
-    if not isinstance(data, dict):
-        return None
-    return data
 
 
 def _dead_same_host(owner: Optional[Dict[str, object]]) -> bool:
@@ -174,8 +189,8 @@ def _acquire(path: Path, timeout: float, label: str) -> Iterator[None]:
     guard = path.with_name(path.name + ".recovery")
     deadline = time.monotonic() + timeout
     while True:
-        if not guard.exists() and _create(path, data):
-            if not guard.exists():
+        if not os.path.lexists(guard) and _create(path, data):
+            if not os.path.lexists(guard):
                 break
             _release(path, token)
         elif _can_probe_stale() and path.exists():
@@ -191,29 +206,52 @@ def _acquire(path: Path, timeout: float, label: str) -> Iterator[None]:
                 "an uncertain lock needs manual inspection."
             )
         time.sleep(_POLL_SECONDS)
+    held = _held.set((*_held.get(), (path, token)))
     try:
         yield
     finally:
+        _held.reset(held)
         _release(path, token)
 
 
 @contextlib.contextmanager
 def locked_project_config(repo: Path) -> Iterator[None]:
-    """Reuse lock recovery for config writers, including before project setup."""
-    git_dir = Path(run_git(repo, ["rev-parse", "--absolute-git-dir"]).strip())
-    checked(git_dir, directory=True)
-    with _acquire(git_dir / "aidw-config.lock", _WAIT_SECONDS, "project configuration"):
-        yield
+    """Use the worktree's protected namespace, including before project setup."""
+    with bind(repo) as workspace, _protected_lock_directory(repo) as directory:
+        with _acquire(directory / "config.lock", _WAIT_SECONDS, "project configuration"):
+            workspace.validate()
+            yield
 
 
 @contextlib.contextmanager
 def locked_records(repo: Path, tasks: Sequence[str] = (), *, active: bool = False,
                    timeout: float = _WAIT_SECONDS) -> Iterator[None]:
     """Acquire ACTIVE first, then distinct task locks in slug order; release in reverse."""
-    _ensure_lock_ignored(repo)
+    if not computing():  # a lock taken inside a memoized read only reads
+        invalidate()
     with contextlib.ExitStack() as stack:
-        if active:
-            stack.enter_context(_acquire(_lock_path(repo, None), timeout, "ACTIVE"))
-        for task in sorted(set(tasks)):
-            stack.enter_context(_acquire(_lock_path(repo, task), timeout, f"task '{task}'"))
+        if active or tasks:
+            deadline = time.monotonic() + timeout
+            workspace = stack.enter_context(bind(repo))
+            directory = stack.enter_context(_protected_lock_directory(repo))
+            if active:
+                stack.enter_context(_acquire(directory / _lock_name(None), max(0., deadline - time.monotonic()), "ACTIVE"))
+            for task in sorted(set(tasks)):
+                stack.enter_context(_acquire(directory / _lock_name(task), max(0., deadline - time.monotonic()), f"task '{task}'"))
+            workspace.validate()
         yield
+
+
+@contextlib.contextmanager
+def exclude_resource(repo: Path):
+    """One resource shared by all linked worktrees. Never lock the replaceable exclude inode."""
+    ws = Workspace.capture(repo.resolve())
+    with _protected_lock_directory(repo, shared=ws.common) as directory:
+        with _acquire(directory / "exclude.lock", 10, "shared exclude"):
+            ws.validate()
+            with parent(ws.common, "info/exclude", create=True) as (path, fd):
+                try:
+                    data = rooted_read(path, fd)
+                except FileNotFoundError:
+                    data = b""
+                yield ws, path, fd, data

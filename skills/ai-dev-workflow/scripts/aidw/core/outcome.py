@@ -6,8 +6,8 @@ from typing import Any, Dict, List, cast
 from aidw.constants import DEP_GATES, OUTCOME_RANK
 from aidw.core import evidence as ev
 from aidw.core.gates import (approval_status, audit_checked, audit_is_current, check_freshness, check_label, current_steps, expected_items,
-                             freshness_problem, plan_steps, reference_problems, report_context, scope_notes)
-from aidw.infra.gitutil import code_fingerprint
+                             freshness_problem, matrix_condition_problems, plan_steps, reference_problems, report_is_current, scope_notes)
+from aidw.infra.gitutil import read_fingerprint
 from aidw.records.parsers import blocking_deps, parse_matrix
 from aidw.store.config import task_dir
 
@@ -38,6 +38,8 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
         cap(2, f"Plan steps not done: {', '.join(undone)}.")
     if state["approvals"].get("spec"):
         rows, problems = parse_matrix(repo, slug)
+        for issue in matrix_condition_problems(repo, state, cfg, rows):
+            cap(2, issue)
         for problem in problems:
             cap(2, problem)
         for item in expected_items(repo, state, cfg):
@@ -54,7 +56,7 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
         if unvalidated:
             notes.append(f"{len(unvalidated)} Passed rows cite no check:<id> reference; the engine did not validate "
                          f"their evidence: {', '.join(unvalidated)}.")
-    fingerprint = code_fingerprint(repo)
+    fingerprint = read_fingerprint(repo)
     for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
         res = cast(Dict[str, Any], result)  # None only when freshness is "missing"; not read in that branch
         if freshness == "invalid":
@@ -76,7 +78,7 @@ def compute_outcome(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any]) -> D
     if not audit or audit["problems"] or not audit_is_current(repo, state, cfg):
         cap(2, "The audit is not complete.")
     if (state["status"] != "closed" and state["stage"] == "FINAL_REPORT" and audit and
-            state.get("report_context") != report_context(repo, state, cfg)):
+            not report_is_current(repo, state, cfg)):
         cap(2, "Final report evidence changed. Re-enter FINAL_REPORT through the existing workflow.")
     if audit:
         for message in ev.finding_problems(state, audit["findings"]):

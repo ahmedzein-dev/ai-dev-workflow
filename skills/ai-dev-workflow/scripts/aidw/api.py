@@ -23,10 +23,18 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from aidw.constants import CODE_STAGES, DEP_GATES, FEATURE_MODE, INVOCATION_RE, NEXT, RECORDS, RECORD_FILES, REFERENCE, SLUG_RE, STAGES, TASK_TYPES
+from aidw.infra.workspace import Workspace
+from aidw.core.decision import Decision, task_authority
+from aidw.constants import COMMIT_MODES
+from aidw.infra.evalmemo import read_only_evaluation
+from aidw.infra.git_process import deadline as git_deadline
+from aidw.infra.gitutil import read_snapshot, _read_changes
+from aidw.infra import text as record_io
 from aidw.core.approval_review import ApprovalReview, read_review_text
-from aidw.core.checks import (TRUNCATED_ERROR, analyzer_key, analyzer_verdict, builtin_check, execute, last_line,
+from aidw.core.gates import approval_metadata_problem, report_is_current
+from aidw.core.checks import (TRUNCATED_ERROR, table_problems, timeout_advice, analyzer_key, analyzer_verdict, builtin_check, execute, last_line,
                               regenerate_check_block, write_check_block)
 from aidw.core.command import command_problem, failure_kind, join_command
 from aidw.core import trust as trust_core
@@ -38,28 +46,36 @@ from aidw.core import minimum_depth
 from aidw.core import staleness
 from aidw.core import trace as engineering_trace
 from aidw.adapters.safe_manifest import valid_relative_path
+from aidw.infra.secrets import assert_record_privacy, redact_record_privacy
+from aidw.store.config import validate_check_id, validate_check_name, validate_checks
 from aidw.core.depth_policy import problems as depth_problems
 from aidw.core import scope as scope_core
 from aidw.core.eval_context import read_only
-from aidw.core.gates import (AUDIT_HISTORY_LIMIT, NOT_ESTABLISHED, approval_status, approved_declaration, audit_checked, freshness_with, audit_components, audit_context, audit_is_current, check_freshness,
+from aidw.core.gates import (AUDIT_HISTORY_LIMIT, NOT_ESTABLISHED, approval_status, approved_declaration, audit_checked, freshness_with, audit_context_and_components, audit_is_current, check_freshness,
                              METRICS_KEY, check_label, consumption_records, context_capture, context_components, metrics_lines, current_scope, current_steps,
                              definition_problem, freshness_problem, matrix_context, plan_steps, report_change_text, report_components, scope_notes,
-                             report_context, transition)
+                             transition)
 from aidw.core.profile_activation import confirm as confirm_selection, project_config_lock, proposal as profile_proposal
 from aidw.core.outcome import compute_outcome
-from aidw.core.setup import DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone, discover_project
+from aidw.adapters.detect import detect_checks
+from aidw.core.setup import (DISCOVERY_ONLY_KEYS, RECORDS_README, apply_commit_mode, apply_commit_mode_in_clone,
+                            default_template_info, discover_project)
 from aidw.core.spec import judgment_flags, spec_rules_and_template, verification_items
 from aidw.core.spec import plan_check as _plan_check
+from aidw.core.spec import plan_check_content, spec_check_content
 from aidw.core import topics as topic_report
 from aidw.core.spec import spec_check as _spec_check
 from aidw.errors import BaselineRefused, DecisionsRefused, ReviewChanged, WorkflowError
-from aidw.infra.gitutil import change_set, code_fingerprint, code_snapshot, find_repo, git_baseline, snapshot_fingerprint
+from aidw.infra.gitutil import (bind_worktree, change_set, change_set_with_changes, code_snapshot, find_repo,
+                                git_baseline, read_fingerprint, snapshot_fingerprint, snapshot_with_changes,
+                                worktree_changes, worktree_operation)
 from aidw.infra.secrets import assert_no_secrets, find_secrets, redact
 from aidw.infra.text import bullet_list, clean_session, load_json, make_readonly, norm, now_iso, read_text, save_json, sha256_file, sha256_text, short, write_text
 from aidw.records.depth import LEVELS, MAX_OBSERVATIONS, SIGNALS, TOPIC_ID, checked_text
 from aidw.records.markdown import Doc
-from aidw.records.parsers import blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
-from aidw.store.logs import LogUnavailable, write_log
+from aidw.records.parsers import proxy_warnings, blocking_deps, parse_audit, parse_dependencies, parse_matrix, parse_report
+from aidw.store.logs import LogUnavailable, prepare_log
+from aidw.store.engineering import EngineeringStore
 from aidw.core.environment_observe import observe_environment
 from aidw.store.config import config_path, library_dir, load_config, load_rules, record_template, records_dir, task_dir, template_path
 from aidw.store.lock import locked_records
@@ -130,7 +146,7 @@ def task_summary(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any], detaile
     if state["status"] != "closed" and stage_i >= STAGES.index("AUDIT") and not audit_is_current(repo, state, cfg):
         warnings.append("Audit evidence changed since review started. Return to TESTING, then re-enter AUDIT.")
     if stage_i >= STAGES.index("TESTING"):
-        fingerprint = code_fingerprint(repo)
+        fingerprint = read_fingerprint(repo)
         for check, result, freshness in check_freshness(repo, state, cfg, fingerprint):
             if freshness != "fresh":
                 warnings.append(freshness_problem(check, freshness, result) if freshness in ("invalid", NOT_ESTABLISHED)
@@ -198,20 +214,23 @@ def change_checks(checks: List[Dict[str, Any]], without: Sequence[str], add: Seq
     """The check list with `without` ids removed and `add` (`<id>=<command>`) added; the input is not changed."""
     result = [dict(c) for c in checks]
     for cid in without or []:
+        validate_check_id(cid)
         if not any(c.get("id") == cid for c in result):
-            raise WorkflowError(f"There is no check '{cid}' to remove. Checks: {', '.join(c['id'] for c in result)}.")
+            raise WorkflowError("There is no check with that ID to remove. Inspect the configured check list.")
         result = [c for c in result if c.get("id") != cid]
     for spec in add or []:
         cid, sep, command = spec.partition("=")
         cid, command = cid.strip(), command.strip()
-        if not sep or not SLUG_RE.match(cid) or not command:
-            raise WorkflowError(f"--add-check needs <id>=<command>, for example unit='python3 -m unittest'; got {spec!r}.")
-        assert_no_secrets(command, "the check command")
+        if not sep or not command:
+            raise WorkflowError("--add-check needs <id>=<command>, for example unit='python3 -m unittest'.")
+        validate_check_id(cid)
+        assert_record_privacy(command, "the check command")
         problem = command_problem(command)
         if problem:
-            raise WorkflowError(f"Check '{cid}' was not added. {problem}")
+            raise WorkflowError(f"Check was not added. {problem}")
         result = [c for c in result if c.get("id") != cid]
         result.append({"id": cid, "name": cid, "command": command, "required": True, "explain": "Added by the user."})
+    validate_checks(result)
     return result
 
 
@@ -273,6 +292,7 @@ def validate_task(repo: Path, cfg: Dict[str, Any], state: Dict[str, Any]) -> Tup
     if stage_i >= STAGES.index("AUDIT"):
         rows, problems = parse_matrix(repo, slug)
         errors += [f"verification.md: {p}" for p in problems]
+        warnings += proxy_warnings(rows)
         for check, outcome, freshness in check_freshness(repo, state, cfg):
             if freshness != "fresh":
                 warnings.append(freshness_problem(check, freshness, outcome) if freshness in ("invalid", NOT_ESTABLISHED)
@@ -374,9 +394,8 @@ def _locked_task_change(*, active: bool = False) -> Any:
             _check_agent(kwargs["agent"])
             if "session" in kwargs:
                 _check_session(kwargs["session"])
-            root = _root(kwargs["repo"])
             tasks = [kwargs["task"]]
-            with locked_records(root, active=active):
+            with worktree_operation(str(kwargs["repo"])) as root, locked_records(root, active=active):
                 # An ACTIVE-changing call can also pause the previously active task.
                 if active:
                     current = read_active(root)
@@ -414,7 +433,7 @@ def _locked_project_config(func: Any) -> Any:
     @wraps(func)
     def locked(**kwargs: Any) -> Any:
         _check_agent(kwargs["agent"])
-        with project_config_lock(_root(kwargs["repo"])):
+        with worktree_operation(str(kwargs["repo"])) as root, project_config_lock(root):
             return func(**kwargs)
     return locked
 
@@ -455,9 +474,11 @@ def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[st
         except (OSError, ValueError) as exc:
             raise WorkflowError(f"Could not read --config {config}: {exc}") from exc
     template_src, rules_src, name, source_label = resolve_template(template=template, rules=rules, no_rules=no_rules)
-    proposal = discover_project(root)
+    default_template = default_template_info()
     recommended_checks = [{k: v for k, v in c.items() if k not in DISCOVERY_ONLY_KEYS}
-                          for c in proposal["suggested_checks"]]
+                          for c in detect_checks(root)]
+    from aidw.core.setup import _recommend
+    recommended_commit = _recommend(root, False)["mode"]
     for configured in base.get("checks") or []:
         problem = definition_problem(configured, root)
         if problem:
@@ -474,13 +495,16 @@ def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[st
         "rules": base.get("rules", []),
         "setup": {
             "confirmed_at": now_iso(), "recorded_by": agent,
-            "recommended": {"template": proposal["template"]["recommended"],
-                            "commit": proposal["records"]["recommended"]["mode"],
+            "recommended": {"template": default_template["name"] if default_template and default_template["available"] else None,
+                            "commit": recommended_commit,
                             "checks": [c["id"] for c in recommended_checks]},
             "chosen": {"template": source_label, "commit": commit, "checks": [c["id"] for c in checks]},
         },
     }
-    install_template(root, cfg, template_src, rules_src, name, source_label)
+    exclude = apply_commit_mode(root, commit)
+    from aidw.infra.visibility import initializing
+    with initializing(root, commit):
+        install_template(root, cfg, template_src, rules_src, name, source_label)
     cfg = {k: cfg[k] for k in ("schema", "project", "standards", "spec_template", "spec_rules", "template_source",
                                "records", "checks", "rules", "setup")}
     assert_no_secrets(json.dumps(cfg), "config.json")
@@ -495,7 +519,6 @@ def init_project(*, repo: PathLike, template: Optional[str], commit: Optional[st
                  "List the sections of the standards files the audit must check.\n")
     assert_no_secrets(notes, "PROJECT.md")
     write_text(records_dir(root) / "PROJECT.md", notes)
-    exclude = apply_commit_mode(root, commit)
     return {"source_label": source_label, "has_rules": bool(rules_src), "commit": commit,
             "checks": [c["id"] for c in checks], "exclude": str(exclude)}
 
@@ -515,8 +538,9 @@ def update_setup(*, repo: PathLike, agent: str, commit: Optional[str] = None, st
     chosen = cfg.setdefault("setup", {}).setdefault("chosen", {})
     changed: List[str] = []
     if commit:
+        if commit not in COMMIT_MODES:
+            raise WorkflowError("Unknown records commit policy.")
         cfg.setdefault("records", {})["commit"] = commit
-        apply_commit_mode(root, commit)
         chosen["commit"] = commit
         changed.append(f"records.commit={commit}")
     if standards:
@@ -537,45 +561,65 @@ def update_setup(*, repo: PathLike, agent: str, commit: Optional[str] = None, st
         chosen["checks"] = [c["id"] for c in cfg["checks"]]
         changed.append("checks")
     declared: List[str] = []
+    removed: List[str] = []
     if depends_on or toolchain or env:
-        declared = _declare_scopes(root, cfg, agent, depends_on, toolchain, env, evidence)
-        changed += [f"scope:{check}" for check in declared]
+        declared, removed = _declare_scopes(root, cfg, agent, depends_on, toolchain, env, evidence)
+        changed += [f"scope:{check}" for check in declared] + [f"scope-removed:{check}" for check in removed]
     elif evidence:
         raise WorkflowError("--evidence belongs with --depends-on, --toolchain or --env (the owner's words for a scope).")
     if not changed:
         raise WorkflowError("Nothing to change: pass --commit, --standards, --template, --add-check or --without-check.")
     cfg["setup"].setdefault("changes", []).append({"at": now_iso(), "by": agent, "changed": changed})
     assert_no_secrets(json.dumps(cfg), "config.json")
-    save_json(config_path(root), cfg)
-    return {"changed": changed, "declared": declared}
+    if commit:
+        from aidw.core.setup import publish_policy
+        publish_policy(root, commit, lambda: save_json(config_path(root), cfg))
+    else:
+        save_json(config_path(root), cfg)
+    return {"changed": changed, "declared": declared, "removed": removed}
 
 
 SCOPE_WORDS_LIMIT = scope_core.MAX_WORDS
 
 
 def _split_declaration(option: str, values: Sequence[str]) -> Dict[str, List[str]]:
+    """ID=ITEM[,ITEM...] per value. An empty value (`ID=`) asks to remove that part of the declaration and is
+    returned as an empty list; it cannot be combined with items for the same check (corrections FR-2)."""
     found: Dict[str, List[str]] = {}
+    removing: set = set()
     for value in values:
         check_id, sign, names = value.partition("=")
         items = [n.strip() for n in names.split(",") if n.strip()]
-        if not sign or not check_id.strip() or not items:
+        check_id = check_id.strip()
+        if not sign or not check_id:
             raise WorkflowError(f"{option} takes ID=ITEM[,ITEM…] (for example {option} unit=lib/**,pubspec.yaml); got '{value[:60]}'.")
-        found.setdefault(check_id.strip(), [])
-        found[check_id.strip()] += [n for n in items if n not in found[check_id.strip()]]
+        if names == "":  # exactly empty: only `ID=` removes; commas or blanks alone are a malformed value
+            removing.add(check_id)
+            found.setdefault(check_id, [])
+            continue
+        if not items:
+            raise WorkflowError(f"{option} value '{value[:60]}' lists no items; write {option} {check_id}= (nothing after "
+                                "the equals sign) to remove it.")
+        found.setdefault(check_id, [])
+        found[check_id] += [n for n in items if n not in found[check_id]]
+    for check_id in removing:
+        if found[check_id]:
+            raise WorkflowError(f"{option} {check_id}= removes the declaration part and cannot be combined with items for "
+                                f"'{check_id}' in the same command.")
     return found
 
 
 def _declare_scopes(root: Path, cfg: Dict[str, Any], agent: str, depends_on: Sequence[str], toolchain: Sequence[str],
-                    env: Sequence[str], evidence: Optional[str]) -> List[str]:
-    """Write approved scope declarations into the named checks and record the owner's words (FR-10). The record is an
-    agent-recorded attestation with the channel label A0, not cryptographic proof; a declaration without a record whose
-    digest matches is ignored by freshness."""
-    words = (evidence or "").strip()
-    if not words:
-        raise WorkflowError("A scope declaration needs --evidence with the owner's exact words approving it.")
-    if len(words) > SCOPE_WORDS_LIMIT:
-        raise WorkflowError(f"--evidence is limited to {SCOPE_WORDS_LIMIT} characters.")
-    assert_no_secrets(words, "the owner's words")
+                    env: Sequence[str], evidence: Optional[str]) -> Tuple[List[str], List[str]]:
+    """Write approved scope declarations into the named checks and record the owner's words (FR-10), or remove them
+    (corrections FR-2). Returns (declared ids, removed ids). The record is an agent-recorded attestation with the
+    channel label A0, not cryptographic proof; a declaration without a record whose digest and command binding match
+    is ignored by freshness.
+
+    Removal: `--depends-on ID=` drops the whole declaration and its approval record. That only widens file coverage, so
+    it needs no owner words, unless the declaration also lists toolchain or env: those environment checks would be
+    dropped too, which may weaken context verification, so the owner's words are required. `--toolchain ID=` and
+    `--env ID=` remove one input under a new approval record and always need the owner's words."""
     requested = {"depends_on": _split_declaration("--depends-on", depends_on),
                  "toolchain": _split_declaration("--toolchain", toolchain), "env": _split_declaration("--env", env)}
     checks = {c["id"]: c for c in cfg.get("checks", [])}
@@ -583,15 +627,48 @@ def _declare_scopes(root: Path, cfg: Dict[str, Any], agent: str, depends_on: Seq
     unknown = [i for i in ids if i not in checks]
     if unknown:
         raise WorkflowError(f"Unknown check(s): {', '.join(unknown)}. Configured: {', '.join(checks) or 'none'}.")
+    whole_removals = [i for i, items in requested["depends_on"].items() if not items]
+    for check_id in whole_removals:
+        if not scope_core.has_declaration(checks[check_id]):
+            raise WorkflowError(f"Check '{check_id}' has no scope declaration to remove.")
+        if any(check_id in requested[key] for key in ("toolchain", "env")):
+            raise WorkflowError(f"--depends-on {check_id}= removes the whole declaration and cannot be combined with "
+                                f"--toolchain or --env for '{check_id}'.")
+    part_removals = {(key, i) for key in ("toolchain", "env") for i, items in requested[key].items() if not items}
+    for key, check_id in sorted(part_removals):
+        if not checks[check_id].get(key):
+            raise WorkflowError(f"Check '{check_id}' declares no {key} to remove.")
+    dropped = {i: [f"{key}: {', '.join(checks[i][key])}" for key in ("toolchain", "env") if checks[i].get(key)]
+               for i in whole_removals}
+    needs_words = (bool(part_removals) or any(dropped.values()) or
+                   any(items for part in requested.values() for items in part.values()))
+    words = (evidence or "").strip()
+    if needs_words:
+        if not words:
+            if any(dropped.values()) and not part_removals and not any(
+                    items for part in requested.values() for items in part.values()):
+                lines = "; ".join(f"'{i}' would also lose {', '.join(d)}" for i, d in dropped.items() if d)
+                raise WorkflowError("Removing this declaration also removes environment checks (" + lines + "), which may "
+                                    "weaken context verification. Pass --evidence with the owner's exact words authorizing it.")
+            raise WorkflowError("A scope declaration needs --evidence with the owner's exact words approving it.")
+    if len(words) > SCOPE_WORDS_LIMIT:
+        raise WorkflowError(f"--evidence is limited to {SCOPE_WORDS_LIMIT} characters.")
+    if words:
+        assert_record_privacy(words, "the owner's words")
     observed = observe_environment(root) or {}
     known = sorted(k for k in (observed.get("tools") or {}) if k != "environment")
     records = cfg["setup"].setdefault(scope_approvals_key(), {})
     prepared: Dict[str, Dict[str, Any]] = {}
     for check_id in ids:
+        if check_id in whole_removals:
+            continue
         candidate = dict(checks[check_id])
         for key, part in requested.items():
             if check_id in part:
-                candidate[key] = part[check_id]
+                if part[check_id]:
+                    candidate[key] = part[check_id]
+                else:
+                    candidate.pop(key, None)
         problems = scope_core.validate_declaration(candidate, known)
         if problems:
             raise WorkflowError(f"The declaration for '{check_id}' was refused: " + "; ".join(problems) + ".")
@@ -600,10 +677,21 @@ def _declare_scopes(root: Path, cfg: Dict[str, Any], agent: str, depends_on: Seq
         for key in ("depends_on", "toolchain", "env"):
             if key in candidate:
                 checks[check_id][key] = candidate[key]
+            else:
+                checks[check_id].pop(key, None)
         declaration = scope_core.declaration_of(candidate)
         records[check_id] = {"digest": scope_core.declaration_digest(check_id, declaration), "declaration": declaration,
+                             "command_digest": scope_core.command_digest(checks[check_id]),
                              "words": words, "agent": agent, "at": now_iso(), "channel": "A0"}
-    return ids
+    log = cfg["setup"].setdefault("scope_removals", [])
+    for check_id in whole_removals:
+        for key in ("depends_on", "toolchain", "env"):
+            checks[check_id].pop(key, None)
+        records.pop(check_id, None)
+        log.append({"check": check_id, "at": now_iso(), "agent": agent, "dropped": dropped[check_id], "words": words or None})
+    if not log:
+        cfg["setup"].pop("scope_removals", None)
+    return [i for i in ids if i in prepared], whole_removals
 
 
 def scope_approvals_key() -> str:
@@ -644,14 +732,14 @@ def _reserve_task_destination(path: Path) -> Iterator[None]:
         raise FileExistsError(path)
     # Reserve the shared writer's temp path exclusively so cleanup can prove ownership.
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    with temporary.open("xb") as handle:
+    with record_io.anchored(temporary) as (name, fd), os.fdopen(os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=fd), 'wb') as handle:
         original = os.fstat(handle.fileno())
     try:
         yield
     finally:
         try:
             if os.path.samestat(temporary.lstat(), original):
-                temporary.unlink()
+                record_io.remove(temporary)
         except OSError:
             pass
 
@@ -663,11 +751,11 @@ def _remove_partial_task(tdir: Path, written: Sequence[Tuple[Path, os.stat_resul
             current = path.lstat()
             if (os.path.samestat(current, original) and current.st_mtime_ns == original.st_mtime_ns
                     and current.st_ctime_ns == original.st_ctime_ns and current.st_size == original.st_size):
-                path.unlink()
+                record_io.remove(path)
         except OSError:
             pass
     try:
-        tdir.rmdir()
+        record_io.remove(tdir, directory=True)
     except OSError:
         pass
 
@@ -676,7 +764,7 @@ def _same_record_bytes(path: Path, previous: Optional[bytes]) -> bool:
     if previous is None:
         return not path.exists() and not path.is_symlink()
     try:
-        return path.read_bytes() == previous
+        return record_io.read_bytes(path) == previous
     except OSError:
         return False
 
@@ -693,14 +781,15 @@ def _create_task(root: Path, cfg: Dict[str, Any], task: str, title: str, task_ty
     tpl_path = template_path(root, cfg)
     load_rules(root, cfg)
     title = title.strip()
+    assert_record_privacy(invocation, "the task invocation")
     invocation = redact(invocation.strip())[:500]
-    assert_no_secrets(title, "the task title")
+    assert_record_privacy(title, "the task title")
     prior_active = read_active(root)
     pointer = active_path(root)
-    pointer_before = pointer.read_bytes() if prior_active else None
+    pointer_before = record_io.read_bytes(pointer) if prior_active else None
     prior_state = state_path(root, prior_active["task"]) if prior_active else None
-    prior_state_before = prior_state.read_bytes() if prior_state else None
-    tdir.mkdir(parents=True)  # refuses if the folder appeared meanwhile; nothing is cleaned up then
+    prior_state_before = record_io.read_bytes(prior_state) if prior_state else None
+    record_io.mkdir(tdir)  # refuses if the folder appeared meanwhile; nothing is cleaned up then
     written: List[Tuple[Path, os.stat_result]] = []
     try:
         records = [("spec.md", read_text(tpl_path))]
@@ -758,6 +847,69 @@ def status(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:
     return {"setup": True, "active": active.get("task") if active else None, "tasks": tasks}
 
 
+def _discovery_path(root: Path, value: str) -> str:
+    from pathlib import PureWindowsPath
+
+    message = "An inspected path must stay inside the repository. Use a repository-relative path."
+    text = value.strip().replace("\\", "/")
+    if not text or not text.isprintable() or ".." in text.split("/"):
+        raise WorkflowError(message)
+    path = Path(text)
+    if PureWindowsPath(text).drive and not path.is_absolute():
+        raise WorkflowError(message)
+    if path.anchor and not path.is_absolute():
+        raise WorkflowError(message)
+    try:
+        local = path if path.is_absolute() else root / path
+        resolved = local.resolve().relative_to(root.resolve())
+        rel = resolved.as_posix() if path.is_absolute() else path.as_posix()
+    except (OSError, RuntimeError, ValueError):
+        raise WorkflowError(message) from None
+    assert_record_privacy(rel, "an inspected path")
+    return rel
+
+
+def _discovery_record(state: Dict[str, Any]) -> Dict[str, Any]:
+    discovery = state.get("discovery", {"inspected": [], "summary": ""})
+    if (not isinstance(discovery, dict) or not isinstance(discovery.get("inspected"), list)
+            or not all(isinstance(value, str) for value in discovery["inspected"])
+            or not isinstance(discovery.get("summary"), str)):
+        raise WorkflowError("The discovery record is malformed. Ask the owner to reconcile it.")
+    return discovery
+
+
+@_locked_task_change()
+def repair_discovery(*, repo: PathLike, task: str, agent: str,
+                     indexes: Sequence[int], replacements: Sequence[str] = ()) -> Dict[str, Any]:
+    """Repair only invalid stored discovery paths, identified by one-based positions."""
+    root, _, state = _task(repo, task)
+    if state["status"] == "closed":
+        raise WorkflowError("Discovery repair is available only for an open task.")
+    entries = _discovery_record(state)["inspected"]
+    if not indexes or len(indexes) != len(set(indexes)) or any(i < 1 or i > len(entries) for i in indexes):
+        raise WorkflowError("Select distinct existing one-based discovery positions.")
+    if replacements and len(replacements) != len(indexes):
+        raise WorkflowError("Provide one replacement per selected position, or omit replacements to remove them.")
+    for index in indexes:
+        value = entries[index - 1]
+        try:
+            normalized = _discovery_path(root, value)
+        except WorkflowError:
+            continue
+        if normalized == value:
+            raise WorkflowError("Discovery repair may select only entries that violate the current path rules.")
+    revised = dict(zip(indexes, (_discovery_path(root, value) for value in replacements)))
+    original_kept = {value for i, value in enumerate(entries, 1) if i not in indexes}
+    if len(set(revised.values())) != len(revised) or original_kept.intersection(revised.values()):
+        raise WorkflowError("Discovery replacements must not duplicate retained entries.")
+    selected = set(indexes)
+    state["discovery"]["inspected"] = [
+        revised.get(i, value) for i, value in enumerate(entries, 1) if i not in selected or i in revised]
+    add_history(state, "discovery-repaired", agent, removed=len(indexes) - len(revised), replaced=len(revised))
+    save_state(root, state)
+    return {"removed": len(indexes) - len(revised), "replaced": len(revised)}
+
+
 @_locked_task_change()
 def record_discovery(*, repo: PathLike, task: str, agent: str, inspected: Sequence[str] = (),
                      summary: Optional[str] = None) -> Dict[str, Any]:
@@ -765,16 +917,19 @@ def record_discovery(*, repo: PathLike, task: str, agent: str, inspected: Sequen
     (inspected paths that do not exist)."""
     _check_agent(agent)
     root, _, state = _task(repo, task)
-    discovery = state.setdefault("discovery", {"inspected": [], "summary": ""})
+    if state["status"] == "closed":
+        raise WorkflowError("Closed task records are immutable.")
+    discovery = _discovery_record(state)
+    state["discovery"] = discovery
     missing = []
-    for rel in inspected or []:
-        rel = rel.strip().replace("\\", "/")
+    for item in inspected or []:
+        rel = _discovery_path(root, item)
         if rel and rel not in discovery["inspected"]:
             discovery["inspected"].append(rel)
             if not (root / rel).exists():
                 missing.append(rel)
     if summary is not None:
-        assert_no_secrets(summary, "the discovery summary")
+        assert_record_privacy(summary, "the discovery summary")
         discovery["summary"] = summary.strip()
     add_history(state, "discovery", agent, inspected=len(discovery["inspected"]))
     save_state(root, state)
@@ -787,13 +942,44 @@ def spec_check(*, repo: PathLike, task: str) -> Dict[str, Any]:
     """Specification check (nothing is written). Returns `task`, `spec_sha256`, `template`, `rules`,
     `template_changed`, `mandatory`, `flags`, `judgment`, `advisory`, `prompts`, `ready`."""
     root, cfg, state = _task(repo, task)
-    return _spec_check(root, state, cfg)
+    return _with_depth_readiness(root, state, "spec", _spec_check(root, state, cfg))
 
 
 def plan_check(*, repo: PathLike, task: str) -> Dict[str, Any]:
     """Plan check (nothing is written). Returns `plan_sha256`, `steps`, `mandatory`, `advisory`, `ready`."""
     root, _, state = _task(repo, task)
-    return _plan_check(root, state)
+    return _with_depth_readiness(root, state, "plan", _plan_check(root, state))
+
+
+def _with_depth_readiness(root: Path, state: Dict[str, Any],
+                          document: str, result: Dict[str, Any]) -> Dict[str, Any]:
+    depth = minimum_depth.guard(minimum_depth.inspect(root, state), state.get("depth", {}).get("resolved"))
+    depth += depth_problems(root, state, document)
+    if depth:
+        result["mandatory"] += [{"id": "M-depth", "message": message, "line": None} for message in depth]
+        result["ready"] = False
+    return result
+
+
+def approval_readiness(*, repo: PathLike, task: str, document: str) -> Dict[str, Any]:
+    root, cfg, state = _task(repo, task)
+    if document not in ("spec", "plan"):
+        raise WorkflowError("The approval document must be spec or plan.")
+    problems = []
+    try:
+        content = norm(read_review_text(root, task_dir(root, task) / f"{document}.md"))
+        _approval_ready(root, cfg, state, document, content)
+    except WorkflowError as exc:
+        problems.append(str(exc))
+    except (OSError, ValueError):
+        problems.append("The approval document could not be read.")
+    return {"stage": state["stage"], "ready": not problems, "problems": problems}
+
+
+def decision_readiness(*, repo: PathLike, task: str) -> Dict[str, Any]:
+    _, _, state = _task(repo, task)
+    problems = ["Closed task records are immutable."] if state["status"] == "closed" else []
+    return {"stage": state["stage"], "ready": not problems, "problems": problems}
 
 
 def staleness_report(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:
@@ -847,30 +1033,33 @@ def review(*, repo: PathLike, task: str, agent: str, maps: Sequence[str] = (), q
         source = source.strip()
         values = [t.strip() for t in targets.split(",") if t.strip()]
         if source not in known_targets or not values:
-            raise WorkflowError(f"--map {item}: use REQ=TARGET[,TARGET…] with IDs from the spec (e.g. FR-1=AC-2,DW-3) or test:<name>.")
+            raise WorkflowError("Use --map REQ=TARGET[,TARGET…] with IDs from the spec (e.g. FR-1=AC-2,DW-3) or test:<name>.")
         for value in values:
             if not value.startswith("test:") and value not in known_targets:
-                raise WorkflowError(f"--map {item}: {value} is not an ID in the spec (use AC-n, EC-n, DW-n or test:<name>).")
+                raise WorkflowError("A --map target is not an ID in the spec (use AC-n, EC-n, DW-n or test:<name>).")
+        for value in values:
+            assert_record_privacy(value, "the coverage mapping target")
         spec_review["map"][source] = values
     question_keys = {k for adv in rules.get("advisory", []) if adv.get("type") == "questions" for k in adv.get("questions", {})}
     for item in questions or []:
         key, _, value = item.partition("=")
         key, value = key.strip(), value.strip()
         if key not in question_keys:
-            raise WorkflowError(f"--question {item}: unknown question key; known keys: {', '.join(sorted(question_keys)) or 'none'}.")
+            raise WorkflowError(f"Unknown question key. Use one of: {', '.join(sorted(question_keys)) or 'none'}.")
         if not (value in known_targets or (value.lower().startswith("n/a:") and len(value) > 5)):
-            raise WorkflowError(f"--question {item}: use {key}=EC-n, or {key}=n/a:<reason>.")
+            raise WorkflowError(f"Use --question {key}=EC-n, or {key}=n/a:<reason>.")
+        assert_record_privacy(value, "the review question answer")
         spec_review["questions"][key] = value
     current_flags = {f["id"]: f for f in judgment_flags(doc, rules, state)}
     for flag_id, reason in dismiss or []:
         flag = current_flags.get(flag_id)
         if not flag:
-            raise WorkflowError(f"There is no current flag '{flag_id}'. Run spec-check to list flags.")
+            raise WorkflowError("There is no matching current flag. Run spec-check to list flags.")
         if not flag["dismissable"]:
             raise WorkflowError(f"Flag '{flag_id}' cannot be dismissed; resolve it instead.")
         if len(reason.strip()) < 5:
             raise WorkflowError("Give a real reason when dismissing a flag.")
-        assert_no_secrets(reason, "the dismissal reason")
+        assert_record_privacy(reason, "the dismissal reason")
         spec_review["dismissed"][flag_id] = {"reason": reason.strip(), "agent": agent, "at": now_iso()}
     rule_notes = {}
     for item in notes or []:
@@ -882,7 +1071,7 @@ def review(*, repo: PathLike, task: str, agent: str, maps: Sequence[str] = (), q
     for rule_id in passes or []:
         rule = rule_defs.get(rule_id)
         if not rule:
-            raise WorkflowError(f"Unknown judgment rule '{rule_id}'. Rules: {', '.join(rule_defs) or 'none'}.")
+            raise WorkflowError("Unknown judgment rule. Run spec-check to list the rules.")
         open_for_rule = [f["id"] for f in remaining.values() if f["rule"] == rule_id]
         if open_for_rule:
             raise WorkflowError(f"{rule_id} still has open flags: {', '.join(open_for_rule)}.")
@@ -890,7 +1079,7 @@ def review(*, repo: PathLike, task: str, agent: str, maps: Sequence[str] = (), q
         if rule.get("requires_note") and len(note) < 10:
             raise WorkflowError(f"{rule_id} needs --note {rule_id}=\"…\" explaining the basis (for structures: the "
                                 "existing files or patterns each proposal follows).")
-        assert_no_secrets(note, "the review note")
+        assert_record_privacy(note, "the review note")
         spec_review["rules"][rule_id] = {"status": "pass", "note": note, "agent": agent, "at": now_iso()}
     add_history(state, "spec-review", agent, spec_sha256=short(spec_hash))
     save_state(root, state)
@@ -908,11 +1097,17 @@ def approve(*, repo: PathLike, task: str, document: str, evidence: Optional[str]
     evidence = (evidence or "").strip()
     if len(evidence) < 2:
         raise WorkflowError("--evidence must quote the user's explicit approval (their own words).")
-    assert_no_secrets(evidence, "the approval evidence")
+    _assert_clean_value(evidence, "the approval evidence")
+    assert_record_privacy(evidence, "the approval evidence")
+    if document not in ("spec", "plan"):
+        raise WorkflowError("The approval document must be spec or plan.")
+    operator = (by or "user").strip()
+    _assert_clean_value(operator, "the approver")
+    assert_record_privacy(operator, "the approver")
     # Read once: the decisions are bound from exactly the bytes that are frozen as the snapshot.
-    content = read_text(task_dir(root, task) / f"{doc_name}.md")
+    content = norm(read_review_text(root, task_dir(root, task) / f"{doc_name}.md"))
     bound = _approval_ready(root, cfg, state, doc_name, content)
-    return _record_approval(root, state, doc_name, content, evidence, agent, (by or "user").strip(), "A0", bound)
+    return _record_approval(root, state, doc_name, content, evidence, agent, operator, "A0", bound)
 
 
 def _review_context(repo: PathLike, task: str, document: str) -> ApprovalReview:
@@ -932,7 +1127,7 @@ def _review_with_baseline(repo: PathLike, task: str, document: str) -> Tuple[App
         raise WorkflowError("Unsafe approval snapshot directory.")
     raw = read_review_text(root, tdir / (document + ".md"))
     prior = None
-    context: List[Any] = [state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
+    context: List[Any] = [Workspace.capture(root).generation, state, cfg, load_rules(root, cfg), sha256_file(template_path(root, cfg)),
                sha256_file(tdir / "dependencies.md")]
     for name in (("spec", "plan") if document == "plan" else ("spec",)):
         previous = state["approvals"].get(name)
@@ -980,10 +1175,12 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
                     content: Optional[str] = None) -> Any:
     """Refuse an approval that is not ready; for the spec, return the requirement baseline it binds (or None); for
     the plan, the decisions `content` (the text being approved) cites (a list, empty when it cites no ADR)."""
+    if content is not None:
+        assert_record_privacy(content, "the approval document")
     if doc_name == "spec":
         if state["stage"] != "SPEC_APPROVAL":
             raise WorkflowError(f"The spec can be approved only in SPEC_APPROVAL (current stage {state['stage']}).")
-        result = _spec_check(root, state, cfg)
+        result = spec_check_content(root, state, cfg, content) if content is not None else _spec_check(root, state, cfg)
         if not result["ready"]:
             problems = [p["message"] for p in result["mandatory"]] + [f["message"] for f in result["flags"]]
             problems += [f"{k} not reviewed" for k, v in result["judgment"].items() if v["status"] != "pass"]
@@ -994,11 +1191,11 @@ def _approval_ready(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], doc_
         ok, message = approval_status(root, state, "spec")
         if not ok:
             raise WorkflowError(message)
-        result = _plan_check(root, state)
+        result = plan_check_content(root, state, content) if content is not None else _plan_check(root, state)
         if not result["ready"]:
             raise WorkflowError("The plan is not ready for approval:\n" + bullet_list([p["message"] for p in result["mandatory"]]))
     problems = minimum_depth.guard(minimum_depth.inspect(root, state), state.get("depth", {}).get("resolved"))
-    problems += depth_problems(root, state, doc_name)
+    problems += depth_problems(root, state, doc_name, content=content)
     if problems:
         raise WorkflowError(bullet_list(problems))
     if doc_name == "spec" and state.get("mode", FEATURE_MODE) == FEATURE_MODE:
@@ -1026,9 +1223,7 @@ def _record_approval(root: Path, state: Dict[str, Any], doc_name: str, content: 
         # The decisions checked by readiness are bound; a later change is caught by approval_status (EC-13).
         return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None,
                                decisions=bound if isinstance(bound, list) else [])
-    if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE or (
-            bound is None and not requirement_baseline.present(root)):
-        # No requirements.md and no receipt: the baseline does not apply and no engineering lock is taken.
+    if doc_name != "spec" or state.get("mode", FEATURE_MODE) != FEATURE_MODE:
         return _write_approval(root, state, doc_name, content, evidence, agent, operator, channel, None)
     # Task lock (held by the caller), then the engineering lock for the whole write: the baseline that
     # readiness validated cannot change before the approval is recorded.
@@ -1040,10 +1235,17 @@ def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: s
                     agent: str, operator: str, channel: str, bound: Optional[Dict[str, Any]],
                     decisions: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     tdir = task_dir(root, state["id"])
+    snapshots = tdir / "approved"
+    if snapshots.is_symlink() or snapshots.resolve() != snapshots:
+        raise WorkflowError("Unsafe approval snapshot directory.")
     digest = sha256_text(content)
     bound_decisions: List[Dict[str, Any]] = list(decisions or [])
     # Computed before the renewal archives and resets the evidence it lists (F5.3.2 FR-9).
     delta = _amendment(root, state, doc_name, content, decisions)
+    binding_changed = doc_name == "plan" and staleness.plan_problem(
+        root, state, {"decisions": bound_decisions}, content)
+    if binding_changed or sha256_file(tdir / (doc_name + ".md")) != digest or state != load_state(root, state["id"]):
+        raise WorkflowError("Approval inputs changed. Review the current document again.")
     if ev.baseline_uncertain(state):
         state["baseline_scope_uncertain"] = True
     ev.new_revision(root, state, doc_name, digest)
@@ -1084,8 +1286,12 @@ def _write_approval(root: Path, state: Dict[str, Any], doc_name: str, content: s
             if base is None:
                 base = git_baseline(root)
                 state["baseline"]["implementation"] = base
-            changes = change_set(root, base, state.get("excluded", []))["task"]
-            add_checkpoint(state, "implementation-start", agent, code_fingerprint(root), changes, True)
+                current = base["dirty"]
+            else:
+                current = worktree_changes(root)
+            changes = change_set_with_changes(root, base, state.get("excluded", []), current)["task"]
+            fingerprint = snapshot_fingerprint(snapshot_with_changes(root, current))
+            add_checkpoint(state, "implementation-start", agent, fingerprint, changes, True)
             message = (f"Plan v{version} ({short(digest)}) approved; frozen as {snapshot_rel}. Stage: IMPLEMENTATION. "
                        "Run `preflight` before editing code.")
         if bound_decisions:
@@ -1178,7 +1384,19 @@ def _evidence_reset(root: Path, state: Dict[str, Any], document: str) -> Dict[st
 
 
 def _depth_report(root: Path, state: Dict[str, Any]) -> Dict[str, Any]:
-    return minimum_depth.apply_status(minimum_depth.inspect(root, state), task_depth.status(state))
+    result = minimum_depth.apply_status(minimum_depth.inspect(root, state), task_depth.status(state))
+    result["topics_na"] = dict((state.get("depth") or {}).get("topics_na", {}))
+
+    def safe(data: Any) -> Any:
+        if isinstance(data, str):
+            return redact_record_privacy(data)
+        if isinstance(data, list):
+            return [safe(value) for value in data]
+        if isinstance(data, dict):
+            return {key: safe(value) for key, value in data.items()}
+        return data
+
+    return safe(result)
 
 
 def depth_status(*, repo: PathLike, task: str) -> Dict[str, Any]:
@@ -1196,6 +1414,7 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
                  topics_na: Sequence[Tuple[str, str]] = ()) -> Dict[str, Any]:
     """Validate current profile policy under the task and config locks before saving."""
     root, _, state = _task(repo, task)
+    unfamiliar = 0
     with project_config_lock(root):
         policy = minimum_depth.inspect(root, state)
         current = minimum_depth.apply_status(policy, task_depth.status(state))
@@ -1228,11 +1447,15 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
             raise WorkflowError("A topic cannot be both applicable and not applicable in one command: "
                                 + ", ".join(same_call) + ".")
         if topics_na:
+            from aidw.core import topics as profile_topics
+            known = {row["id"] for row in profile_topics.build(root, state)["topics"]}
             recorded = {}
             for topic, why in topics_na:
                 if not TOPIC_ID.fullmatch(topic):
-                    raise WorkflowError(f"'{topic}' is not a topic ID. Use --topic-na ID=REASON.")
-                recorded[topic] = checked_text(why, f"The reason topic '{topic}' does not apply")
+                    raise WorkflowError("Use a topic ID and reason with --topic-na ID=REASON.")
+                assert_record_privacy(topic, "the topic ID")
+                unfamiliar += int(topic not in known)
+                recorded[topic] = checked_text(why, "The topic applicability reason")
             merged = {**metadata.get("topics_na", {}), **recorded}
             if len(merged) > 64:
                 raise WorkflowError("Topic dispositions exceed 64 entries.")
@@ -1274,7 +1497,11 @@ def update_depth(*, repo: PathLike, task: str, agent: str, expected: str,
             extra = {"topics_na": len(topics_na)} if topics_na else {}
             add_history(state, "depth-scope", agent, paths=len(affected_paths), topics=len(topics), **extra)
         save_state(root, state)
-    return _depth_report(root, state)
+    report = _depth_report(root, state)
+    if unfamiliar:
+        report["warnings"] = [f"{unfamiliar} recorded topic ID(s) are outside the current profiles. "
+                              "Inspect the task topics if the disposition was unintended."]
+    return report
 
 
 @_locked_task_change()
@@ -1283,15 +1510,26 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
     _check_agent(agent)
     root, cfg, state = _task(repo, task)
     if reason:
-        assert_no_secrets(reason, "the reason")
+        assert_record_privacy(reason, "the reason")
     previous = state["stage"]
-    transition(root, state, cfg, stage.upper(), reason, agent)
     bound = bool(state.get("evidence_revision"))
+    with read_only_evaluation():
+        needs_source = stage.upper() == "FINAL_REPORT" or bound and stage.upper() in ("TESTING", "AUDIT")
+        stage_snapshot = read_snapshot(root) if needs_source else None
+        current = _read_changes(root) if needs_source else None
+        decision = Decision.collect(root, cfg, state, stage_snapshot)
+        transition(root, state, cfg, stage.upper(), reason, agent)
+    refreshed = False
     if bound and state["stage"] == "TESTING":
-        fingerprint = code_fingerprint(root)
+        if stage_snapshot is None:
+            raise WorkflowError("Missing testing source observation.")
+        snapshot = stage_snapshot
+        fingerprint = snapshot_fingerprint(snapshot)
         context = matrix_context(root, state, cfg, fingerprint)
         components = context_components(root, state, cfg, fingerprint)
         if state.get("matrix_context") and state["matrix_context"] != context:
+            decision.validate()
+            refreshed = True
             old = state.get("matrix_components")
             differing = [n for n in ("binding", "definitions", "code") if isinstance(old, dict) and old.get(n) != components[n]]
             if differing == ["code"]:  # F2.5.3: only the code moved, so the matrix stays in place (FR-4)
@@ -1299,27 +1537,33 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
                                             f"{fingerprint[:10]}); reconfirm this row against the current code. It was Passed before.]")
             else:
                 ev.refresh_review(root, state, reset_matrix=True)
-            fresh = [c["id"] for c, _, freshness in check_freshness(root, state, cfg, fingerprint) if freshness == "fresh"]
+            fresh = [c["id"] for c, _, freshness in freshness_with(root, state, cfg, fingerprint, snapshot)
+                     if freshness == "fresh"]
             write_check_block(root, state, fresh)  # the table shows exactly the results that are still fresh
         state["matrix_context"] = context
         state["matrix_components"] = components
-        state["matrix_capture"] = context_capture(root)
+        state["matrix_capture"] = context_capture(root, current)
     if bound and state["stage"] == "AUDIT" and previous != "FINAL_REPORT":
-        fingerprint = code_fingerprint(root)
-        context = audit_context(root, state, cfg, fingerprint)
+        if stage_snapshot is None:
+            raise WorkflowError("Missing audit source observation.")
+        context, components = audit_context_and_components(root, state, cfg, stage_snapshot)
         if state.get("audit_context") and state["audit_context"] != context:
+            decision.validate()
+            refreshed = True
             ev.refresh_review(root, state)
         state["audit_context"] = context
-        state["audit_components"] = audit_components(root, state, cfg, fingerprint)
-        state["audit_capture"] = context_capture(root)
+        state["audit_components"] = components
+        state["audit_capture"] = context_capture(root, current)
     if state["stage"] == "FINAL_REPORT":
-        state["report_components"] = report_components(root, state, cfg)
-        state["report_context"] = report_context(root, state, cfg)
+        state["report_components"] = report_components(root, state, cfg, snapshot=stage_snapshot)
+        state["report_context"] = ev.digest(list(state["report_components"].values()))
     if state["stage"] in ("AUDIT", "FINAL_REPORT") and previous != state["stage"]:
-        _write_consumption(root, cfg, state, state["stage"])
-    if previous == "AUDIT" and state["stage"] == "FINAL_REPORT":
-        _record_audit(root, state)
-    save_state(root, state)
+        _write_consumption(root, cfg, state, state["stage"], stage_snapshot)
+    if previous == "AUDIT" and state["stage"] == "FINAL_REPORT" and stage_snapshot is not None:
+        _record_audit(root, state, snapshot_fingerprint(stage_snapshot))
+    with locked_records(root, ("engineering/store",)):
+        decision.validate(refreshed=refreshed)
+        save_state(root, state)
     result: Dict[str, Any] = {"task": state["id"], "stage": state["stage"], "next": NEXT[state["stage"]],
               "read": REFERENCE[state["stage"]]}
     if state["stage"] == "SPEC_APPROVAL":
@@ -1327,12 +1571,16 @@ def stage(*, repo: PathLike, task: str, stage: str, agent: str, reason: Optional
     return result
 
 
-@_locked_task_change(active=True)
 def resume(*, repo: PathLike, task: str, agent: str, session: Optional[str] = None) -> Dict[str, Any]:
     """Make the task active in this checkout. Returns `paused` (the task paused by this one, or None), `summary`
     (the detailed task summary) and `code_stage` (True in IMPLEMENTATION or FIXING)."""
-    _check_agent(agent)
-    _check_session(session)
+    result, _ = _resume_in_workspace(repo=repo, task=task, agent=agent, session=session)
+    return result
+
+
+@_locked_task_change(active=True)
+def _resume_in_workspace(*, repo: PathLike, task: str, agent: str,
+                         session: Optional[str] = None) -> Tuple[Dict[str, Any], Path]:
     root, cfg, state = _task(repo, task)
     if state["status"] == "closed":
         raise WorkflowError(f"Task '{state['id']}' is closed ({state.get('outcome')}).")
@@ -1341,8 +1589,8 @@ def resume(*, repo: PathLike, task: str, agent: str, session: Optional[str] = No
     paused = activate(root, state, agent, session)
     add_history(state, "resumed", agent, previous=was)
     save_state(root, state)
-    return {"paused": paused, "summary": task_summary(root, cfg, state, detailed=True),
-            "code_stage": state["stage"] in CODE_STAGES}
+    return ({"paused": paused, "summary": task_summary(root, cfg, state, detailed=True),
+             "code_stage": state["stage"] in CODE_STAGES}, root)
 
 
 @_locked_task_change(active=True)
@@ -1354,8 +1602,17 @@ def pause(*, repo: PathLike, task: str, agent: str, reason: Optional[str] = None
         raise WorkflowError("The task is closed.")
     state["status"] = "paused"
     add_history(state, "paused", agent, reason=reason)
+    pointer = read_active(root)
     clear_active(root, state["id"])
-    save_state(root, state)
+    try:
+        save_state(root, state)
+    except BaseException:
+        # A failed write may already be durable. Restore only an unchanged, active
+        # predecessor with a still-valid lock and an absent pointer.
+        if (pointer and pointer.get("task") == task and not read_active(root) and
+                load_state(root, task)["status"] == "active"):
+            save_active(root, pointer)
+        raise
     return {"task": state["id"]}
 
 
@@ -1387,13 +1644,15 @@ def preflight(*, repo: PathLike, task: str, agent: str, session: Optional[str] =
     base = state["baseline"].get("implementation")
     changes: Dict[str, str] = {}
     unattributed: List[str] = []
+    current = worktree_changes(root)
     if base:
-        cs = change_set(root, base, state.get("excluded", []))
+        cs = change_set_with_changes(root, base, state.get("excluded", []), current)
         changes = cs["task"]
         last = (state.get("last_checkpoint") or {}).get("changes") or {}
         unattributed = sorted({p for p, h in changes.items() if last.get(p) != h} | {p for p in last if p not in changes})
     valid = not problems
-    add_checkpoint(state, "preflight", agent, code_fingerprint(root), changes, valid,
+    fingerprint = snapshot_fingerprint(snapshot_with_changes(root, current))
+    add_checkpoint(state, "preflight", agent, fingerprint, changes, valid,
                    session=session, unattributed=unattributed[:50] or None)
     if valid:
         active = read_active(root)
@@ -1435,11 +1694,12 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
     if status not in ("done", "in-progress", "todo"):
         raise WorkflowError("Status must be done, in-progress or todo.")
     base = state["baseline"].get("implementation") or {}
-    changes = change_set(root, base, state.get("excluded", []))["task"] if base else {}
+    current = worktree_changes(root)
+    changes = change_set_with_changes(root, base, state.get("excluded", []), current)["task"] if base else {}
     last = (state.get("last_checkpoint") or {}).get("changes") or {}
     changed = sorted({p for p, h in changes.items() if last.get(p) != h} | {p for p in last if p not in changes})
     explicit = [f.strip() for f in (files or "").split(",") if f.strip()]
-    attributed = explicit or changed
+    attributed = [_discovery_path(root, value) for value in explicit] if explicit else changed
     warning = None
     previous = (state.get("checkpoints") or [{}])[-1]
     if status == "done" and not explicit and not changed and previous.get("kind") == "step":
@@ -1448,11 +1708,12 @@ def step(*, repo: PathLike, task: str, step: str, status: str, agent: str, files
                    "never reconstructed afterwards (the earlier step keeps the files it was credited with). Mark each "
                    "step as it finishes, or name its files with --files.")
     if note:
-        assert_no_secrets(note, "the step note")
+        assert_record_privacy(note, "the step note")
     state["progress"][step] = {"status": status, "files": attributed, "note": (note or "").strip(),
                                "agent": agent, "at": now_iso(), "generation": ev.generation(state),
                                "evidence_semantics": scope_core.SEMANTICS}
-    add_checkpoint(state, "step", agent, code_fingerprint(root), changes, True, step=step)
+    fingerprint = snapshot_fingerprint(snapshot_with_changes(root, current))
+    add_checkpoint(state, "step", agent, fingerprint, changes, True, step=step)
     # The mark and its checkpoint carry one timestamp: carry-over (FR-16) matches them, and two clock reads on either
     # side of a slow fingerprint could fall in different seconds.
     state["progress"][step]["at"] = state["checkpoints"][-1]["at"]
@@ -1470,17 +1731,56 @@ def _observe_environment(root: Path) -> Optional[Dict[str, Any]]:
     return observe_environment(root)
 
 
-def _keep_log(root: Path, task: str, check: str, run: Any) -> Dict[str, Any]:
-    try:
-        return write_log(root, task, check, run.output, run.output_truncated, run.output_sha256 or "")
-    except LogUnavailable as exc:
-        return {"unavailable": str(exc)}
+def _records_process_evidence(started: bool, baseline: bool) -> bool:
+    return started and not baseline
+
+
+def _save_check_result(root: Path, state: Dict[str, Any], entry: Dict[str, Any], agent: str, run: Any,
+                       publish: Optional[Callable[[], None]] = None) -> None:
+    def save() -> None:
+        if publish is not None:
+            publish()
+            return
+        state["checks"].append(entry)
+        del state["checks"][:-200]
+        add_history(state, "check", agent, check=entry["id"], status=entry["status"])
+        save_state(root, state)
+
+    if run is None:
+        save()
+        return
+    from contextlib import ExitStack
+
+    with ExitStack() as cleanup:
+        try:
+            pending = cleanup.enter_context(prepare_log(root, state["id"], entry["id"], run.output,
+                                                         run.output_truncated, run.output_sha256))
+        except LogUnavailable as exc:
+            entry["log"] = {"unavailable": str(exc)}
+            save()
+            return
+        # An interrupted writer can leave only the durable pending reference and a private staging file.
+        staged = {**pending.record, "pending": True}
+        entry["log"] = staged
+        save()
+        try:
+            try:
+                pending.publish()
+            except LogUnavailable as exc:
+                entry["log"] = {"unavailable": str(exc)}
+            else:
+                entry["log"] = pending.record
+            save_state(root, state)
+        except (OSError, WorkflowError, KeyboardInterrupt):
+            # The original verdict is durable. Never claim a finalized log on an ambiguous second save.
+            entry["log"] = staged
 
 
 def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Sequence[str] = (),
               baseline: bool = False, force: bool = False, blocked: Optional[str] = None,
               not_applicable: Optional[str] = None, keep_log: bool = False,
-              shared: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+              shared: Optional[Dict[str, Any]] = None,
+              on_timeout_advice: Optional[Callable[[str], None]] = None) -> Dict[str, Any]:
     """Run a configured check (or an extra command) and record the evidence. Returns `entry` (the recorded result:
     `id`, `status`, `summary`, `reason`, `fingerprint`, …), `output_tail` (the last 120 output lines, redacted;
     empty when nothing ran) and `recorded_on_purpose` (True for --blocked or --not-applicable).
@@ -1492,11 +1792,13 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
     If anything fails after the command ran, the exception carries the output in its `output_tail` attribute."""
     _check_agent(agent)
     _assert_clean_value(check, "the check name")
+    validate_check_name(check)
     root = _root(repo)
+    checkout = Workspace.capture(root)
     with locked_records(root, (task,)):
         cfg = load_config(root)
         state = load_state(root, task)
-        original_digest = hashlib.sha256(state_path(root, task).read_bytes()).hexdigest()
+        original_digest = hashlib.sha256(record_io.read_bytes(state_path(root, task))).hexdigest()
         if state.get("evidence_pending"):
             raise WorkflowError(ev.PENDING)
     checks = {c["id"]: c for c in cfg.get("checks", [])}
@@ -1504,7 +1806,7 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
     configured = chosen is not None
     if chosen is None:
         if not extra:
-            raise WorkflowError(f"Unknown check '{check}'. Configured: {', '.join(checks) or 'none'}. "
+            raise WorkflowError(f"Unknown check ID. Configured: {', '.join(checks) or 'none'}. "
                                 "For an extra command use: run <task> <name> -- <command …>.")
         chosen = {"id": check, "name": check, "command": join_command(extra), "required": False}
         extra_args: List[str] = []
@@ -1512,6 +1814,9 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         extra_args = list(extra or [])
         if extra_args and not chosen.get("accepts_args"):
             raise WorkflowError(f"Check '{chosen['id']}' does not take extra arguments.")
+    if keep_log and (chosen.get("builtin") or blocked or not_applicable or baseline):
+        raise WorkflowError("--keep-log requires a command execution that records a result without --baseline, "
+                            "--blocked or --not-applicable.")
     confirmed: Optional[trust_core.EffectiveCommand] = None
     if "command" in chosen and not chosen.get("builtin") and not (blocked or not_applicable):
         problem = command_problem(chosen["command"], extra=extra_args, repo=root)
@@ -1521,12 +1826,20 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         confirmed = _trust_gate(root, chosen["id"] if configured else None, chosen["command"], extra_args)
     entry: Dict[str, Any] = {"id": chosen["id"], "name": chosen.get("name", chosen["id"]), "kind": "result",
                              "agent": agent, "at": now_iso(), "counts": None, "reason": None}
-    snapshot = code_snapshot(root)
+    advice: Optional[Dict[str, Any]] = None
+    if "command" in chosen and not chosen.get("builtin"):
+        entry["command_digest"] = scope_core.command_digest(chosen)  # identifies the command for comparable history (FR-7)
+        if configured and not (extra_args or baseline or blocked or not_applicable):
+            advice = timeout_advice(root, chosen["id"], entry["command_digest"], int(chosen.get("timeout_s", 1800)))
+            if advice is not None and on_timeout_advice is not None:
+                on_timeout_advice(advice["text"])
+    baseline_changes = worktree_changes(root)
+    snapshot = snapshot_with_changes(root, baseline_changes)
     before = snapshot_fingerprint(snapshot)
     lenient = bool(blocked or not_applicable)
-    definition = ev.check_input_identity(root, cfg, chosen, lenient=lenient)
+    definition = ev.check_input_identity(root, cfg, chosen, lenient=lenient, snapshot=snapshot)
     execution = ev.invocation_identity(state, chosen, definition, extra_args)
-    entry.update(generation=ev.generation(state), definition=definition, invocation=execution,
+    entry.update(source_version=3, generation=ev.generation(state), definition=definition, invocation=execution,
                  supplemental=bool(extra_args) or not configured, task=state["id"])
     # F2.5.3 (contract C6): the scope this result is recorded under. A listed tool needs one observation of the
     # environment, taken once and reused for the evidence record below.
@@ -1549,8 +1862,12 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
         if shared["capture"](root, cfg, state, chosen, snapshot, before) != shared["expect"]:
             raise WorkflowError(f"Task '{task}' changed between the validation of the shared run and its start; "
                                 "nothing was run and nothing was recorded.")
+        if confirmed is None:
+            raise WorkflowError("Shared execution requires a confirmed command.")
+        shared["identity"] = confirmed.identity
         entry["shared_execution"] = {"run": shared["run"], "tasks": list(shared["tasks"]), "origin": task}
     output_tail: List[str] = []
+    pending_log = None
     try:
         if not_applicable:
             if chosen.get("required") and not chosen.get("when"):
@@ -1572,14 +1889,23 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 base = state["baseline"].get("implementation")
                 if not base:
                     raise WorkflowError("Capture the baseline after the plan is approved (IMPLEMENTATION), before editing code.")
-                if change_set(root, base, state.get("excluded", []))["task"] and not force:
+                if change_set_with_changes(root, base, state.get("excluded", []), baseline_changes)["task"] and not force:
                     raise WorkflowError("Code already changed since implementation started; a baseline now would hide new "
                                         "issues. Use --force only if the user agrees.")
             if confirmed is None:  # unreachable: the trust gate above ran for every command-bearing check
                 raise WorkflowError("Check '%s' was not run: its command was not confirmed." % chosen["id"])
             # F2.5.1 (contract C6), part 1: observe HEAD and the project's metadata once, before the process starts.
-            observed = observed_early if observed_early is not None else _observe_environment(root)
-            ran = execute(root, chosen["command"], extra_args, int(chosen.get("timeout_s", 1800)), expected=confirmed)
+            if observed_early is None:
+                from aidw.infra.evalmemo import memoized
+                with read_only_evaluation():
+                    memoized("head", root, lambda: baseline_changes.head)
+                    observed = _observe_environment(root)
+            else:
+                observed = observed_early
+            timeout = int(chosen.get("timeout_s", 1800))
+            checkout.validate()
+            _revalidate_permission(root, confirmed, chosen["id"] if configured else None, chosen["command"], extra_args)
+            ran = execute(root, chosen["command"], extra_args, timeout, expected=confirmed)
             code, output, duration, error = ran
             run = getattr(ran, "result", None)  # structured result; absent when `execute` is replaced by a test double
             truncated = bool(run and run.output_truncated)
@@ -1593,6 +1919,11 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 if baseline:
                     raise WorkflowError(f"The analyzer could not run ({error}); no baseline was recorded.")
                 entry.update(status="blocked", summary="", reason=f"Could not run: {error}.")
+                if (run is not None and run.timed_out) or "timed out" in str(error):
+                    entry["timeout_s"] = timeout
+                    if advice is not None:
+                        entry["reason"] += (f" Comparable recorded runs of this command took up to {advice['longest_s']} s "
+                                            f"(timeout_s {advice['timeout_s']}; about {advice['suggested_s']} s would leave room).")
             else:
                 output_tail = [redact(line) for line in output.splitlines()[-120:]]
                 if chosen.get("parser") == "dart-analyzer":
@@ -1655,19 +1986,20 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             started = ((run.code is not None or run.timed_out
                         or run.error in (process_runner.CONTAINMENT_ERROR, process_runner.READ_ERROR))
                        if run is not None else code is not None)
-            if started and observed is not None and not baseline:
+            if _records_process_evidence(started, baseline) and observed is not None:
                 entry["environment"] = observed
-            if started and run is not None and not baseline:
+            if _records_process_evidence(started, baseline) and run is not None:
                 if run.output_sha256 is not None:  # never a made-up digest when the output could not be read
                     entry.update(output_sha256=run.output_sha256, output_bytes=run.output_bytes,
                                  output_truncated=run.output_truncated)
                 if keep_log and run.output_sha256 is not None:
-                    entry["log"] = _keep_log(root, task, chosen["id"], run)
+                    pending_log = run
         if entry.get("reason"):
-            assert_no_secrets(entry["reason"], "the reason")
+            assert_record_privacy(entry["reason"], "the reason")
         with locked_records(root, (task,)):
-            current_digest = hashlib.sha256(state_path(root, task).read_bytes()).hexdigest()
-            if current_digest != original_digest:
+            checkout.validate()
+            current_digest = hashlib.sha256(record_io.read_bytes(state_path(root, task))).hexdigest()
+            if current_digest != original_digest and shared is None:
                 raise WorkflowError(
                     "Task state changed while the check ran; its output was shown but no result was recorded. "
                     "Inspect the current task and rerun the check if still needed."
@@ -1675,16 +2007,32 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             current_cfg = load_config(root)
             current_check = next((c for c in current_cfg.get("checks", []) if c["id"] == check),
                                  None if configured else chosen)
-            if not entry["supplemental"]:
+            if not entry["supplemental"] or confirmed is not None:
                 after_snapshot = code_snapshot(root)
                 if (current_check is None or snapshot_fingerprint(after_snapshot) != before or
-                        ev.check_input_identity(root, current_cfg, current_check, lenient=lenient) != definition):
+                        ev.check_input_identity(root, current_cfg, current_check, lenient=lenient, snapshot=after_snapshot) != definition):
                     named = ""
                     if entry["scope"]["mode"] == scope_core.SCOPED and current_check is not None:
                         named = f" The declared scope of check '{chosen['id']}' changed."
                     raise WorkflowError("Verification inputs changed while the check ran; no current result was recorded."
                                         + named + " If the check writes files, commit or ignore its output, then run it again.")
+                if confirmed is not None:
+                    _revalidate_permission(root, confirmed, chosen["id"] if configured else None, chosen["command"], extra_args)
+                if declared_scope and shared is None:
+                    live = _observe_environment(root) if declared_scope["toolchain"] else None
+                    if (current_scope(root, current_cfg, current_check, after_snapshot, before, live) != scope_now or
+                            any(scope_core.tool_entry(live, name) != scope_core.tool_entry(observed_early, name)
+                                for name in declared_scope["toolchain"])):
+                        raise WorkflowError("Verification scope or environment changed while the check ran.")
             entry["fingerprint"] = before
+            participant = None
+            if shared is not None:
+                participant = Decision.collect(root, current_cfg, load_state(root, task), after_snapshot)
+                actual = shared["capture"](root, current_cfg, load_state(root, task), current_check, after_snapshot, before, participant.graph)
+                if current_digest != original_digest or not _participant_unchanged(shared["expect"], actual):
+                    return {"entry": entry, "output_tail": output_tail, "recorded_on_purpose": False,
+                            "current_before": None, "timeout_advice": advice,
+                            "_refused": _shared_difference(shared["expect"], actual)}
             if entry["scope"]["mode"] == scope_core.SCOPED and declared_scope and declared_scope["toolchain"] and not entry.get("environment"):
                 entry["scope"]["established"] = False  # the process did not start: no environment was recorded
                 entry["scope"]["unavailable"] = sorted(set(entry["scope"]["unavailable"]) | {"environment"})
@@ -1693,10 +2041,16 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
                 recorded_before = current_before
             else:
                 recorded_before = None
-            state["checks"].append(entry)
-            del state["checks"][:-200]
-            add_history(state, "check", agent, check=chosen["id"], status=entry["status"])
-            save_state(root, state)
+            if participant is not None:
+                def publish() -> None:
+                    _publish_participant(root, participant, confirmed, chosen, state, entry, agent)
+                try:
+                    _save_check_result(root, state, entry, agent, pending_log, publish)
+                except _ParticipantChanged as exc:
+                    return {"entry": entry, "output_tail": output_tail, "recorded_on_purpose": False,
+                            "current_before": None, "timeout_advice": advice, "_refused": str(exc)}
+            else:
+                _save_check_result(root, state, entry, agent, pending_log)
             # The check block is a view of state.json, written after it: a refused or failed save changes no record.
             # If it fails, state.json is ahead until the next run rewrites the block (TD-29).
             regenerate_check_block(root, state)
@@ -1706,7 +2060,7 @@ def run_check(*, repo: PathLike, task: str, check: str, agent: str, extra: Seque
             setattr(exc, "output_tail", output_tail)
         raise
     return {"entry": entry, "output_tail": output_tail, "recorded_on_purpose": bool(blocked or not_applicable),
-            "current_before": recorded_before}
+            "current_before": recorded_before, "timeout_advice": advice}
 
 
 # ------------------------------------------------------------------------------------------ shared run (F2.5.3 FR-11 to FR-13)
@@ -1715,8 +2069,24 @@ SHARED_DEADLINE_S = 30.0
 SHARED_MAX_TASKS = 16
 
 
+def _latest_for_capture(state: Dict[str, Any], check_id: str) -> Optional[Dict[str, Any]]:
+    """The newest recorded result of the check whatever its kind (full, supplemental, blocked, not applicable)."""
+    return next((e for e in reversed(state["checks"]) if e["id"] == check_id), None)
+
+
+def _participant_unchanged(expected: Dict[str, Any], now: Dict[str, Any]) -> bool:
+    """The context captured before the run still equals the one under the participant's lock (AC-18, participant
+    revalidation)."""
+    return now == expected
+
+
+def _record_once(bucket: Dict[str, Any], key: str, value: Any) -> None:
+    """Write a counter record only the first time its key is seen (AC-18, once-only count)."""
+    bucket.setdefault(key, value)
+
+
 def _shared_context(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], chosen: Dict[str, Any],
-                    snapshot: Dict[str, str], fingerprint: str, primary: str) -> Dict[str, Any]:
+                    snapshot: Dict[str, str], fingerprint: str, primary: str, graph: Optional[str] = None) -> Dict[str, Any]:
     """Everything that decides whether one execution may be recorded in this task (FR-12). Equal generation numbers
     are never taken as equal contexts: the approval pair, definition, invocation, scope and latest result are included."""
     approvals: Dict[str, Any] = {}
@@ -1725,22 +2095,30 @@ def _shared_context(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], chos
         record = state["approvals"].get(doc) or {}
         approvals[doc] = {"sha256": record.get("sha256"), "version": record.get("version"),
                           "channel": record.get("channel"), "valid": valid, "message": None if valid else message}
-    definition = ev.check_input_identity(root, cfg, chosen, lenient=True)
+    definition = ev.check_input_identity(root, cfg, chosen, lenient=True, snapshot=snapshot)
     declared = approved_declaration(cfg, chosen)[0]
     environment = _observe_environment(root) if declared and declared["toolchain"] else None
     scope_now = current_scope(root, cfg, chosen, snapshot, fingerprint, environment)
-    latest = next((e for e in reversed(state["checks"]) if e["id"] == chosen["id"] and
-                   e.get("kind", "result") == "result" and not e.get("supplemental")), None)
+    # The newest recorded result of this check whatever its kind (full, supplemental, blocked, not applicable): a result
+    # recorded after the capture, a supplemental failure included, must exclude the participant, never be superseded.
+    latest = _latest_for_capture(state, chosen["id"])
+    # Both writers append a check history event in the same state save as the result. Its position
+    # distinguishes identical same-second results even after the bounded check list rotates.
+    history = state["history"]
+    latest_event = next((index for index in range(len(history) - 1, -1, -1)
+                         if history[index].get("event") == "check" and history[index].get("check") == chosen["id"]),
+                        None)
     active = read_active(root)
-    return {"status": state["status"], "stage": state["stage"], "pending": bool(state.get("evidence_pending")),
+    return {"workspace": Workspace.capture(root).generation, "engineering": graph or task_authority(root, state),
+            "tools": [scope_core.tool_entry(environment, name) for name in declared["toolchain"]] if declared else [],
+            "status": state["status"], "stage": state["stage"], "pending": bool(state.get("evidence_pending")),
             "active_here": bool(active and active.get("task") == state["id"]),
             "approvals": approvals, "pair_problem": ev.pair_problem(root, state), "generation": ev.generation(state),
             "components": context_components(root, state, cfg, fingerprint), "definition": definition,
             "invocation": ev.invocation_identity(state, chosen, definition, []),
             "scope": {"mode": scope_now["mode"], "identity": scope_now["identity"],
                       "declaration": scope_now["declaration"], "established": scope_now["established"]},
-            "latest": None if latest is None else [latest.get("at"), (latest.get("scope") or {}).get("identity"),
-                                                   latest.get("status"), latest.get("invocation")]}
+            "latest": None if latest is None else (latest_event, scope_core.digest(latest))}
 
 
 def _shared_ineligible(context: Dict[str, Any], primary_context: Dict[str, Any]) -> Optional[str]:
@@ -1785,6 +2163,7 @@ def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], ag
     interrupted the exception carries the rows in its `shared_rows` attribute."""
     _check_agent(agent)
     _assert_clean_value(check, "the check name")
+    validate_check_id(check)
     root = _root(repo)
     names = sorted({task, *also})
     if len(names) > SHARED_MAX_TASKS:
@@ -1803,12 +2182,13 @@ def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], ag
     rows: Dict[str, Dict[str, Any]] = {n: {"task": n, "recorded": False, "reason": "not started"} for n in names}
 
     def capture(root_: Path, cfg_: Dict[str, Any], state_: Dict[str, Any], chosen_: Dict[str, Any],
-                snapshot_: Dict[str, str], fingerprint_: str) -> Dict[str, Any]:
-        return _shared_context(root_, cfg_, state_, chosen_, snapshot_, fingerprint_, task)
+                snapshot_: Dict[str, str], fingerprint_: str, graph=None) -> Dict[str, Any]:
+        return _shared_context(root_, cfg_, state_, chosen_, snapshot_, fingerprint_, task, graph)
 
     # Phase 1: validate every participant and capture its context. One deadline for the whole phase.
     deadline = time.monotonic() + SHARED_DEADLINE_S
-    snapshot = code_snapshot(root)
+    with git_deadline(deadline):
+        snapshot = code_snapshot(root)
     before = snapshot_fingerprint(snapshot)
     captured: Dict[str, Dict[str, Any]] = {}
     for name in names:
@@ -1816,7 +2196,7 @@ def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], ag
         try:
             if remaining <= 0:
                 raise WorkflowError("the 30 second validation deadline was reached")
-            with locked_records(root, (name,), timeout=remaining):
+            with git_deadline(deadline), locked_records(root, (name,), timeout=remaining):
                 cfg = load_config(root)
                 state = load_state(root, name)
                 chosen = next((c for c in cfg.get("checks", []) if c["id"] == check), None)
@@ -1837,17 +2217,20 @@ def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], ag
             rows[name]["reason"] = f"excluded: {problem}"
         else:
             eligible.append(name)
-    shared = {"run": run_id, "tasks": sorted(eligible), "capture": capture, "expect": primary_context}
+    shared = {"run": run_id, "tasks": sorted(eligible), "capture": capture, "expect": primary_context, "snapshot": snapshot}
 
     # Phase 2: one execution, through the existing trust gate and process runner, recorded in the primary task.
     try:
-        result = run_check(repo=root, task=task, check=check, agent=agent, keep_log=keep_log, shared=shared)
+        with bind_worktree(root):
+            result = run_check(repo=root, task=task, check=check, agent=agent, keep_log=keep_log, shared=shared)
     except WorkflowError as exc:
         for name in eligible:
             rows[name]["reason"] = f"not recorded: {str(exc).splitlines()[0][:200]}"
         setattr(exc, "shared_rows", [rows[n] for n in names])
         raise
-    rows[task] = {"task": task, "recorded": True, "reason": f"recorded as {result['entry']['status']}"}
+    refused = result.pop("_refused", None)
+    rows[task] = {"task": task, "recorded": not refused, "reason": "not recorded: " + refused if refused else
+                  f"recorded as {result['entry']['status']}"}
 
     # Phase 3: record in each other participant under its own lock, revalidated against the captured context.
     entry = result["entry"]
@@ -1859,7 +2242,7 @@ def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], ag
             try:
                 if remaining <= 0:
                     raise WorkflowError("the 30 second recording deadline was reached; the lock was not tried")
-                with locked_records(root, (name,), timeout=remaining):
+                with git_deadline(deadline), locked_records(root, (name,), timeout=remaining):
                     rows[name] = _record_shared_entry(root, name, check, entry, captured[name], capture, before, shared, agent)
             except WorkflowError as exc:
                 rows[name] = {"task": name, "recorded": False, "reason": f"not recorded: {str(exc).splitlines()[0][:200]}"}
@@ -1873,6 +2256,26 @@ def run_shared(*, repo: PathLike, task: str, check: str, also: Sequence[str], ag
     return {"result": result, "rows": ordered, "run": run_id, "incomplete": not all(r["recorded"] for r in ordered)}
 
 
+class _ParticipantChanged(WorkflowError):
+    """A refusal before any state publication, local to one task."""
+
+
+def _publish_participant(root, decision, permission, check, state, entry, agent):
+    """The caller holds this task's lock. No staging or context assembly after the guard."""
+    state["checks"].append(entry)
+    del state["checks"][:-200]
+    add_history(state, "check", agent, check=entry["id"], status=entry["status"],
+                shared=entry["shared_execution"]["run"])
+    with locked_records(root, ("engineering/store",)):
+        try:
+            decision.validate_records()
+            decision.validate_source()
+            _revalidate_permission(root, permission, check["id"], check["command"], [])
+        except WorkflowError as exc:
+            raise _ParticipantChanged(str(exc)) from exc
+        save_state(root, state)
+
+
 def _record_shared_entry(root: Path, name: str, check: str, entry: Dict[str, Any], expected: Dict[str, Any],
                          capture: Any, before: str, shared: Dict[str, Any], agent: str) -> Dict[str, Any]:
     """Revalidate one participant under its lock and append its own engine-produced entry (FR-12)."""
@@ -1881,54 +2284,56 @@ def _record_shared_entry(root: Path, name: str, check: str, entry: Dict[str, Any
     chosen = next((c for c in cfg.get("checks", []) if c["id"] == check), None)
     if chosen is None:
         raise WorkflowError("the check is no longer configured")
-    snapshot = code_snapshot(root)
+    permitted = _trust_gate(root, check, chosen["command"], [])
+    if permitted.identity != shared["identity"]:
+        raise WorkflowError("the trusted command changed")
+    snapshot = shared["snapshot"]
+    decision = Decision.collect(root, cfg, state, snapshot)
     fingerprint = snapshot_fingerprint(snapshot)
     if fingerprint != before:
         raise WorkflowError("the content changed while the check ran")
-    now = capture(root, cfg, state, chosen, snapshot, fingerprint)
-    if now != expected:
+    now = capture(root, cfg, state, chosen, snapshot, fingerprint, decision.graph)
+    if not _participant_unchanged(expected, now):
         raise WorkflowError(_shared_difference(expected, now))
-    _trust_gate(root, check, chosen["command"], [])
     if now["scope"]["identity"] != (entry.get("scope") or {}).get("identity"):
         raise WorkflowError("its scope differs from the executed one")
     mine = {k: v for k, v in entry.items() if not k.startswith("_")}
     mine.update(task=name, generation=now["generation"], definition=now["definition"], invocation=now["invocation"],
                 shared_execution={"run": shared["run"], "tasks": list(shared["tasks"]), "origin": entry["task"]})
-    state["checks"].append(mine)
-    del state["checks"][:-200]
     metrics = state.setdefault(METRICS_KEY, {"consumed": {}, "eliminated": {}})
-    metrics["eliminated"].setdefault(f"shared:{check}:{shared['run']}", {
+    _record_once(metrics["eliminated"], f"shared:{check}:{shared['run']}", {
         "check": check, "reason": "participant of a shared run that did not execute",
         "duration_s": entry.get("duration_s")})
-    add_history(state, "check", agent, check=check, status=mine["status"], shared=shared["run"])
-    save_state(root, state)
+    _publish_participant(root, decision, permitted, chosen, state, mine, agent)
     regenerate_check_block(root, state)
     return {"task": name, "recorded": True, "reason": f"recorded as {mine['status']}"}
 
 
-def _record_audit(root: Path, state: Dict[str, Any]) -> None:
+def _record_audit(root: Path, state: Dict[str, Any], fingerprint: str) -> None:
     """Remember the audit the gate accepted: its hash, the whole-repository fingerprint it covered and who reviewed it, so
     a later delta review can name it (F2.5.3 FR-17). Only the engine writes this list."""
     text = read_text(task_dir(root, state["id"]) / "audit.md")
     audit = parse_audit(root, state["id"])
     history = state.setdefault("audit_history", [])
-    entry = {"sha256": sha256_text(text), "code": code_fingerprint(root), "at": now_iso(),
+    entry = {"sha256": sha256_text(text), "code": fingerprint, "at": now_iso(),
              "reviewer": audit["reviewer"][:80], "independence": audit["independence"]}
     if not any(item["sha256"] == entry["sha256"] for item in history):
         history.append(entry)
     del history[:-AUDIT_HISTORY_LIMIT]
 
 
-def _write_consumption(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], operation: str) -> None:
+def _write_consumption(root: Path, cfg: Dict[str, Any], state: Dict[str, Any], operation: str,
+                       snapshot: Optional[Dict[str, str]] = None) -> None:
     """Counters are written here and in `_record_shared_entry` only, by operations that already hold the task lock and
     mutate it (FR-18); every other command only displays them."""
-    snapshot = code_snapshot(root)
+    if snapshot is None:
+        snapshot = code_snapshot(root)
     consumed, eliminated = consumption_records(root, state, cfg, operation, snapshot_fingerprint(snapshot), snapshot)
     metrics = state.setdefault(METRICS_KEY, {"consumed": {}, "eliminated": {}})
     for key, value in consumed.items():
-        metrics["consumed"].setdefault(key, value)
+        _record_once(metrics["consumed"], key, value)
     for key, value in eliminated.items():
-        metrics["eliminated"].setdefault(key, value)
+        _record_once(metrics["eliminated"], key, value)
 
 
 def shared_run_notes(root: Path, state: Dict[str, Any]) -> List[str]:
@@ -1970,7 +2375,7 @@ def scope(*, repo: PathLike, task: str, agent: str, exclude: Sequence[str] = (),
     if exclude:
         if not reason:
             raise WorkflowError("Excluding a file from the task scope needs --reason (e.g. the user confirmed it is unrelated).")
-        assert_no_secrets(reason, "the reason")
+        assert_record_privacy(reason, "the reason")
         for rel in exclude:
             if rel not in state["excluded"]:
                 state["excluded"].append(rel)
@@ -1996,10 +2401,13 @@ def decision(*, repo: PathLike, task: str, text: Optional[str], evidence: Option
     """Record a user decision with the user's own words. Returns `count` (decisions recorded in total)."""
     _check_agent(agent)
     root, _, state = _task(repo, task)
+    if state["status"] == "closed":
+        raise WorkflowError("Closed task records are immutable.")
     text, evidence = (text or "").strip(), (evidence or "").strip()
     if not text or not evidence:
         raise WorkflowError("A decision needs --text and --evidence (the user's own words).")
-    assert_no_secrets(text + "\n" + evidence, "the decision")
+    assert_record_privacy(text + "\n" + evidence, "the decision")
+    assert_record_privacy(by or "user", "the decision author")
     state["decisions"].append({"text": text, "evidence": evidence, "by": (by or "user").strip(),
                                "recorded_by": agent, "at": now_iso()})
     add_history(state, "decision", agent)
@@ -2015,6 +2423,16 @@ TRUST_EVIDENCE_LIMIT = 500
 def _trust_refusal(check_id: Optional[str], reason: str) -> WorkflowError:
     label = f"Check '{check_id}'" if check_id else "The command"
     return WorkflowError(f"{label} was not run and nothing was recorded. {reason}")
+
+
+def _revalidate_permission(root, confirmed, check_id, command, extra_args):
+    try:
+        effective = trust_core.effective_command(root, command, extra_args)
+        if (effective.identity != confirmed.identity or
+                trust_core.trust_state(effective, check_id, trust_store.load_entries(root)) != "confirmed"):
+            raise WorkflowError("Execution trust changed. Review this checkout again.")
+    except trust_core.UntrustedCommand:
+        raise WorkflowError("The command can no longer be resolved safely.") from None
 
 
 def _trust_gate(root: Path, check_id: Optional[str], command: str,
@@ -2039,7 +2457,7 @@ def _trust_gate(root: Path, check_id: Optional[str], command: str,
     what = "has changed since it was confirmed" if state == "changed" else "has not been confirmed by the owner on this machine"
     raise _trust_refusal(check_id, f"The command {what}. Review exactly what would run with: {invocation} — then the "
                                    "owner confirms what the review prints. Nothing is wrong with a check that is only "
-                                   "unconfirmed; confirmations are per machine and per project path.")
+                                   "unconfirmed; confirmations are per machine and checkout generation.")
 
 
 def _trust_items(root: Path, check: Optional[str], args: Sequence[str],
@@ -2083,6 +2501,11 @@ def _trust_items(root: Path, check: Optional[str], args: Sequence[str],
     return items
 
 
+def _challenge(root: Path, commands: Sequence[trust_core.EffectiveCommand]) -> str:
+    key = Workspace.capture(root).generation + trust_core.review_fingerprint(commands)
+    return hashlib.sha256(key.encode()).hexdigest()[:trust_core.FINGERPRINT_LENGTH]
+
+
 def trust_review(*, repo: PathLike, check: Optional[str] = None, args: Sequence[str] = (),
                  command: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Read-only review of the effective commands the owner would confirm. Returns `items` (check, state,
@@ -2092,7 +2515,7 @@ def trust_review(*, repo: PathLike, check: Optional[str] = None, args: Sequence[
     root = _root(repo)
     items = _trust_items(root, check, args, command)
     pending = [i["effective"] for i in items if i["effective"] is not None and i["state"] != "confirmed"]
-    fingerprint = trust_core.review_fingerprint(pending) if pending else None
+    fingerprint = _challenge(root, pending) if pending else None
     shown: List[Dict[str, Any]] = []
     for item in items:
         effective = item["effective"]
@@ -2140,7 +2563,7 @@ def trust_confirm(*, repo: PathLike, fingerprint: str, evidence: str, channel: s
         raise WorkflowError("That command cannot be confirmed: " + str(items[0]["problem"]))
     if not chosen:
         raise WorkflowError("Nothing is pending: every reviewed command is already confirmed or cannot be confirmed.")
-    expected = trust_core.review_fingerprint([i["effective"] for i in chosen])
+    expected = _challenge(root, [i["effective"] for i in chosen])
     if fingerprint != expected:
         raise WorkflowError("The confirmation fingerprint does not match a fresh review (the configuration, the "
                             "program or the arguments changed). Review again and confirm what it prints. Nothing was "
@@ -2153,6 +2576,8 @@ def trust_confirm(*, repo: PathLike, fingerprint: str, evidence: str, channel: s
     redacted_words = redact(words)
 
     def add(entries: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        if _challenge(root, [i["effective"] for i in chosen]) != fingerprint:
+            raise WorkflowError("The checkout changed after review.")
         for item in chosen:
             effective = item["effective"]
             entry = entries.get(effective.identity) or {
@@ -2196,6 +2621,16 @@ def trust_revoke(*, repo: PathLike, selector: str, agent: str) -> Dict[str, Any]
 
 
 @read_only
+def timeout_advice_for(*, repo: PathLike, check: str) -> Optional[Dict[str, Any]]:
+    """The timeout advisory for a configured command check (or None), before it runs; nothing is written."""
+    root = _root(repo)
+    chosen = next((c for c in load_config(root).get("checks", []) if c["id"] == check), None)
+    if chosen is None or "command" not in chosen or chosen.get("builtin"):
+        return None
+    return timeout_advice(root, check, scope_core.command_digest(chosen), int(chosen.get("timeout_s", 1800)))
+
+
+@read_only
 def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, Any]:
     """Consistency check of the records (nothing is written). Returns `ok`, `errors`, `warnings`."""
     root = _root(repo)
@@ -2218,19 +2653,28 @@ def check_records(*, repo: PathLike, task: Optional[str] = None) -> Dict[str, An
         state = load_state(root, slug)
         for doc, record in state["approvals"].items():
             if record:
-                channel = record.get("channel", "A0")
-                if channel not in ("A0", "A1") or (channel == "A1" and record.get("approved_by") != "unverified operator"):
-                    errors.append(f"{slug}: invalid approval channel metadata.")
+                problem = approval_metadata_problem(record, doc)
+                if problem:
+                    errors.append(f"{slug}: {problem}")
                 elif task:
+                    channel = record.get("channel", "A0")
                     label = "A1 interactive CLI, unverified operator" if channel == "A1" else "A0 agent-recorded"
                     channels.append(f"{doc}: {label}")
         task_errors, task_warnings = validate_task(root, cfg, state)
+        if state["status"] != "closed" and STAGES.index(state["stage"]) >= STAGES.index("TESTING"):
+            rows = check_freshness(root, state, cfg, read_fingerprint(root))
+            fresh_ids = [c["id"] for c, _, f in rows if f == "fresh"]
+            path = task_dir(root, slug) / "verification.md"
+            if path.exists():
+                if state["stage"] == "TESTING":
+                    task_warnings += proxy_warnings(parse_matrix(root, slug)[0])
+                task_warnings += table_problems(state, fresh_ids, read_text(path), [c["id"] for c, _, _ in rows])
         errors += [f"{slug}: {e}" for e in task_errors]
         warnings += [f"{slug}: {w}" for w in task_warnings]
     if (root / ".ai-dev-workflow" / "engineering").is_dir():
         # Project-level references: dangling IDs, dangling spec citations, unreadable families.
         try:
-            errors += engineering_trace.problems(root)
+            errors += engineering_trace.problems(EngineeringStore.for_workspace(root))
         except (WorkflowError, OSError, UnicodeError):
             errors.append("engineering: records cannot be read; reference check incomplete.")
     return {"ok": not errors, "errors": errors, "warnings": warnings, "approval_channels": channels}
@@ -2244,8 +2688,12 @@ def outcome(*, repo: PathLike, task: str) -> Dict[str, Any]:
     return compute_outcome(root, state, cfg)
 
 
-@_locked_task_change(active=True)
 def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
+    return _close_with_metrics(repo=repo, task=task, agent=agent)[0]
+
+
+@_locked_task_change(active=True)
+def _close_with_metrics(*, repo: PathLike, task: str, agent: str):
     """Close the task with the status written in report.md, if the evidence allows it. Returns `task`, `outcome`."""
     _check_agent(agent)
     root, cfg, state = _task(repo, task)
@@ -2259,7 +2707,24 @@ def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
         problem = ev.record_problem(root, state)
         if problem:
             raise WorkflowError(problem)
-    if state.get("report_context") != report_context(root, state, cfg):
+    with read_only_evaluation():
+        snapshot = read_snapshot(root)
+        decision = Decision.collect(root, cfg, state, snapshot)
+        claimed = _evaluate_close(root, cfg, state)
+        _write_consumption(root, cfg, state, "close", snapshot)
+    with locked_records(root, ("engineering/store",)):
+        decision.validate()
+        state["status"] = "closed"
+        state["outcome"] = claimed
+        state["closed_at"] = now_iso()
+        add_history(state, "closed", agent, outcome=claimed)
+        save_state(root, state)
+    clear_active(root, state["id"])
+    return {"task": state["id"], "outcome": claimed}, metrics_lines(state)
+
+
+def _evaluate_close(root, cfg, state):
+    if not report_is_current(root, state, cfg):
         raise WorkflowError(report_change_text(root, state, cfg) + " Re-enter FINAL_REPORT through the existing workflow.")
     report = parse_report(root, state["id"])
     if report["problems"]:
@@ -2269,11 +2734,4 @@ def close(*, repo: PathLike, task: str, agent: str) -> Dict[str, Any]:
     if claimed not in result["allowed"]:
         raise WorkflowError(f"report.md says '{claimed}', but the evidence allows at most '{result['max']}'"
                             + (" (or Blocked)" if result["blocked"] else "") + ":\n" + bullet_list(result["reasons"]))
-    _write_consumption(root, cfg, state, "close")
-    state["status"] = "closed"
-    state["outcome"] = claimed
-    state["closed_at"] = now_iso()
-    add_history(state, "closed", agent, outcome=claimed)
-    clear_active(root, state["id"])
-    save_state(root, state)
-    return {"task": state["id"], "outcome": claimed}
+    return claimed

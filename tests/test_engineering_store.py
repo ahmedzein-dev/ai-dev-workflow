@@ -19,7 +19,7 @@ from aidw.store.lock import _acquire
 
 
 def allocate(repo: str, count: int) -> None:
-    store = EngineeringStore(Path(repo))
+    store = EngineeringStore.for_workspace(Path(repo).resolve())
     for i in range(count):
         store.create("OBJ", {"statement": f"Objective {i}"})
 
@@ -28,9 +28,11 @@ class EngineeringStoreTest(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.repo = Path(tmp.name)
-        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
-        self.store = EngineeringStore(self.repo)
+        self.repo = Path(tmp.name).resolve()
+        metadata = self.repo / ".git"
+        metadata.mkdir()
+        (metadata / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        self.store = EngineeringStore.for_workspace(self.repo)
 
     def test_eleven_families_round_trip(self) -> None:
         rows = [
@@ -57,13 +59,6 @@ class EngineeringStoreTest(unittest.TestCase):
         self.assertEqual(self.store.read("DGM-1")["approval"], "unverified")
         self.assertEqual(self.store.read("EST-1")["computation"], "uncomputed")
         self.assertTrue((self.repo / ROOT / "diagrams/DGM-1-diagram.mmd").is_file())
-
-    def test_no_implicit_store_from_task_commands(self) -> None:
-        workflow = SKILL / "scripts/workflow.py"
-        subprocess.run([PY, str(workflow), "status"], cwd=self.repo, capture_output=True, text=True)
-        self.assertFalse((self.repo / ROOT).exists())
-        self.assertEqual([], self.store.list_records("REQ"))
-        self.assertFalse((self.repo / ROOT).exists())
 
     def test_invalid_records_refuse_before_creation(self) -> None:
         for family, fields in [
@@ -109,10 +104,24 @@ class EngineeringStoreTest(unittest.TestCase):
         self.store.initialize()
         ctx = multiprocessing.get_context("spawn")
         processes = [ctx.Process(target=allocate, args=(str(self.repo), 3)) for _ in range(3)]
+
+        def stop_worker(worker):
+            if worker.pid is None:
+                return
+            if worker.is_alive():
+                worker.terminate()
+            worker.join(5)
+            if worker.is_alive():
+                worker.kill()
+                worker.join(5)
+            self.assertFalse(worker.is_alive(), "Engineering allocation worker did not exit")
+            worker.close()
+
+        for proc in processes:
+            self.addCleanup(stop_worker, proc)
         for proc in processes:
             proc.start()
         for proc in processes:
-            self.addCleanup(lambda p=proc: p.kill() if p.is_alive() else None)
             proc.join(25)
             self.assertEqual(proc.exitcode, 0)
         records = self.store.list_records("OBJ")
@@ -229,6 +238,23 @@ class EngineeringStoreTest(unittest.TestCase):
         with self.assertRaisesRegex(WorkflowError, "tail"):
             self.store.create("Q", {"key": "topic", "text": "Another"})
         self.assertEqual(log.read_bytes(), corrupted)
+
+
+class EngineeringStoreIntegrationTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        self.store = EngineeringStore(self.repo)
+
+    def test_no_implicit_store_from_task_commands(self) -> None:
+        workflow = SKILL / "scripts/workflow.py"
+        subprocess.run([PY, str(workflow), "status"], cwd=self.repo, capture_output=True, text=True)
+        self.assertFalse((self.repo / ROOT).exists())
+        self.assertEqual([], self.store.list_records("REQ"))
+        self.assertFalse((self.repo / ROOT).exists())
+
 
     def test_preview_apply_and_guarded_rollback(self) -> None:
         self.assertEqual(migrate_engineering(self.repo)["affected_files"], [])

@@ -217,8 +217,15 @@ dead on supported POSIX systems; on Windows liveness is treated as unknown, so s
 require manual inspection. A present malformed ACTIVE pointer is reported as an error and
 Claude edit hooks deny the affected repository until it is repaired. Do not delete a lock or temporary state file
 merely because it looks old: it might be the only recoverable copy.
-In repositories created by older versions, the engine adds the lock ignore rule to that clone's local
-`.git/info/exclude` before creating a lock; it does not replace a customized project `.gitignore`.
+Task, ACTIVE, engineering and configuration locks use a protected directory in each worktree's
+administrative directory. A reserved `.git` path component keeps the lock files out of the Git index
+even when a separate administrative directory is inside the checkout.
+
+To switch an existing development workspace, stop every writer using the previous engine first.
+Resolve any surviving legacy locks through their documented recovery procedure. The new engine
+establishes its lock directory on the first protected operation, leaving project data and historical
+migration backups in place. Use one engine version for writes in that workspace. Pause all writers
+before moving, deleting or repairing its Git administrative directory.
 
 Each replaced file is flushed and atomically renamed; on supported POSIX systems its parent directory is synced.
 Windows does not provide that directory-sync guarantee here. A directory-sync failure after replacement leaves
@@ -283,6 +290,17 @@ A check result is never removed by a stage change. When `verification.md` is reg
 
 **An approved scope for a check.** `init --update --depends-on ID=PATH[,PATH] [--toolchain ID=TOOL[,TOOL]] [--env ID=NAME[,NAME]] --evidence "<the owner's words>"` lets one check's result stay current while only files outside its dependencies change. The owner's words are stored with the declaration as an A0 attestation (words an agent recorded; not cryptographic proof); a declaration without a matching record is ignored. Only required command checks can be scoped (not built-in or parser checks); a check whose name suggests privacy, security, secrets or a scan needs the whole-tree pattern `**`. `status` states each scope, who recorded it, and what is not verified (tool versions, environment values and ignored or external inputs outside the declaration). Audit and report currency always use the whole-repository fingerprint, whatever scopes are declared. When a declared input cannot be established (a listed tool without metadata, a secret-like or overlong variable value) the result is recorded as what happened but reads `not-established`: it never satisfies a gate, and running the check again cannot resolve it; the refusal says what can.
 
+**Check readiness without writing.** Use `approve TASK spec --check`, `approve TASK plan --check`,
+or `decision TASK --check`. The command reports the current stage and missing prerequisites.
+Use `discover TASK --repair-index N` for a known invalid stored discovery path on an open task.
+Repeat the option to select multiple positions. Supply one `--replacement PATH` per position to keep
+a replacement. `decisions present SCOPE --at-gate` records only the displayed veto list
+acknowledged in the local terminal.
+
+**Changing or removing an approved scope.** A scope approval is bound to the check's effective command (the tokens that decide what runs). Changing the command makes the declaration not honored (whole-repository scope) until it is approved again with `init --update --depends-on ... --evidence`; renaming the check, changing `timeout_s`, `accepts_args`, trust or other checks does not. A record written before this binding existed is never honored and never converted. To go back to whole-repository scope, give an empty value: `init --update --depends-on ID=` removes the declaration and its record (no owner words are needed when the declaration lists files only; when it also lists `toolchain` or `env` it needs `--evidence`, because the environment checks would be dropped too). `--toolchain ID=` or `--env ID=` removes just that input under a new approval and always needs `--evidence`. Earlier results of the check become stale and are never revived; audit and report currency are unaffected.
+
+**Timeout advisory and the check table.** Before a full run, `run` compares the configured `timeout_s` with the newest five comparable recorded runs (same check and command, full executions only, from at most 20 recent task states) and prints one advisory line when the timeout is below 1.2 times the longest; it never changes the configuration. `check` warns when the check table of `verification.md` lacks a fresh result or shows one that is not the latest or no longer fresh; it edits nothing and runs nothing (entering TESTING again rebuilds the table from the results that are still fresh).
+
 **One execution for several tasks.** `run <task> <check> --also <task2,task3>` executes the check once under the trust gate and records an engine-produced entry in each participating task. Name each task explicitly. A check with a `parser` (an analyzer judged against each task's own baseline) cannot be shared; run it in each task. A paused task may receive the evidence: it is not resumed and its stage, status and the ACTIVE pointer never change. Each task is validated before the run (not closed, valid approvals, same check definition) and again under its own lock immediately before its entry is written; a closed, changed or invalid task, a task marked active that the ACTIVE pointer does not identify (its execution ownership is unestablished), or one with a newer independent result of the check, is excluded and the reason is shown. Tasks may have different approved documents. The command prints a table of recorded and not-recorded tasks and exits non-zero when any task was not recorded or the process was interrupted; `status` shows an incomplete shared run by its run id, and a task without an entry runs the check normally.
 
 **What `status` shows.** Five separately labelled values: retained results consumed (observed, not a saving), eliminated executions (actual), estimated duration saved (an estimate), the measured execution time of runs that executed, and unavailable metrics. An execution counts as eliminated only for a participant of a shared run that did not execute, or a required check consumed under its scoped identity while its whole-repository fingerprint differs. Counters are written only by operations that change a task (entering AUDIT or FINAL_REPORT, `close`, a shared run); `status`, `outcome` and the hooks only display them. `status` also lists the audit records of the task (the hash a delta review names).
@@ -299,7 +317,7 @@ A check result is never removed by a stage change. When `verification.md` is reg
 
 ### Confirm check commands (trust)
 
-A check command runs only after the owner confirmed it on this machine. The first `run` of a new, edited or retargeted command is refused with the exact `trust` command to review it; nothing is recorded. `workflow.py trust` lists every configured command-bearing check as `confirmed`, `new` or `changed` and prints a fingerprint and the complete confirmation form. The owner reads it and confirms exactly what it printed with `trust --confirm <fingerprint> --evidence "<their words>"` (or `--interactive` at a terminal). For a runtime argument or an ad-hoc command, review it first: `trust --check <id> -- <args>` or `trust --command -- <program> <args>`. Every `trust` option goes before `--`; everything after `--` is the command, verbatim. A confirmation covers one effective command and is reused by every task and check that runs the identical command; `trust --revoke <check-id>` removes it. Arguments that look like secrets are never printed in guidance. Channel A0 is words an agent recorded as the owner's and A1 a local confirmation by an unverified operator: neither proves who typed it. Confirmations are per machine and per project path, so a new clone or worktree confirms again. Programs that a confirmed command starts itself (a wrapper's inner program, anything a script runs) and the contents of executables are not pinned.
+A check command runs only after the owner confirmed it on this machine. The first `run` of a new, edited or retargeted command is refused with the exact `trust` command to review it; nothing is recorded. `workflow.py trust` lists every configured command-bearing check as `confirmed`, `new` or `changed` and prints a fingerprint and the complete confirmation form. The owner reads it and confirms exactly what it printed with `trust --confirm <fingerprint> --evidence "<their words>"` (or `--interactive` at a terminal). For a runtime argument or an ad-hoc command, review it first: `trust --check <id> -- <args>` or `trust --command -- <program> <args>`. Every `trust` option goes before `--`; everything after `--` is the command, verbatim. A confirmation covers one effective command and is reused by every task and check that runs the identical command; `trust --revoke <check-id>` removes it. Arguments that look like secrets are never printed in guidance. Channel A0 is words an agent recorded as the owner's and A1 a local confirmation by an unverified operator: neither proves who typed it. Confirmations are per machine and checkout generation. Replacing a checkout or its administrative directory requires a fresh review even at the same path. Legacy path-only confirmations confer no new authority. Programs that a confirmed command starts itself (a wrapper's inner program, anything a script runs) and the contents of executables are not pinned.
 
 ### Review engineering depth
 
@@ -435,3 +453,64 @@ changes or becomes unavailable.
 Checks also consider known task changes and the prospective edit path when the
 Claude pre-edit hook provides it. Record planned scope and relevant topics before
 review so the recommendation reflects them early.
+
+### Baseline pull request record checks
+
+The repository's task-record workflow checks the pull request merge candidate using
+`check` and evaluates `outcome` for tasks changed from the common ancestor. It compares
+both branches with that ancestor, including task approval snapshots, recorded
+steps and evidence history. Open tasks can remain open with unfinished work.
+
+If comparison refuses, use the named task and section to inspect both worktrees
+with `status`, `check` and `outcome`. Keep both branches while reconciling through
+the workflow. Record any required decision or renewed approval through its normal
+command and rerun the comparison on the revised candidate. CI reports digests and
+leaves the task files untouched. This check runs in ordinary candidate CI.
+
+### Source and publication contract
+
+A source-v3 observation combines two independent projections over the exact union of material paths.
+The worktree supplies existence, file class, executable class, exact bytes or link target and Git-normalized
+regular content. The index supplies membership, mode, stage-zero object and intent. Conflicts, unsupported
+index flags, uncertain reads and changed or unestablished submodules block evidence. An unchanged index
+and working tree survive a content-equivalent commit. Staging an untracked file changes membership even
+if its bytes are identical. Records and installed skill copies are excluded from source identity.
+
+Whole checks use both projections. An owner-approved scope selects paths from both. Check definitions,
+declared file inputs, invocation, applicable tool and environment observations, task generation and
+latest result remain separate. Set `revision_input` to `head` for a command consuming the current revision. Use
+`unestablished` for known dependencies that cannot be captured. Direct Git invocations are restricted
+to exact path membership checks and HEAD resolution for reusable verification.
+For `git ls-files --error-unmatch -- PATH ...`, every argument must be an individual material
+index entry inside the approved scope. A directory can match excluded descendants. Use literal
+file names instead. Prior membership results need a new check under the exact-entry contract.
+A clean regular file must agree with its staged blob or be confirmed by Git normalization.
+Shared checks compare each participant's source, permission and governing inputs again before
+recording its result. A changed participant can be refused independently.
+History, ignored inputs, remote state, external tools or external files beyond the supported observation
+must be explicitly treated as unestablished. No source fingerprint proves arbitrary command hermeticity.
+Historic identities remain available as recorded. A legacy digest cannot establish a v3 comparison.
+
+Decision publication compares the observed source and governing records, including applicable engineering
+records, with the evaluation inputs under the current checkout and writer authority. The decision point
+is the final validation immediately before the guarded state change. Cooperative writers use the engine
+locks. A filesystem editor can change inputs after observation or change and restore them between reads.
+This is endpoint validation, with no atomic snapshot of external activity.
+
+### Interrupted record publication
+
+The checkout generation and held lock tokens guard record changes, including destructive operations.
+A changed destination or record revision requires reloading. Replacements are durable per file where
+directory sync is available. ACTIVE and task state can still diverge after a crash. Stop writers and
+inspect the task status and ACTIVE selection before resuming. If a pause was interrupted and the task
+is still active with no pointer, restore the configured privacy policy first, then resume the intended
+open task explicitly. Never restore ACTIVE for a closed task. If the pointer names another active task
+or the task state is unreadable, preserve both for reconciliation. Do not delete an uncertain lock.
+
+For a records policy update, stronger protection is installed before the config change. Old protection
+is removed only after the new policy is saved. An interrupted update can leave a stricter exclusion in
+place. Reapply the intended explicit update after checking the index, common exclude and linked
+worktrees. Missing policy or a tracked private destination needs reconciliation before writing.
+Ignore rules control ordinary Git visibility. Only filesystem permissions and access policy can protect
+against other readers. Externally changing the rules during a write can briefly expose a temporary
+name. Both the temporary and final names are checked before private bytes and before replacement.

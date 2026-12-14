@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from functools import lru_cache
 from typing import Optional, Sequence
 from aidw import __version__
 from aidw.agents.claude_hooks import cmd_hook
@@ -102,6 +103,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("task")
     p.add_argument("--inspected", nargs="*", help="Paths you inspected (code, standards, related features).")
     p.add_argument("--summary", help="Goal, scope, exclusions and affected areas, in a few sentences.")
+    p.add_argument("--repair-index", type=int, action="append", metavar="N",
+                   help="Repair an invalid stored path at the given one-based position. Repeat for multiple paths.")
+    p.add_argument("--replacement", action="append", metavar="PATH",
+                   help="Replacement for each selected position. Omit to remove the selected entries.")
     p.set_defaults(func=cmd_discover)
 
     p = sub.add_parser("detect", parents=[common],
@@ -132,6 +137,7 @@ def build_parser() -> argparse.ArgumentParser:
     confirmation = p.add_mutually_exclusive_group(required=True)
     confirmation.add_argument("--interactive", action="store_true", help="Review and confirm locally (A1, unverified operator).")
     confirmation.add_argument("--evidence", help="The user's own words approving this version.")
+    confirmation.add_argument("--check", action="store_true", help="Show approval readiness without recording anything.")
     p.add_argument("--by", help="Who approved, only if the user said so (default: user).")
     p.set_defaults(func=cmd_approve)
 
@@ -184,7 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--blocked", metavar="REASON", help="Record that the check cannot run here, and why.")
     p.add_argument("--not-applicable", metavar="REASON", help="Record that a conditional check does not apply, and why.")
     p.add_argument("--keep-log", action="store_true",
-                   help="Also keep this run's redacted output in a log file outside the project (off by default).")
+                   help="Keep redacted output from a command result outside the project. Excludes built-in, baseline, blocked and not-applicable runs.")
     p.add_argument("--also", metavar="TASKS",
                    help="Run the check once and record the result in these tasks too (comma-separated); each task is "
                         "validated before and under its own lock before its entry is recorded.")
@@ -211,8 +217,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("decision", parents=[common], help="Record a user decision with their words.")
     p.add_argument("task")
-    p.add_argument("--text", required=True)
-    p.add_argument("--evidence", required=True)
+    p.add_argument("--text")
+    p.add_argument("--evidence")
+    p.add_argument("--check", action="store_true", help="Show decision recording syntax without writing anything.")
     p.add_argument("--by")
     p.set_defaults(func=cmd_decision)
 
@@ -247,6 +254,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@lru_cache(maxsize=1)
+def _cli_parser() -> argparse.ArgumentParser:
+    """Reuse the fixed command grammar when this process handles more than one invocation."""
+    return build_parser()
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -254,9 +267,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 stream.reconfigure(errors="replace")
             except (ValueError, OSError):
                 pass
-    parser = build_parser()
+    parser = _cli_parser()
     raw = list(argv) if argv is not None else sys.argv[1:]
     args = parser.parse_args(argv)
+    # argparse can return an action's default list by reference when the option is omitted.
+    for name, value in vars(args).items():
+        if isinstance(value, list):
+            setattr(args, name, value.copy())
     args.had_delimiter = "--" in raw
     if hasattr(args, "extra") and args.had_delimiter:
         # Everything after the first delimiter is data, verbatim. Taken from the raw command line so a literal "--" as

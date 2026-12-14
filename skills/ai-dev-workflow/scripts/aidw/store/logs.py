@@ -6,18 +6,20 @@ them to a private temporary file and move it into a unique final name. Retention
 project under an exclusive directory lock. Any problem means no log; the check result is recorded regardless."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
+from dataclasses import dataclass
 import os
 import re
 import secrets as _random
 import stat
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from aidw.infra.secrets import find_secrets, redact
 from aidw.store.lock import _acquire
-from aidw.store import trust as trust_store
+from aidw.store import trust as trust_store, windows_logs
 
 MAX_LOG_BYTES = 1024 * 1024
 KEEP_LOGS = 20
@@ -43,39 +45,55 @@ def _private(info: os.stat_result) -> bool:
     return os.name == "nt" or (info.st_uid == os.getuid() and not info.st_mode & 0o077)
 
 
-def log_directory(repo: Path) -> Path:
-    """The validated per-project log directory, created if needed (owner-only on POSIX; on Windows it lies under
-    the profile directory and inherits its access list)."""
-    try:
-        home = Path(os.path.realpath(str(trust_store.account_home())))
-    except trust_store.TrustStoreError:
-        raise LogUnavailable("the account's home directory could not be determined") from None
-    root = Path(os.path.realpath(str(repo)))
-    if home == root or _inside(home, root):
-        raise LogUnavailable("the log location would be inside the project")
-    directory = home
-    for part in SUBDIRECTORY + (trust_store.project_key(repo),):
-        directory = directory / part
-        if not directory.exists() and not directory.is_symlink():
-            try:
-                directory.mkdir(mode=0o700)
-            except FileExistsError:
-                pass
-            except OSError:
-                raise LogUnavailable("the log directory cannot be created") from None
+@contextlib.contextmanager
+def protected_log_directory(repo: Path) -> Iterator[tuple[Path, Optional[Dict[str, int]]]]:
+    """Validate or create the directory, holding Windows ancestry until the writer is done."""
+    with contextlib.ExitStack() as handles:
         try:
-            info = directory.lstat()
-        except OSError:
-            raise LogUnavailable("the log directory cannot be inspected") from None
-        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
-            raise LogUnavailable("the log directory is a symbolic link or not a directory")
-        if os.name != "nt" and (info.st_uid != os.getuid() or info.st_mode & 0o022):
-            raise LogUnavailable("the log directory is not owned by the account or is writable by others")
-    if os.name != "nt" and directory.lstat().st_mode & 0o077:
-        raise LogUnavailable("the log directory is not private to the account")
-    if Path(os.path.realpath(str(directory))) != directory or _inside(directory, root):
-        raise LogUnavailable("the log directory is reached through a symbolic link or lies inside the project")
-    return directory
+            account = trust_store.account_home()
+            home = Path(os.path.realpath(str(account)))
+            profile = None
+            if os.name == "nt":
+                if account != home:
+                    raise LogUnavailable("the Windows profile path cannot be established without redirection")
+                _, profile = handles.enter_context(windows_logs.protected_path(home, directory=True))
+            root = Path(os.path.realpath(str(repo)))
+            if home == root or _inside(home, root):
+                raise LogUnavailable("the log location would be inside the project")
+            directory = home
+            for part in SUBDIRECTORY + (trust_store.project_key(repo),):
+                directory = directory / part
+                if not directory.exists() and not directory.is_symlink():
+                    try:
+                        if profile is not None:
+                            windows_logs.create_directory(directory, profile)
+                        else:
+                            directory.mkdir(mode=0o700)
+                    except FileExistsError:
+                        pass
+                info = directory.lstat()
+                if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                    raise LogUnavailable("the log directory is a symbolic link or not a directory")
+                if profile is not None:
+                    handles.enter_context(windows_logs.protected_path(directory, directory=True, profile=profile))
+                elif info.st_uid != os.getuid() or info.st_mode & 0o022:
+                    raise LogUnavailable("the log directory is not owned by the account or is writable by others")
+            if profile is None and directory.lstat().st_mode & 0o077:
+                raise LogUnavailable("the log directory is not private to the account")
+            if Path(os.path.realpath(str(directory))) != directory or _inside(directory, root):
+                raise LogUnavailable("the log directory is reached through a symbolic link or lies inside the project")
+        except windows_logs.UnsafeLogAccess as exc:
+            raise LogUnavailable(str(exc)) from None
+        except trust_store.TrustStoreError:
+            raise LogUnavailable("the account's home directory could not be determined") from None
+        except (OSError, ValueError, AttributeError):
+            raise LogUnavailable("the protected log directory could not be established") from None
+        yield directory, profile
+
+
+def log_directory(repo: Path) -> Path:
+    with protected_log_directory(repo) as (directory, _):
+        return directory
 
 
 def final_bytes(output: str) -> Tuple[bytes, bool]:
@@ -153,55 +171,95 @@ def apply_retention(directory: Path, keep_name: str) -> None:
             pass
 
 
-def write_log(repo: Path, task: str, check: str, output: str, output_truncated: bool,
-              original_sha256: str) -> Dict[str, Any]:
-    """Write the redacted log of one run and return its record (file name only, no directory)."""
+
+@dataclass
+class PreparedLog:
+    directory: Path
+    temporary: Path
+    record: Dict[str, Any]
+    windows_identity: Optional[Tuple[int, int, int]]
+    posix_identity: Tuple[int, int]
+    profile: Optional[Dict[str, int]]
+
+    def publish(self) -> None:
+        """Publish only after a result exists that can reference this exact file."""
+        name = self.record["file"]
+        final = self.directory / name
+        linked = False
+        try:
+            with _acquire(self.directory / ".lock", LOCK_WAIT_SECONDS, "log directory"):
+                os.utime(self.temporary, None)
+                os.link(self.temporary, final)  # an existing name is never overwritten
+                linked = True
+                if self.windows_identity is not None and self.profile is not None:
+                    windows_logs.validate_published(final, self.windows_identity, self.profile)
+                else:
+                    info = final.lstat()
+                    if (not stat.S_ISREG(info.st_mode) or not _private(info)
+                            or (info.st_dev, info.st_ino) != self.posix_identity):
+                        raise LogUnavailable("the log file changed during publication")
+                apply_retention(self.directory, name)
+        except BaseException as exc:
+            if linked:
+                try:
+                    final.unlink(missing_ok=True)
+                except OSError:
+                    # The result already owns the reserved filename. Never expose the raw path.
+                    pass
+            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+                raise
+            if isinstance(exc, (LogUnavailable, windows_logs.UnsafeLogAccess)):
+                raise LogUnavailable(str(exc)) from None
+            raise LogUnavailable("the log could not be published") from None
+
+
+@contextlib.contextmanager
+def prepare_log(repo: Path, task: str, check: str, output: str, output_truncated: bool,
+                original_sha256: str) -> Iterator[PreparedLog]:
+    """Stage redacted bytes privately; abandonment leaves no published log."""
     data, cut = final_bytes(output)
     validate_final(data)
-    directory = log_directory(repo)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     label = _SAFE.sub("-", f"{task}-{check}")[:100]
     name = f"{label}-{stamp}-{_random.token_hex(4)}.log"
-    if not LOG_NAME.match(name):
+    if not LOG_NAME.fullmatch(name):
         raise LogUnavailable("the log name is not valid")
-    temporary = directory / (".tmp-" + _random.token_hex(8))
-    try:
-        fd = os.open(str(temporary), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    except OSError:
-        raise LogUnavailable("the log file cannot be created") from None
-    try:
+    with protected_log_directory(repo) as (directory, profile):
+        temporary = directory / (".tmp-" + _random.token_hex(8))
         try:
-            info = os.fstat(fd)
-            if not stat.S_ISREG(info.st_mode) or not _private(info):
-                raise LogUnavailable("the log file is not private to the account")
-            with os.fdopen(fd, "wb", closefd=False) as handle:
-                handle.write(data)
-                handle.flush()
-                os.fsync(handle.fileno())
-        finally:
-            os.close(fd)
-        try:
-            with _acquire(directory / ".lock", LOCK_WAIT_SECONDS, "log directory"):
-                os.utime(str(temporary), None)  # modification time = order of publication, taken under the lock
-                try:
-                    os.link(str(temporary), str(directory / name))  # never overwrites an existing log
-                except FileExistsError:
-                    raise
-                except (NotImplementedError, PermissionError):
-                    if (directory / name).exists():
-                        raise FileExistsError(name) from None
-                    os.rename(str(temporary), str(directory / name))
-                apply_retention(directory, name)
-        except LogUnavailable:
-            raise
-        except Exception:
-            raise LogUnavailable("the log directory could not be locked or updated") from None
-    except OSError:
-        raise LogUnavailable("the log could not be written") from None
-    finally:
-        try:
-            temporary.unlink()
+            fd = os.open(str(temporary), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
         except OSError:
-            pass
-    return {"file": name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "redacted": True,
-            "incomplete": bool(cut or output_truncated), "original_output_sha256": original_sha256}
+            raise LogUnavailable("the protected log could not be created") from None
+        try:
+            try:
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or not _private(info):
+                    raise LogUnavailable("the log file is not private to the account")
+                windows_identity = windows_logs.validate_file(fd, profile) if profile is not None else None
+                with os.fdopen(fd, "wb", closefd=False) as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+            except windows_logs.UnsafeLogAccess as exc:
+                raise LogUnavailable(str(exc)) from None
+            except (OSError, ValueError, AttributeError):
+                raise LogUnavailable("the protected log could not be written") from None
+            finally:
+                os.close(fd)
+            record = {"file": name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+                      "redacted": True, "incomplete": bool(cut or output_truncated),
+                      "original_output_sha256": original_sha256}
+            yield PreparedLog(directory, temporary, record, windows_identity, (info.st_dev, info.st_ino), profile)
+        finally:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass  # Existing retention removes abandoned, privately staged files.
+
+
+def write_log(repo: Path, task: str, check: str, output: str, output_truncated: bool,
+              original_sha256: str) -> Dict[str, Any]:
+    """Write a standalone redacted log. Check records use prepare_log and persist before publication."""
+    with prepare_log(repo, task, check, output, output_truncated, original_sha256) as pending:
+        pending.publish()
+        return pending.record

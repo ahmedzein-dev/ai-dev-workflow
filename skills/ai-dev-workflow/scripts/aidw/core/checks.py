@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import locale
+import math
 import os
 import re
 from dataclasses import dataclass
@@ -371,6 +372,97 @@ def builtin_check(repo: Path, state: Dict[str, Any], cfg: Dict[str, Any], check:
             return "passed", "New dependencies with recorded approval: " + ", ".join(n for v in added.values() for n in v), {}
         return "passed", "No new dependencies.", {}
     raise WorkflowError(f"Unknown built-in check '{kind}'.")
+
+
+def table_problems(state: Dict[str, Any], fresh: Sequence[str], text: str,
+                   judged: Optional[Sequence[str]] = None) -> List[str]:
+    """Why the visible check table of verification.md is not in step with the recorded results (corrections FR-6): a
+    result that is fresh now and missing from the table (the placeholder after a reset by an older engine), a row that
+    is not the latest result of its check, and a row whose result is no longer fresh. Pure and read-only: it never
+    edits the file, never runs a check and never restores a stale result. `judged` lists the checks whose freshness is
+    decided at all (the required ones, and an outdated optional one); a row of any other check, such as a passing
+    optional check or an ad-hoc command, is never reported as stale."""
+    match = re.search(r"<!-- aidw:checks:start -->(.*?)<!-- aidw:checks:end -->", text, re.S)
+    shown: Dict[str, List[str]] = {}
+    if match:
+        for line in match.group(1).split("\n"):
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]  # a summary may hold an escaped pipe
+            if line.startswith("|") and len(cells) >= 6 and cells[0] not in ("Check", "---"):
+                shown[cells[0]] = cells
+    latest = latest_results(state)
+    problems: List[str] = []
+    missing = sorted(c for c in fresh if c not in shown)
+    if missing:
+        problems.append("the check table of verification.md lacks the fresh result of: " + ", ".join(missing) +
+                        " (the results are recorded in state.json; entering TESTING again regenerates the table from the "
+                        "results that are still fresh, and no check needs to run for that)")
+    superseded = sorted(c for c, cells in shown.items() if c in latest and
+                        (cells[-2] != latest[c].get("at") or cells[1] != latest[c].get("status")))
+    if superseded:
+        problems.append("the check table of verification.md shows a result that is not the latest for: " + ", ".join(superseded))
+    stale = sorted(c for c in shown if c not in fresh and c not in superseded and (judged is None or c in judged))
+    if stale:
+        problems.append("the check table of verification.md shows a result that is no longer fresh for: " + ", ".join(stale))
+    return problems
+
+
+ADVICE_FILES = 20            # state files inspected, newest first by modification time
+ADVICE_BYTES = 2 * 1024 * 1024   # a state file larger than this is skipped
+ADVICE_RESULTS = 5           # comparable results compared
+ADVICE_MARGIN = 1.2          # advise when the timeout is below this multiple of the longest comparable duration
+
+
+def timeout_advice(repo: Path, check_id: str, digest: str, timeout_s: int) -> Optional[Dict[str, Any]]:
+    """An advisory when the configured timeout is likely too short, from durations already recorded in task states
+    (corrections FR-7). Comparable results only: the same check id, the same command digest and a full execution (a
+    supplemental or targeted run, another command, a result without a digest and the copies a shared run records in
+    other tasks never count). A result blocked by a timeout counts as at least its timeout. Bounded: at most
+    ADVICE_FILES state files of at most ADVICE_BYTES, nothing written, no process or git call. Unreadable history is
+    skipped. Returns None when no advice is due; the configuration is never changed."""
+    try:
+        root = task_dir(repo, "x").parent
+        paths = [p for p in root.glob("*/state.json") if p.is_file()]
+        paths.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return None
+    found: List[Tuple[str, float]] = []
+    for path in paths[:ADVICE_FILES]:
+        try:
+            if path.stat().st_size > ADVICE_BYTES:
+                continue
+            data = json.loads(read_text(path))
+            entries = data.get("checks") or []
+        except (WorkflowError, OSError, ValueError, UnicodeError, AttributeError):
+            continue
+        for entry in entries if isinstance(entries, list) else []:
+            if not isinstance(entry, dict) or entry.get("id") != check_id or entry.get("command_digest") != digest:
+                continue
+            if entry.get("kind", "result") != "result" or entry.get("supplemental"):
+                continue
+            shared = entry.get("shared_execution")
+            if isinstance(shared, dict) and shared.get("origin") != entry.get("task"):
+                continue
+            duration = entry.get("duration_s")
+            if isinstance(duration, bool) or not isinstance(duration, (int, float)):
+                continue
+            timeout = entry.get("timeout_s")
+            if entry.get("status") == "blocked" and type(timeout) is int:
+                duration = max(duration, timeout)
+            if duration > 0:
+                found.append((str(entry.get("at") or ""), float(duration)))
+    found.sort(reverse=True)
+    recent = [d for _, d in found[:ADVICE_RESULTS]]
+    if not recent:
+        return None
+    longest = max(recent)
+    if timeout_s >= ADVICE_MARGIN * longest:
+        return None
+    suggested = int(math.ceil(1.5 * longest / 60.0) * 60)
+    text = (f"Advisory: check '{check_id}' has timeout_s {timeout_s}, but the longest of its {len(recent)} newest comparable "
+            f"recorded run(s) of this command took {longest:.1f} s; a timeout of about {suggested} s would leave room. "
+            "The configured timeout is unchanged.")
+    return {"check": check_id, "timeout_s": timeout_s, "longest_s": round(longest, 1), "samples": len(recent),
+            "suggested_s": suggested, "text": text}
 
 
 def regenerate_check_block(repo: Path, state: Dict[str, Any]) -> None:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+from datetime import datetime, timezone
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,9 +13,9 @@ from aidw.adapters.safe_manifest import valid_relative_path
 from aidw.core import decisions
 from aidw.core.approval_review import read_review_text
 from aidw.errors import WorkflowError
+from aidw.infra.workspace import Workspace
 from aidw.infra.evalmemo import invalidate, memoized
-from aidw.infra.secrets import assert_no_secrets
-from aidw.infra.text import now_iso
+from aidw.infra.secrets import assert_no_secrets, assert_record_privacy
 from aidw.records.engineering import identity, json_bytes, parse_json
 from aidw.store.engineering import EngineeringStore, file_for, revision
 from aidw.store.engineering_io import decode, read, replace
@@ -162,11 +163,13 @@ class Review:
     members: list[dict[str, str]]
     manifest: str
     previous: str
+    workspace: Path
+    generation: str
 
     @property
     def token(self) -> str:
         # Bind confirmation to the exact current members and prior receipt bytes.
-        return _hash(json_bytes([self.scope, self.manifest, self.previous]))
+        return _hash(json_bytes([self.generation, self.scope, self.manifest, self.previous]))
 
     def render(self) -> str:
         lines = [f"Scope {self.scope}", f"Manifest SHA-256: {self.manifest}", "A1 operator is unverified."]
@@ -177,32 +180,44 @@ class Review:
 
 
 def prepare(repo: Path, scope: str, targets: Sequence[str] = ()) -> Review:
+    return _prepare(repo, scope, targets)
+
+
+def _prepare(repo: Path | EngineeringStore, scope: str, targets: Sequence[str]) -> Review:
     invalidate()  # the review and its confirmation always evaluate fresh (F2.5.3 FR-14, EC-21)
     scope = _scope(scope)
-    store = EngineeringStore(repo)
+    store = repo if isinstance(repo, EngineeringStore) else EngineeringStore(repo)
     targets = _members(scope, targets)
     _require_eligible(store, targets)
     members = _snapshots(store, targets)
     raw = read(store.repo, _relative(scope))
     _entries(raw, scope)
-    return Review(scope, members, _manifest(scope, members), _hash(raw or b""))
+    return Review(scope, members, _manifest(scope, members), _hash(raw or b""), store.repo, Workspace.capture(store.repo).generation)
 
 
 def confirm(repo: Path, reviewed: Review, token: str, *, evidence: str) -> dict[str, Any]:
-    invalidate()  # the review and its confirmation always evaluate fresh (F2.5.3 FR-14, EC-21)
     """Record supplied evidence through A0."""
     return _confirm(repo, reviewed, token, evidence=evidence, channel="A0")
 
 
-def _confirm(repo: Path, reviewed: Review, token: str, *, evidence: str, channel: str) -> dict[str, Any]:
+def _confirm(repo: Path | EngineeringStore, reviewed: Review, token: str, *, evidence: str, channel: str) -> dict[str, Any]:
+    invalidate()
     if reviewed.token != token or not isinstance(evidence, str) or not 2 <= len(evidence.strip()) <= 2048:
         raise WorkflowError("Exact confirmation and bounded approval evidence are required.")
-    assert_no_secrets(evidence, "the approval evidence")
-    store = EngineeringStore(repo)
+    assert_record_privacy(evidence, "the approval evidence")
+    if isinstance(repo, EngineeringStore):
+        store = repo
+    elif repo.resolve(strict=True) == reviewed.workspace:
+        # The exact root was selected at review. Reopen physical identity, never reuse consent.
+        store = EngineeringStore.for_workspace(reviewed.workspace)
+    else:
+        store = EngineeringStore(repo)
     scope = _scope(reviewed.scope)
     targets = [m["target"] for m in reviewed.members]
     try:
         with store._locked():
+            if reviewed.workspace != store.repo or reviewed.generation != Workspace.capture(store.repo).generation:
+                raise WorkflowError("Approval workspace changed. Review the destination again.")
             path = _relative(scope)
             raw = read(store.repo, path)
             current = _snapshots(store, _members(scope, targets))
@@ -215,11 +230,11 @@ def _confirm(repo: Path, reviewed: Review, token: str, *, evidence: str, channel
             entry = {"version": len(history) + 1, "manifest_sha256": reviewed.manifest, "members": current,
                      "channel": channel,
                      "operator": "unverified operator" if channel == "A1" else "agent-recorded",
-                     "evidence": evidence.strip(), "at": now_iso()}
+                     "evidence": evidence.strip(), "at": datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")}
             content = json_bytes({"schema": 1, "scope": scope, "history": [*history, entry]}) + b"\n"
             if len(content) > MAX_RECEIPT:
                 raise WorkflowError("Approval receipt exceeds its bound. Existing evidence was preserved.")
-            assert_no_secrets(content.decode("utf-8"), "the approval receipt")
+            assert_record_privacy(content.decode("utf-8"), "the approval receipt")
             try:
                 replace(store.repo, path, content, raw)
             except (WorkflowError, OSError, KeyboardInterrupt):
@@ -237,14 +252,24 @@ def _confirm(repo: Path, reviewed: Review, token: str, *, evidence: str, channel
 
 
 def status(repo: Path, scope: str, targets: Sequence[str] = (), *, history: bool = False) -> dict[str, Any]:
+    return _read_status(repo, scope, targets, history, bound=False)
+
+
+def status_for_workspace(repo: Path, scope: str, targets: Sequence[str] = (), *,
+                         history: bool = False) -> dict[str, Any]:
+    """Inspect receipts in the workspace already resolved by the enclosing engine operation."""
+    return _read_status(repo, scope, targets, history, bound=True)
+
+
+def _read_status(repo: Path, scope: str, targets: Sequence[str], history: bool, *, bound: bool) -> dict[str, Any]:
     # Inside one read-only evaluation (F2.5.3 FR-14) the same scope is evaluated once; a copy is returned each time.
-    return copy.deepcopy(memoized("approval-status", (str(repo), scope, tuple(targets), history),
-                                  lambda: _status(repo, scope, targets, history=history)))
+    return copy.deepcopy(memoized("approval-status", (repo, scope, tuple(targets), history, bound),
+                                  lambda: _status(repo, scope, targets, history=history, bound=bound)))
 
 
-def _status(repo: Path, scope: str, targets: Sequence[str] = (), *, history: bool = False) -> dict[str, Any]:
+def _status(repo: Path, scope: str, targets: Sequence[str], *, history: bool, bound: bool) -> dict[str, Any]:
     scope = _scope(scope)
-    store = EngineeringStore(repo)
+    store = EngineeringStore.for_workspace(repo) if bound else EngineeringStore(repo)
     requested = _members(scope, targets) if targets or scope.startswith("single:") else None
     try:
         if read(store.repo, _relative(scope)) is None:

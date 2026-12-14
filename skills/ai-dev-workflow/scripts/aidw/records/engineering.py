@@ -99,6 +99,11 @@ def validate(record: Mapping[str, Any], *, writing: bool = False) -> None:
     for field in REQUIRED[family]:
         if not isinstance(fields.get(field), str) or not fields[field].strip():
             raise WorkflowError(f"Engineering record requires a nonempty {field} field.")
+    if family == "Q" and "disposition" in fields:
+        disposition = fields["disposition"]
+        if not isinstance(disposition, dict) or (
+                "basis" in disposition and not isinstance(disposition["basis"], dict)):
+            raise WorkflowError("Question disposition and basis must be objects.")
     if family in ("ADR", "DGM"):
         slug = fields.get("slug")
         if not isinstance(slug, str) or len(slug) > 64 or not SLUG.fullmatch(slug):

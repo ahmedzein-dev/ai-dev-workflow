@@ -1,0 +1,14 @@
+............................................................F.............
+======================================================================
+FAIL: test_approval_status_is_evaluated_once_per_scope_in_an_evaluation_and_returns_independent_copies (test_eval_context.EvaluationCaseTest.test_approval_status_is_evaluated_once_per_scope_in_an_evaluation_and_returns_independent_copies)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<account-home>/Documents/ChatGPT/AIDevWorkflow/impl-f253/tests/test_eval_context.py", line 117, in test_approval_status_is_evaluated_once_per_scope_in_an_evaluation_and_returns_independent_copies
+    self.assertEqual(1, locked.call_count)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 74 tests in 543.751s
+
+FAILED (failures=1)

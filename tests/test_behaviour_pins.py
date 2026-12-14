@@ -88,6 +88,10 @@ class RefusalsTest(GoldenTestCase):
             self.assertEqual(data, after[rel], f"{command}: .ai-dev-workflow/{rel} changed although the command was refused")
         return code, out.getvalue(), err.getvalue()
 
+    def to_implementation(self):
+        from helpers import use_seed
+        use_seed(self, "refusal-implementation", super().to_implementation)
+
     def to_spec_approval(self) -> None:
         self.init()
         self.new_task()
@@ -164,6 +168,14 @@ class RefusalsTest(GoldenTestCase):
         if os.environ.get(UPDATE_ENV) == "1" and not REFUSALS_FILE.exists():
             REFUSALS_FILE.write_text(json.dumps(recorded, indent=1, ensure_ascii=False) + "\n", encoding="utf-8",
                                      newline="\n")
+        # These refusals changed in F2.6.3. Each names a supported next action without repeating input.
+        for scenario, action, excluded in (
+                ("review-unknown-map-target", "use AC-n, EC-n, DW-n or test:<name>", "REQ-1=AC-9"),
+                ("review-dismiss-unknown-flag", "Run spec-check", "NOFLAG"),
+                ("run-unknown-check", "use: run", "nosuch")):
+            with self.subTest(recovery=scenario):
+                self.assertIn(action, recorded[scenario]["stderr"])
+                self.assertNotIn(excluded, recorded[scenario]["stderr"])
         expected = json.loads(REFUSALS_FILE.read_text(encoding="utf-8"))
         self.assertEqual(sorted(expected), sorted(recorded))
         for name in expected:
@@ -190,6 +202,7 @@ class LateRefusalTest(GoldenTestCase):
 
     def test_run_output_is_printed_before_a_late_refusal(self) -> None:
         # A script file instead of `python -c "…"`: an extra command with quotes is not portable to Windows.
+        self.write(".gitignore", "/ran.marker\n")  # keep the real output outside verification inputs
         self.write("two_lines.py", self.SCRIPT)
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "fixture")

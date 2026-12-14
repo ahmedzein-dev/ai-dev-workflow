@@ -7,6 +7,7 @@ import io
 import json
 import os
 import tempfile
+import unittest
 from pathlib import Path
 from typing import Any, Dict, Iterator
 from unittest import mock
@@ -78,7 +79,7 @@ def make_repo(path: Path) -> Path:
     return path
 
 
-class SeparationTest(WorkflowTestCase):
+class SeparationTest(unittest.TestCase):
     def test_cli_modules_write_no_records(self) -> None:
         for path in modules("cli"):
             tree = ast.parse(path.read_text(encoding="utf-8"))

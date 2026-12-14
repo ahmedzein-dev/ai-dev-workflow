@@ -6,7 +6,6 @@ reported and left as it is."""
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 import os
 import stat
@@ -14,7 +13,6 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, Optional
 
 from aidw.errors import WorkflowError
-from aidw.infra.text import write_bytes
 from aidw.store.lock import _acquire
 
 SCHEMA = 1
@@ -93,7 +91,8 @@ def _check_directory(path: Path, label: str) -> None:
 
 
 def project_key(repo: Path) -> str:
-    return hashlib.sha256(str(Path(os.path.realpath(str(repo)))).encode("utf-8")).hexdigest()[:32]
+    from aidw.infra.workspace import Workspace
+    return Workspace.capture(repo.resolve(strict=True)).generation[:32]
 
 
 def store_location(repo: Path, create: bool = False) -> Path:
@@ -187,6 +186,8 @@ def locked(repo: Path) -> Iterator[Path]:
 
 def update_entries(repo: Path, change: Callable[[Dict[str, Dict[str, Any]]], Dict[str, Dict[str, Any]]]) -> Dict[str, Any]:
     """Read, change and atomically write the store under its lock. `change` returns the new entries."""
+    from aidw.infra.workspace import Workspace
+    workspace = Workspace.capture(repo.resolve(strict=True))
     with locked(repo) as path:
         raw = _read_checked(path)
         current: Dict[str, Dict[str, Any]] = {}
@@ -202,7 +203,12 @@ def update_entries(repo: Path, change: Callable[[Dict[str, Dict[str, Any]]], Dic
         data = json.dumps({"schema": SCHEMA, "entries": updated}, indent=1, sort_keys=True).encode("utf-8")
         if len(data) > MAX_BYTES:
             raise TrustStoreError("The trust store would exceed its size limit. Nothing was written.")
-        write_bytes(path, data)
-        if os.name != "nt":
-            os.chmod(path, 0o600)
+        workspace.validate()
+        from aidw.store.engineering_io import parent
+        from aidw.infra.text import _publish
+        base = path.parents[2]
+        with parent(base, path.relative_to(base).as_posix()) as (_, fd):
+            if path != store_location(repo) or raw != _read_checked(path):
+                raise TrustStoreError("Trust destination changed before publication.")
+            _publish(path, data, fd)
         return updated

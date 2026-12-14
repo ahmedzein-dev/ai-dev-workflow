@@ -10,10 +10,10 @@ from typing import Any, Callable, Iterator, Optional
 
 from aidw.errors import WorkflowError
 from aidw.infra.evalmemo import memoized
-from aidw.infra.gitutil import find_repo
-from aidw.infra.secrets import assert_no_secrets
+from aidw.infra.gitutil import find_workspace
+from aidw.infra.secrets import assert_record_privacy
 from aidw.records.engineering import FAMILIES, SCHEMA, identifier, identity, json_bytes, markdown, parse_json, read_markdown, validate
-from aidw.store.engineering_io import checked, decode, parent, read, replace
+from aidw.store.engineering_io import decode, parent, read, replace
 from aidw.store.lock import locked_records
 
 ROOT = ".ai-dev-workflow/engineering/"
@@ -55,18 +55,24 @@ class EngineeringStore:
     """Supported API for explicit operations in one Git project."""
 
     def __init__(self, repo: Path) -> None:
-        root = find_repo(str(repo))
-        if root is None:
-            raise WorkflowError("Engineering records require a Git repository.")
-        self.repo = root.resolve()
+        self.workspace = find_workspace(str(repo))
+        self.repo = self.workspace.root
+
+    @classmethod
+    def for_workspace(cls, root: Path) -> EngineeringStore:
+        """From an engine entry point that already resolved the workspace."""
+        store = cls.__new__(cls)
+        from aidw.infra.workspace import Workspace
+        store.repo = root.resolve()
+        store.workspace = Workspace.capture(store.repo)
+        return store
 
     @contextlib.contextmanager
     def _locked(self) -> Iterator[None]:
         # Reserve a key containing '/' so it cannot collide with a valid task slug.
-        with parent(self.repo, ".ai-dev-workflow/.locks/engineering-probe", create=True):
-            checked(self.repo / ".ai-dev-workflow/.locks", directory=True)
-            with locked_records(self.repo, ["engineering/store"]):
-                yield
+        with locked_records(self.repo, ["engineering/store"]):
+            self.workspace.validate()
+            yield
 
     def _metadata(self) -> tuple[Optional[bytes], dict[str, int]]:
         raw = read(self.repo, META)
@@ -131,6 +137,26 @@ class EngineeringStore:
                 results.append((path, raw, record))
         return sorted(results, key=lambda row: identity(row[2]["id"])[1])
 
+    def decision_presentation_records(self) -> tuple[list[dict[str, Any]], int]:
+        """Read individual ADR files for presentation; an unrelated bad file is reported and omitted."""
+        self._metadata()
+        rows: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        bad = 0
+        for path in self._paths("ADR"):
+            try:
+                raw = read(self.repo, path)
+                if raw is None:
+                    raise WorkflowError("Decision record disappeared.")
+                records = read_markdown(decode(raw).replace("\r\n", "\n"))
+                if len(records) != 1 or file_for(records[0]) != path or records[0]["id"] in seen:
+                    raise WorkflowError("Invalid decision location or identity.")
+                seen.add(records[0]["id"])
+                rows.append(self._view(raw, records[0]))
+            except (WorkflowError, OSError, ValueError):
+                bad += 1
+        return sorted(rows, key=lambda row: identity(row["id"])[1]), bad
+
     def _view(self, raw: bytes, record: dict[str, Any]) -> dict[str, Any]:
         result = dict(record)
         fields = record["fields"]
@@ -173,6 +199,7 @@ class EngineeringStore:
         record = {"id": record_id, "family": family, "schema": SCHEMA,
                   "refs": [] if refs is None else refs, "fields": fields, "body": body}
         validate(record, writing=True)
+        assert_record_privacy(json_bytes(record).decode("utf-8"), "the engineering record")
         if "\r" in body or re.search(r"\n\n## [A-Z]+-[0-9]+\n- schema: ", body):
             raise WorkflowError("Engineering record body contains a reserved structural boundary.")
         return record
@@ -217,7 +244,7 @@ class EngineeringStore:
             return None
         if family != "DGM" or not isinstance(value, str) or not value.strip():
             raise WorkflowError("Diagram sources must be supplied as nonempty Mermaid text for DGM records.")
-        assert_no_secrets(value, "engineering diagram source")
+        assert_record_privacy(value, "engineering diagram source")
         try:
             return value.encode("utf-8")
         except UnicodeError as exc:
@@ -239,9 +266,9 @@ class EngineeringStore:
             prior = next((data for p, data, _ in rows if p == path), None)
             if read(self.repo, path) != prior:
                 raise WorkflowError("Engineering record location changed during allocation.")
+            data = self._save_with_source(record, rows, prior, source, None, guard)
             counters[family] = number
             replace(self.repo, META, json_bytes({"schema": SCHEMA, "counters": counters}) + b"\n", raw)
-            data = self._save_with_source(record, rows, prior, source, None, guard)
             return self._view(data, record)
 
     def _save_with_source(self, record: dict[str, Any], rows: list[tuple[str, bytes, dict[str, Any]]],

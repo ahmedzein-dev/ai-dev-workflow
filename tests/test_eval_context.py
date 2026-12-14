@@ -9,7 +9,7 @@ from helpers import WorkflowTestCase, eligible_adr
 from aidw.core import eval_context as ctx
 from aidw.core import generic_approvals as approvals
 from aidw.errors import WorkflowError
-from aidw.infra import evalmemo
+from aidw.infra import evalmemo, gitutil
 from aidw.store import engineering as engineering_store
 from aidw.store.engineering import EngineeringStore
 
@@ -57,7 +57,7 @@ class MemoTest(unittest.TestCase):
         with ctx.read_only_evaluation():
             evalmemo.memoized("n", "k", lambda: calls.append(1))
             ctx.invalidate()
-            self.assertFalse(ctx.active())
+            self.assertFalse(ctx.active())  # mutation-witness
             evalmemo.memoized("n", "k", lambda: calls.append(1))
             evalmemo.memoized("n", "k", lambda: calls.append(1))
         self.assertEqual(3, len(calls))
@@ -76,6 +76,30 @@ class MemoTest(unittest.TestCase):
             return ctx.active()
         self.assertTrue(probe())
         self.assertFalse(ctx.active())
+
+
+class SourceObservationTest(WorkflowTestCase):
+    def test_one_workspace_binding_per_evaluation_for_equivalent_paths(self):
+        with mock.patch.object(gitutil, "_find_repo", wraps=gitutil._find_repo) as resolve:
+            with ctx.read_only_evaluation():
+                self.assertEqual(gitutil.find_repo(str(self.repo)), gitutil.find_repo(str(self.repo / ".." / "repo")))
+                self.assertEqual(1, resolve.call_count)
+            gitutil.find_repo(str(self.repo))
+            self.assertEqual(2, resolve.call_count)
+
+    def test_attribution_and_snapshot_share_dirty_reads_only_until_invalidation(self):
+        baseline = gitutil.git_baseline(self.repo)
+        self.write("app.py", "print('observed')\n")
+        with mock.patch.object(gitutil, "worktree_changes", wraps=gitutil.worktree_changes) as changes:
+            with ctx.read_only_evaluation():
+                attribution = gitutil.change_set(self.repo, baseline)["task"]
+                snapshot = gitutil.read_snapshot(self.repo)
+                self.assertEqual(attribution["app.py"], snapshot["app.py"])
+                self.assertEqual(1, changes.call_count)
+                self.write("app.py", "print('changed before confirmation')\n")
+                ctx.invalidate()
+                self.assertNotEqual(snapshot, gitutil.code_snapshot(self.repo))
+                self.assertEqual(2, changes.call_count)
 
 
 class EvaluationCaseTest(WorkflowTestCase):

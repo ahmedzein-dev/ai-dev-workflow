@@ -1,16 +1,16 @@
 /* AIDevWorkflow roadmap data: the single source of feature statuses for roadmap.html.
  * Generated on 2026-11-22 from the phase files, DECISIONS.md and REQUIREMENTS_TRACEABILITY.md; afterwards, update a
  * status only from recorded evidence (a closed AIDevWorkflow task, a test run, CI) and log it in PROGRESS.md.
- * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of the Practical MVP of 64 features (D-047; D-030 defined the earlier 84).
+ * Statuses: planned · in-progress · review · waiting · blocked · done. mvp: part of the Practical MVP of 62 features (D-049; historical scopes in D-047 and D-030).
  */
 window.ROADMAP = {
- "updated": "2026-12-09",
+ "updated": "2026-12-14",
  "baselineCommit": "6849eca",
  "current": {
   "phase": 1,
   "next": {
-   "en": "Bundle 1 and Bundle 2 are integrated (MVP 49 / 64; P-A, P-B, F1.7.1, F1.7.2 and F1.1.2 closed as Completed with Limitations with 7/7 CI on the consolidated candidate, and P-C (F5.3.1, F5.3.2) closed as Completed with Limitations with 7/7 CI on its own candidate, run 48365067620): F1.1.2, F1.7.1, F1.7.2, F2.7.3, F4.2.1, F4.3.2, F4.3.4, F5.1.1, F5.1.2, F5.2.1, F5.2.2, F5.2.3, F5.3.1, F5.3.2, F5.5.2. Bundle 3 is next (see docs/roadmap/BUNDLE3_EXECUTION_SPLIT.md on docs/bundle3-prep). See HANDOVER.md.",
-   "ar": "اكتملت F2.7.2 (الحد الأدنى العملي 25 / 64). تستمر الحزمة الأولى بميزات الأسئلة والملفات والاستخدام؛ وتحتاج كل ميزة مواصفاتها وخطتها المعتمدتين. انظر HANDOVER.md."
+   "en": "Recovery Bundle 1. Default Practical MVP 52 / 62 at the historical accepted 52 / 64 baseline. Recovery and minimum client-contract validation are mandatory acceptance conditions. See HANDOVER.md.",
+   "ar": "حزمة الاستعادة الأولى. النطاق العملي 52 / 62 عند نقطة القياس التاريخية 52 / 64. استعادة التجربة والتحقق من عقد العميل شرطان للقبول."
   }
  },
  "phases": [
@@ -493,8 +493,6 @@ window.ROADMAP = {
         "F1.7.2",
         "F1.7.4",
         "F2.2.2",
-        "F2.3.2",
-        "F2.3.3",
         "F2.5.1",
         "F2.5.2",
         "F2.5.3",
@@ -643,10 +641,10 @@ window.ROADMAP = {
       },
       {
        "id": "F2.2.2",
-       "t": "CI recipe: GitHub Actions workflow running check and outcome on task records, failing on inconsistencies (event-chain verification moves to F2.4.1)",
+       "t": "Baseline task-record CI with check, outcome and TD-42 divergence and provenance validation. No automatic state merge.",
        "pri": "P1",
        "eff": "S",
-       "st": "planned",
+       "st": "in-progress",
        "dep": [
         "F1.0.4"
        ],
@@ -691,11 +689,12 @@ window.ROADMAP = {
        "t": "A2/A3 signed approval receipts and verification in check and CI",
        "pri": "P2",
        "eff": "M",
-       "st": "planned",
+       "st": "blocked",
        "dep": [
         "F2.3.1"
        ],
-       "mvp": true
+       "mvp": false,
+       "note": "D-049: deferred advanced security. Isolated candidate verified in ordinary CI. DEP-4 postponed."
       },
       {
        "id": "F2.3.3",
@@ -706,7 +705,8 @@ window.ROADMAP = {
        "dep": [
         "F2.3.1"
        ],
-       "mvp": true
+       "mvp": false,
+       "note": "D-049: deferred advanced security."
       }
      ]
     },
@@ -767,7 +767,7 @@ window.ROADMAP = {
        "t": "Documented staleness rules; optional component-scoped staleness (carry-over and revalidation after an upgrade or amendment stay fail-closed until a safe design exists)",
        "pri": "P2",
        "eff": "S",
-       "st": "planned",
+       "st": "in-progress",
        "dep": [
         "F2.5.1"
        ],
@@ -803,10 +803,8 @@ window.ROADMAP = {
        "t": "Security test suite: forged approval, edited state, stale-evidence replay, unconfirmed command, path traversal, ReDoS limits (broken-chain and recovery cases belong to F2.4.1 and F2.4.2)",
        "pri": "P0",
        "eff": "M",
-       "st": "planned",
+       "st": "in-progress",
        "dep": [
-        "F2.3.2",
-        "F2.3.3",
         "F2.5.1",
         "F2.5.2",
         "F2.5.3",
@@ -1442,7 +1440,7 @@ window.ROADMAP = {
       },
       {
        "id": "F5.6.2",
-       "t": "Validation Gate A before v1.5: compare only shipped capabilities—existing short spec/plan and approvals, plus Phase 3–5 profiles, discovery, requirements and decisions—against alternatives on equivalent UX-A–UX-C tasks. Fix a consistent method before interpretation; record decision quality, observed rework, user effort, alternative version/configuration, source and limitations. Exclude Phase 8 expanded specs, planning and traceability. Missing essential evidence is insufficient or blocked; gate report and owner decision",
+       "t": "Gate A compares native agent, existing workflow and simplified workflow on equivalent tasks. Require Product Experience Recovery and minimum client-contract validation before MVP acceptance.",
        "pri": "P0",
        "eff": "M",
        "st": "planned",
@@ -3445,6 +3443,11 @@ window.ROADMAP = {
   {
    "id": "D-048",
    "t": "Event-log integrity and generalized recovery deferred (Option A)",
+   "st": "accepted"
+  },
+  {
+   "id": "D-049",
+   "t": "Product Experience Recovery (62-feature default MVP)",
    "st": "accepted"
   }
  ],

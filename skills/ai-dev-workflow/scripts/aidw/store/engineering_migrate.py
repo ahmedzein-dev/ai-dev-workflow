@@ -22,6 +22,25 @@ CONVERTERS: dict[int, tuple[int, Converter, Validator]] = {}
 BACKUPS = ".ai-dev-workflow/.locks/engineering-backups/"
 
 
+def _protect_backups(repo: Path, paths: list[str]) -> None:
+    """Retain the historical backup layout and verify its visibility before an explicit migration."""
+    def ignored() -> bool:
+        return all(git_ok(repo, ["check-ignore", "--quiet", "--", path]) for path in paths)
+
+    if ignored():
+        return
+    from aidw.store.lock import exclude_resource
+    from aidw.infra.text import write_bytes
+    with exclude_resource(repo) as (ws, path, fd, previous):
+        rule = ("/" + BACKUPS + "\n").encode()
+        if rule not in previous.splitlines(keepends=True):
+            ws.validate()
+            write_bytes(path, previous + (b"\n" if previous and not previous.endswith(b"\n") else b"") +
+                        rule, parent_fd=fd)
+    if not ignored():
+        raise WorkflowError("Engineering migration backups cannot be excluded from Git.")
+
+
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
@@ -140,9 +159,7 @@ def migrate_engineering(repo: Path, *, apply: bool = False,
         backup_id = uuid.uuid4().hex
         folder = BACKUPS + backup_id + "/"
         backup_paths = {key: folder + _sha(key.encode("utf-8")) + ".bak" for key in affected}
-        if not all(git_ok(store.repo, ["check-ignore", "--quiet", "--", path])
-                   for path in [folder + "manifest.json", *backup_paths.values()]):
-            raise WorkflowError("Engineering migration backups cannot be excluded from Git.")
+        _protect_backups(store.repo, [folder + "manifest.json", *backup_paths.values()])
         manifest = {}
         for key in affected:
             copy = backup_paths[key]

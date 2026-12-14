@@ -73,7 +73,7 @@ class DeltaReviewTest(DeltaCase):
         for label, (delta, reviewer, independence, needle) in cases.items():
             with self.subTest(label):
                 self.write_audit(delta=delta, reviewer=reviewer, independence=independence)
-                out = self.wf("stage", "favorites", "FINAL_REPORT", expect=1)
+                out = self.wf("stage", "favorites", "FINAL_REPORT", expect=1)  # mutation-witness
                 self.assertIn(needle, out)
                 self.assertIn("Delta review:", out)
         self.assertEqual(1, len(self.state()["audit_history"]))

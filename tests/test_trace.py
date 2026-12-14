@@ -93,6 +93,7 @@ class CheckReferencesTest(WorkflowTestCase):
     def test_invalid_task_names_and_control_characters_are_not_echoed(self):
         EngineeringStore(self.repo).create("REQ", {**REQ, "source": "spec:bad\x1b[2Jtask#FR-1"})
         out = self.wf("check", expect=1)
-        self.assertIn("engineering: REQ-1 cites spec:bad?[2Jtask#FR-1, which is not a valid task name", out)
+        self.assertIn("engineering: REQ-1 has an invalid task name in a spec source citation.", out)
+        self.assertNotIn("bad", out)
         self.assertNotIn("\x1b", out)
         self.assertNotIn("has no spec.md", out)

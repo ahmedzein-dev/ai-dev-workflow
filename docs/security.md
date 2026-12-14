@@ -110,6 +110,8 @@ What a declared scope does and does not claim:
 - **Shared runs record only what ran.** `run --also` writes entries produced by one execution, each bound to its own task, and revalidates every participant under its own lock immediately before recording (approvals as the current approval functions define them, definition, invocation, scope, trust, content and the latest result of the check). No command copies, edits or re-stamps a result. Locks are taken in sorted order within a 30 second total deadline before the run and again within a second 30 second deadline after it; no lock is held while the check runs.
 - **Delta reviews are traceable, not self-certifying.** The named audit, its hash, the whole-repository pair and the reviewer are verified against the task's own records.
 
+- **A scope approval is bound to the command.** The approval record stores a digest of the command under both supported argument tokenizers. A changed command or an earlier binding that used POSIX tokens alone requires re-approval. Until then, the check uses whole-repository scope. The digest does not cover the check name, `timeout_s`, `accepts_args`, trust or the resolved program path, so unrelated changes never need a renewal, and command trust stays separate: confirming or revoking trust never changes a scope approval and an approval never grants trust. Removing a declaration that also lists toolchain or env inputs needs the owner's words, because it removes environment checks.
+
 ## Recommended order
 
 | Option | Security and privacy | Recovery, offline and cross-agent use | Owner effort |
@@ -126,3 +128,17 @@ Refresh this document when those controls ship. Date each update and link its ex
 ## Event history and recovery (D-048)
 
 The Practical MVP does **not** provide event-log tampering detection or generalized corruption recovery. The expanded event system, the hash-chained event log and guided recovery (F2.1.2, F2.4.1, F2.4.2) are deferred and tracked as TD-31 and R-29 in `docs/roadmap/`. These guarantees stay in force: hash-bound approvals and frozen approved snapshots, approval channel provenance, task and `ACTIVE` locks, state validation, per-file durable writes and revision-bound current evidence. Recovery relies on git history and the migration backups. Updated 2026-12-06.
+
+
+### Baseline trust boundaries
+
+The configured-command trust check does not authorize programs Git itself may invoke from trusted
+repository or local configuration, including filters and external helpers. Review Git configuration
+before running Git operations in an untrusted checkout. The low-level Python record writers are
+internal primitives. A caller that bypasses the supported CLI and engine API also bypasses their
+input and approval guards. D-048 keeps generalized recovery and event history tamper detection deferred.
+
+Windows kept logs require native validation of the account profile, protected directory ancestry,
+and both the staged and published file. If an ACL or file identity cannot be established, the
+check verdict remains recorded and the optional log is unavailable. A pending log entry means
+publication was interrupted and is not evidence of a completed publication.

@@ -1,4 +1,5 @@
 """Question selection, contradictions, budget, discovery, requirement mapping and unknowns (Bundle 1)."""
+import unittest
 import json
 from pathlib import Path
 
@@ -21,7 +22,7 @@ def q(rid, key, impact="medium", gate="SPEC_APPROVAL", status="open", text=None,
     return {"id": rid, "family": "Q", "refs": refs or [], "fields": fields}
 
 
-class NextQuestionsTest(WorkflowTestCase):
+class NextQuestionsTest(unittest.TestCase):
     def test_order_exclusion_and_grouping(self):
         records = [
             q("Q-1", "low-one", "low"), q("Q-2", "high-one", "high", "PLAN_APPROVAL"),

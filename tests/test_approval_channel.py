@@ -21,7 +21,7 @@ class ApprovalChannelTest(WorkflowTestCase):
         self.review_spec()
         self.wf("stage", "favorites", "SPEC_APPROVAL")
         self.args = argparse.Namespace(task="favorites", document="spec", repo=str(self.repo), agent="codex",
-                                       interactive=True, by=None, evidence=None)
+                                       interactive=True, by=None, evidence=None, check=False)
 
     def invoke(self, respond):
         with patch("sys.stdin.isatty", return_value=True), patch("sys.stdout.isatty", return_value=True), \

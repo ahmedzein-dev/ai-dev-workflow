@@ -413,13 +413,21 @@ def _emergency_stop(cont: Any, proc: "subprocess.Popen[bytes]") -> None:
     """Best effort when an exception (an interrupt) leaves the normal stop path: never raises, never waits long."""
     try:
         cont.hard_stop()
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         pass
     try:
         proc.kill()
-        proc.wait(timeout=2)  # reap the leader so no zombie or ResourceWarning is left behind
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         pass
+    deadline = time.monotonic() + 2
+    for _ in range(2):
+        try:
+            proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+            return
+        except KeyboardInterrupt:
+            continue  # let the original interrupt propagate after a bounded attempt to reap the leader
+        except Exception:
+            return
 
 
 def _release(proc: Optional["subprocess.Popen[bytes]"]) -> None:

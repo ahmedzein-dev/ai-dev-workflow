@@ -15,7 +15,7 @@ FINDINGS_HEADER = ("| ID | Severity | Dimension | Finding | Location | Dispositi
                    "|----|----------|-----------|---------|----------|-------------|-------|\n")
 
 
-class EvidenceTest(WorkflowTestCase):
+class AnalyzerParsingTest(unittest.TestCase):
     def test_analyzer_accepts_windows_replacement_separators(self) -> None:
         issues, counts = parse_analyzer("   info ? Style hint ? lib/a.dart:3:3 ? style\n")
         self.assertEqual(counts, {"error": 0, "warning": 0, "info": 1})
@@ -29,10 +29,11 @@ class EvidenceTest(WorkflowTestCase):
         self.assertEqual(counts, {"error": 0, "warning": 0, "info": 1})
         self.assertEqual(issues[0]["code"], "style")
 
+
+class EvidenceTest(WorkflowTestCase):
     def test_evidence_goes_stale_when_code_changes_but_not_when_it_is_committed(self) -> None:
         self.to_implementation()
-        self.implement_and_test()
-        git(self.repo, "add", "app.py")
+        self.implement_and_test(stage_app=True)
         git(self.repo, "commit", "-q", "-m", "favorites")
         self.wf("stage", "favorites", "AUDIT")
         self.write("app.py", "FAVORITES = set()\nprint('changed after testing')\n")
@@ -173,6 +174,10 @@ class EvidenceTest(WorkflowTestCase):
 class OutcomeTest(WorkflowTestCase):
     def setUp(self) -> None:
         super().setUp()
+        from helpers import use_seed
+        use_seed(self, "outcome-audit", self._build)
+
+    def _build(self):
         self.to_implementation()
         self.implement_and_test()
         self.wf("stage", "favorites", "AUDIT")
@@ -253,6 +258,10 @@ class OutcomeTest(WorkflowTestCase):
 
 
 class RevisionEvidenceTest(WorkflowTestCase):
+    def to_implementation(self):
+        from helpers import use_seed
+        use_seed(self, "revision-implementation", super().to_implementation)
+
     def change_spec(self, spec):
         self.wf("stage", "favorites", "SPECIFICATION", "--reason", "Owner revises whole-request behavior")
         self.write(".ai-dev-workflow/tasks/favorites/spec.md", spec)
@@ -272,8 +281,7 @@ class RevisionEvidenceTest(WorkflowTestCase):
     def test_a_b_a_does_not_restore_old_progress_matrix_checks_or_report(self):
         self.to_implementation()
         original = self.state()["baseline"]["implementation"]
-        self.implement_and_test()
-        git(self.repo, "add", "app.py")
+        self.implement_and_test(stage_app=True)
         git(self.repo, "commit", "-qm", "Original implementation")
         self.wf("stage", "favorites", "AUDIT")
         self.write(".ai-dev-workflow/tasks/favorites/audit.md", FILLED_AUDIT.format(findings="No findings."))

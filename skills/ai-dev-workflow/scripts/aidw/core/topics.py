@@ -7,7 +7,7 @@ from typing import Any
 
 from aidw.core.profile_activation import confirmed_profiles, selected_ids
 from aidw.errors import WorkflowError
-from aidw.infra.secrets import find_secrets
+from aidw.infra.secrets import redact_record_privacy
 from aidw.profiles import Profile, inspect_profiles
 
 UI_PROFILES = ("frontend", "mobile")
@@ -17,7 +17,7 @@ DESIGN_TOPICS = ("ui-ux-design", "visual-interaction-design", "accessibility", "
 
 
 def _safe(path: str) -> str:
-    return "[redacted path]" if not path.isprintable() or find_secrets(path) else path
+    return "[redacted path]" if not path.isprintable() else redact_record_privacy(path)
 
 
 def build(repo: Path, state: dict[str, Any]) -> dict[str, Any]:
@@ -40,12 +40,16 @@ def build(repo: Path, state: dict[str, Any]) -> dict[str, Any]:
     paths = sorted(metadata.get("affected_paths", ()))
     reasons: list[str] = [f"profile {p.id} is active" for p in profiles if p.id in UI_PROFILES]
     matched_by_paths: list[str] = []
+    generic_roots = ("android/", "ios/", "web/")
+    ui_suffixes = (".dart", ".kt", ".java", ".swift", ".m", ".tsx", ".jsx", ".vue", ".svelte", ".html", ".css",
+                   ".storyboard", ".xib")
     for ident in UI_PROFILES:
         profile = available.get(ident)
         if profile is None:
             continue
         hits = [path for path in paths for rule in profile.data["applicability"]
-                if rule["kind"] == "path" and fnmatchcase(path, rule["value"])]
+                if rule["kind"] == "path" and fnmatchcase(path, rule["value"])
+                and (not path.startswith(generic_roots) or path.lower().endswith(ui_suffixes))]
         if hits:
             reasons.append(f"affected path {_safe(hits[0])} matches the {ident} profile")
             if all(p.id != ident for p in profiles):
@@ -67,7 +71,7 @@ def build(repo: Path, state: dict[str, Any]) -> dict[str, Any]:
         row = topics[topic]
         design = ui_work and topic in DESIGN_TOPICS
         if topic in not_applicable:
-            row.update(disposition="not applicable", reason_recorded=not_applicable[topic])
+            row.update(disposition="not applicable", reason_recorded=redact_record_privacy(not_applicable[topic]))
         elif topic in applied:
             row["disposition"] = "applied"
         else:

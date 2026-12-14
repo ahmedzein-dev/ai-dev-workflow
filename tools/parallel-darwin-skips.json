@@ -1,0 +1,45 @@
+{
+  "platform": "darwin",
+  "skips": [
+    [
+      "test_analyzer_verdict.LiveAnalyzerTest.test_real_tools_are_accepted_in_a_throwaway_project",
+      "set AIDW_LIVE_ANALYZER=1 with Dart and Flutter installed"
+    ],
+    [
+      "test_check_integrity.WindowsExecutionTest.test_explicit_cmd_runs_both_commands",
+      "starts real Windows processes"
+    ],
+    [
+      "test_check_integrity.WindowsExecutionTest.test_quoted_exe_path_and_arguments",
+      "starts real Windows processes"
+    ],
+    [
+      "test_check_integrity.WindowsExecutionTest.test_quoted_path_with_a_space_runs_with_exact_arguments",
+      "starts real Windows processes"
+    ],
+    [
+      "test_check_integrity.WindowsExecutionTest.test_unquoted_path_to_a_batch_file_runs_with_exact_arguments",
+      "starts real Windows processes"
+    ],
+    [
+      "test_check_integrity.WindowsExecutionTest.test_unsafe_batch_argument_is_refused_and_nothing_runs",
+      "starts real Windows processes"
+    ],
+    [
+      "test_command_identity.WindowsExecutionTest.test_a_generated_canonical_command_runs_with_exact_arguments",
+      "real Windows argument passing"
+    ],
+    [
+      "test_process.WindowsHandleTest.test_repeated_runs_do_not_accumulate_handles",
+      "Windows handle accounting"
+    ],
+    [
+      "test_setup.ManifestFilesystemTest.test_windows_root_swap_to_external_symlink_is_rejected",
+      "Windows opened-handle path verification"
+    ],
+    [
+      "test_trust.WindowsAccountHomeTest.test_userprofile_does_not_move_the_account_home",
+      "Windows account lookup"
+    ]
+  ]
+}

@@ -45,6 +45,9 @@ def archive_path(repo: Path, state: dict[str, Any], number: int) -> Path:
 
 
 def _safe_read(repo: Path, path: Path, limit: int) -> str:
+    if path.exists() and ".ai-dev-workflow" in path.parts:
+        from aidw.infra.workspace import observe
+        observe(path)
     value = read_manifest(repo, path.relative_to(repo).as_posix(), max_bytes=limit,
                           errors="strict", normalize=False)
     if value is None:
@@ -131,7 +134,8 @@ def new_revision(repo: Path, state: dict[str, Any], document: str, target: str) 
                 kept = path.with_name(f"{path.stem}.interrupted-{digest(leftover)[:16]}.json")
                 if kept.exists() or kept.is_symlink():
                     raise WorkflowError(f"Inspect the interrupted evidence archives next to {path.name}.")
-                path.rename(kept)
+                from aidw.infra.text import move
+                move(path, kept)
         if not path.exists():
             write_text(path, raw)
             make_readonly(path)
@@ -251,8 +255,62 @@ def baseline_uncertain(state: dict[str, Any]) -> bool:
             for e in state["history"]) != 1)
 
 
+def _revision_input(repo: Path, cfg: dict[str, Any], check: dict[str, Any], lenient: bool,
+                    snapshot: Optional[dict[str, str]]) -> Optional[str]:
+    """Explicitly bound HEAD consumers. Never substitute HEAD for an arbitrary history query."""
+    from aidw.core.command import split_command
+    from aidw.infra.gitutil import run_git, _oid, is_tooling_path
+    kind = check.get("revision_input", "source")
+    command = check.get("command")
+    try:
+        tokens = split_command(command) if isinstance(command, str) else []
+    except ValueError:
+        tokens = []
+    membership = None
+    if tokens and Path(tokens[0]).name.lower() in ("git", "git.exe"):
+        args = tokens[1:]
+        if args in (["rev-parse", "HEAD"], ["rev-parse", "--verify", "HEAD"]):
+            kind = "head" if kind == "source" else kind
+        elif args[:3] == ["ls-files", "--error-unmatch", "--"] and len(args) > 3:
+            from aidw.core.gates import approved_declaration
+            from aidw.core.scope import glob_regex
+            from aidw.infra.gitutil import read_snapshot
+            declaration = approved_declaration(cfg, check)[0]
+            if snapshot is None:
+                snapshot = read_snapshot(repo)
+            entries = {}
+            for path in args[3:]:
+                # Even a plain Git pathspec may match a directory. Require the
+                # literal stage-zero entry itself, including for mixed queries.
+                item = snapshot.get(path)
+                index = json.loads(item)[1] if item else None
+                if (not valid_relative_path(path) or is_tooling_path(path) or not index
+                        or any(ch in path for ch in "*?[:")
+                        or declaration and not any(glob_regex(pattern).match(path)
+                                                   for pattern in declaration["depends_on"])):
+                    if lenient:
+                        return "unestablished"
+                    raise WorkflowError("Git membership requires an exact material index entry inside the check scope.")
+                entries[path] = index
+            membership = digest(["exact-index-v1", entries])
+        else:
+            kind = "unestablished"
+    if kind == "source":
+        return membership
+    if kind == "head":
+        try:
+            oid = run_git(repo, ["rev-parse", "--verify", "HEAD"]).rstrip("\n")
+            if _oid(oid):
+                return digest([oid, membership]) if membership else oid
+        except WorkflowError:
+            pass
+    if lenient:
+        return "unestablished"
+    raise WorkflowError("Revision, history or external inputs cannot be established for reusable verification.")
+
+
 def check_input_identity(repo: Path, cfg: dict[str, Any], check: dict[str, Any], *,
-                         lenient: bool = False) -> str:
+                         lenient: bool = False, snapshot: Optional[dict[str, str]] = None) -> str:
     """Digest of what determines a check result. `lenient` marks unreadable files instead of refusing, for records
     that claim no success (blocked, not-applicable) and for noticing that something changed."""
     declared = check.get("inputs", [])
@@ -287,7 +345,8 @@ def check_input_identity(repo: Path, cfg: dict[str, Any], check: dict[str, Any],
                 inputs[rel] = "unavailable"
     effective = {k: v for k, v in cfg.items() if k not in ("checks", "setup")}
     engine = engine_digest() if check.get("builtin") or check.get("parser") else None
-    return digest([check, effective, inputs, engine])
+    revision = _revision_input(repo, cfg, check, lenient, snapshot)
+    return digest([check, effective, inputs, engine] + ([revision] if revision is not None else []))
 
 
 def invocation_identity(state: dict[str, Any], check: dict[str, Any], definition: str,

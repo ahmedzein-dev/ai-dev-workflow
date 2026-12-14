@@ -1,0 +1,3 @@
+#!/bin/sh
+# The check reads staged blobs so unstaged corrections cannot hide drift.
+exec python3 tools/sync_roadmap_counts.py --staged

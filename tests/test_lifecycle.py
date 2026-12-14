@@ -23,12 +23,6 @@ class HappyPathTest(WorkflowTestCase):
         self.assertFalse((self.repo / ".ai-dev-workflow" / "ACTIVE").exists())
         self.wf("check")
 
-    def test_stages_follow_the_agreed_order(self) -> None:
-        from workflow import STAGES
-        self.assertEqual(STAGES, [
-            "DISCOVERY", "DEPENDENCIES", "SPECIFICATION", "SPEC_APPROVAL", "PLANNING", "PLAN_APPROVAL",
-            "IMPLEMENTATION", "TESTING", "FIXING", "AUDIT", "FINAL_REPORT"])
-
 
 class GateTest(WorkflowTestCase):
     def setUp(self) -> None:
@@ -158,6 +152,15 @@ class ImmutabilityTest(WorkflowTestCase):
         path = self.task / "plan.md"
         path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
         self.wf("preflight", "favorites")
+
+
+
+class StageOrderTest(unittest.TestCase):
+    def test_stages_follow_the_agreed_order(self) -> None:
+        from workflow import STAGES
+        self.assertEqual(STAGES, [
+            "DISCOVERY", "DEPENDENCIES", "SPECIFICATION", "SPEC_APPROVAL", "PLANNING", "PLAN_APPROVAL",
+            "IMPLEMENTATION", "TESTING", "FIXING", "AUDIT", "FINAL_REPORT"])
 
 
 if __name__ == "__main__":
