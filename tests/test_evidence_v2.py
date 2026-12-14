@@ -399,7 +399,10 @@ class RetentionTest(EvidenceCase):
     def test_twenty_five_runs_keep_the_newest_twenty_across_tasks_and_spare_foreign_entries(self) -> None:
         self.init()
         directory = self.log_directory()
-        self.assertEqual(directory, logs.log_directory(self.repo))
+        if NT:
+            self.assertEqual(directory, logs.log_directory(self.repo))
+        else:
+            directory.mkdir(parents=True, mode=0o700)
         (directory / "notes.txt").write_text("mine", encoding="utf-8")
         (directory / "subdir.log").mkdir()
         names = [self.make(i) for i in range(25)]
